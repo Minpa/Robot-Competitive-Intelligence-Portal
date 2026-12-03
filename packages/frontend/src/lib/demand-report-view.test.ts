@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import {
+  barPercent,
+  calcLineText,
+  clampChartWidth,
+  heatStyle,
+  maxCount,
+  niceAxisTop,
+  quarterChartLayout,
+  rangeBarAriaLabel,
+  rangeBarLayout,
+  requirementText,
+  splitFlex,
+  stanceText,
+  weightDots,
+} from './demand-report-view';
+import { buildSignalQueryParams } from './demand-view';
+import type { DemandFilter, DemandReport } from '@/types/demand-report';
+import sample from '@/test/fixtures/demand-report.sample.json';
+
+const report = sample as unknown as DemandReport;
+
+describe('bars and dots', () => {
+  it('scales bars to the longest one and keeps 1 case visible', () => {
+    expect(barPercent(16, 16)).toBe(66);
+    expect(barPercent(8, 16)).toBe(33);
+    expect(barPercent(1, 1000)).toBe(1.5);
+    expect(barPercent(0, 16)).toBe(0);
+    expect(barPercent(5, 0)).toBe(0);
+    expect(maxCount([3, 9, 1])).toBe(9);
+    expect(splitFlex(0, 2)).toEqual([0.02, 2]);
+  });
+  it('lights as many dots as the level', () => {
+    expect(weightDots(1)).toEqual([true, false, false]);
+    expect(weightDots(2)).toEqual([true, true, false]);
+    expect(weightDots(3)).toEqual([true, true, true]);
+  });
+  it('uses only the two stance labels', () => {
+    expect(stanceText('respond')).toBe('경쟁사 대응');
+    expect(stanceText('lead')).toBe('선점 가능');
+  });
+});
+
+describe('heat levels', () => {
+  it('gets darker with the level and switches to white text from level 4', () => {
+    const l = [1, 2, 3, 4, 5].map((n) => heatStyle(n));
+    expect(new Set(l.map((x) => x.background)).size).toBe(5);
+    expect(l.slice(0, 3).every((x) => x.color === '#1F2328')).toBe(true);
+    expect(l.slice(3).every((x) => x.color === '#FFFFFF')).toBe(true);
+    expect(heatStyle(99)).toEqual(heatStyle(5));
+    expect(heatStyle(0)).toEqual(heatStyle(1));
+  });
+  it('sample cell levels follow ceil(count / max * 5)', () => {
+    const sec = report.sections.industry;
+    const max = Math.max(...sec.rows.flatMap((r) => r.cells.map((c) => c?.jump.count ?? 0)));
+    for (const r of sec.rows) for (const c of r.cells) if (c) expect(c.level).toBe(Math.max(1, Math.ceil((c.jump.count / max) * 5)));
+  });
+});
+
+describe('quarter chart layout', () => {
+  it('rounds the axis top up to a multiple of 4 and keeps 5 integer ticks', () => {
+    expect(niceAxisTop(9)).toBe(12);
+    expect(niceAxisTop(0)).toBe(4);
+    expect(niceAxisTop(12)).toBe(12);
+    const lay = quarterChartLayout(report.sections.quarter.bars, 640);
+    expect(lay.ticks.map((t) => t.value)).toEqual([0, 3, 6, 9, 12]);
+  });
+  it('lays out every quarter, with the current one faded and field above pilot with a 2px gap', () => {
+    const bars = report.sections.quarter.bars;
+    const lay = quarterChartLayout(bars, 640);
+    expect(lay.bars).toHaveLength(bars.length);
+    expect(lay.bars.filter((b) => b.isCurrent).map((b) => b.opacity)).toEqual([0.5]);
+    expect(lay.bars.filter((b) => !b.isCurrent).every((b) => b.opacity === 1)).toBe(true);
+    for (const b of lay.bars) {
+      expect(b.total).toBe(b.pilot + b.field);
+      if (b.field > 0) {
+        expect(b.yTop).toBeLessThan(b.yPilot);
+        expect(b.fieldPath.startsWith(`M${b.x0},${b.yPilot - 2}`)).toBe(true);
+      } else expect(b.fieldPath).toBe('');
+      expect(b.pilotRounded).toBe(b.field === 0);
+    }
+  });
+  it('clamps the width', () => {
+    expect(clampChartWidth(100)).toBe(280);
+    expect(clampChartWidth(2000)).toBe(640);
+    expect(clampChartWidth(0)).toBe(640);
+    expect(clampChartWidth(343.6)).toBe(343);
+  });
+  it('sample bar totals match their jump counts', () => {
+    for (const b of report.sections.quarter.bars) expect(b.pilot.count + b.field.count).toBe(b.total.count);
+  });
+});
+
+describe('range bar', () => {
+  it('puts both the competitor band and the requirement inside the axis', () => {
+    const g = rangeBarLayout(240, 180, 300);
+    expect(g.bandLeft).toBeGreaterThan(0);
+    expect(g.bandLeft + g.bandWidth).toBeLessThan(100);
+    expect(g.markerLeft).toBeGreaterThan(g.bandLeft);
+    expect(g.markerLeft).toBeLessThan(g.bandLeft + g.bandWidth);
+    const out = rangeBarLayout(2.6, 2.7, 3.8);
+    expect(out.markerLeft).toBeLessThan(out.bandLeft);
+    expect(out.markerLeft).toBeGreaterThan(0);
+    expect(Number.isFinite(rangeBarLayout(5, 5, 5).markerLeft)).toBe(true);
+  });
+  it('describes the bar for screen readers', () => {
+    expect(rangeBarAriaLabel({ unit: 'Nm', value: 240, lo: 180, hi: 300 })).toBe('경쟁 제품 180~300 Nm, 요구 수준 240 Nm');
+  });
+  it('shows the requirement with its unit once', () => {
+    expect(requirementText({ valueText: '125', unit: 'Nm' })).toBe('125 Nm');
+    expect(requirementText({ valueText: '125 Nm', unit: 'Nm' })).toBe('125 Nm');
+    expect(requirementText({ valueText: '8', unit: '' })).toBe('8');
+  });
+  it('writes calculation lines as "label = formula"', () => {
+    expect(calcLineText('= (a) ≈ 64 Nm', '정적 토크')).toBe('= (a) ≈ 64 Nm');
+    expect(calcLineText('≈ 정적 토크 65 Nm', '정격 토크')).toBe('≈ 정적 토크 65 Nm');
+    expect(calcLineText('(a) ≈ 64 Nm', '정적 토크')).toBe('= (a) ≈ 64 Nm');
+    expect(calcLineText('정적 토크 = (a)', '정적 토크')).toBe('= (a)');
+  });
+  it('sample verdicts follow the rule for min and max items', () => {
+    for (const s of report.sections.requirement.sheets)
+      for (const it of s.items) {
+        const c = it.competitor;
+        if (c.status !== 'ok' || c.lo === null || c.hi === null) {
+          expect(it.verdict.id).toBe('unknown');
+          continue;
+        }
+        const harder = it.dir === 'min' ? it.value > c.hi : it.value < c.lo;
+        expect(it.verdict.id === 'harder').toBe(harder);
+        expect(c.n).toBeGreaterThanOrEqual(3);
+      }
+  });
+});
+
+describe('every jump in the sample converts to its own list query', () => {
+  const all: { count: number; label: string; filter: DemandFilter }[] = [];
+  const walk = (o: unknown) => {
+    if (o && typeof o === 'object') {
+      const j = o as { count?: number; filter?: DemandFilter };
+      if (typeof j.count === 'number' && j.filter) all.push(j as never);
+      for (const v of Object.values(o)) walk(v);
+    }
+  };
+  walk(report);
+  it('covers all the filter kinds the report uses', () => {
+    const kinds = new Set(all.flatMap((j) => Object.keys(j.filter)));
+    for (const k of ['formFactor', 'industry', 'signalType', 'quarter', 'vendor', 'isNew', 'unitsDisclosed', 'ids']) expect(kinds.has(k), k).toBe(true);
+    expect(all.length).toBeGreaterThan(60);
+  });
+  it('sends the report months with the filter, and all months for ids', () => {
+    for (const j of all) {
+      const q = buildSignalQueryParams({ filter: j.filter, months: report.months, page: 1, limit: 6 });
+      expect(q.months).toBe(j.filter.ids ? 'all' : String(report.months));
+      expect(q.limit).toBe('6');
+    }
+  });
+});

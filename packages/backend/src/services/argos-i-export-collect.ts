@@ -336,9 +336,15 @@ export function createCollector(deps: CollectDeps = defaultCollectDeps): Collect
     }),
 
     // 폼팩터별 수요 사례 — 공개 대상(자동 반영·승인)만. 검토자·대기 이유·중복 키 같은 운영 컬럼은 SQL 단계에서 뺀다
-    'demand-signals': async () => ({
-      signals: await json(`SELECT to_jsonb(s) - 'reviewed_by' - 'reviewed_at' - 'review_reasons' - 'dedupe_key' - 'source_article_id' - 'created_at' - 'updated_at' AS r FROM robot_demand_signals s WHERE s.review_state IN ('auto_accepted','approved') ORDER BY s.event_date DESC, s.id`),
-    }),
+    // 발행된 분석(기술 제안 문장·해석·요구 수준 사양서)은 published_payload 스냅샷 한 줄만 싣는다. 초안·편집 이력·편집자·프롬프트 사실은 읽지 않는다
+    'demand-signals': async () => {
+      const [signals, analysis] = await runLimited([
+        () => json(`SELECT to_jsonb(s) - 'reviewed_by' - 'reviewed_at' - 'review_reasons' - 'dedupe_key' - 'source_article_id' - 'created_at' - 'updated_at' AS r FROM robot_demand_signals s WHERE s.review_state IN ('auto_accepted','approved') ORDER BY s.event_date DESC, s.id`),
+        () => run(`SELECT published_payload AS payload FROM robot_demand_analyses WHERE publish_state = 'published' AND published_payload IS NOT NULL ORDER BY published_at DESC, id LIMIT 1`).catch(() => []),
+      ] as (() => Promise<any>)[]);
+      const first = (analysis as Row[])[0];
+      return { signals, analysis: first && first.payload && typeof first.payload === 'object' ? (first.payload as Row) : null };
+    },
 
     scores: async () => {
       const withRobot = (tbl: string, drop: string[]) =>

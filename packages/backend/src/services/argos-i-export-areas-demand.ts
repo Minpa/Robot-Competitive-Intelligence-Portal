@@ -7,6 +7,7 @@
  */
 
 import {
+  DEMAND_STANCE_LABEL_KO,
   DIRECTION_LABEL_KO,
   EVIDENCE_GRADE_IDS,
   EVIDENCE_GRADE_LABEL_KO,
@@ -30,7 +31,7 @@ import {
   type UnitsKindId,
 } from '../types/demand-taxonomy.js';
 import type { AreaContent, AreaDef, BuildCtx } from './argos-i-export-areas-types.js';
-import { TEXT_LIMITS, cmpStr, intOrNull, iso, safeUrl, str, toYmd, type MdSection, type Row } from './argos-i-export-util.js';
+import { TEXT_LIMITS, cleanText, cmpStr, intOrNull, iso, safeUrl, str, toYmd, type MdSection, type Row } from './argos-i-export-util.js';
 import { DISCLOSED_UNITS_NOTE_KO, type AggSignal } from './demand-aggregate.js';
 import { buildDemandOverview } from './demand-overview.js';
 import { addMonthsYmd, ymdKst } from './demand-shared.js';
@@ -38,6 +39,8 @@ import { addMonthsYmd, ymdKst } from './demand-shared.js';
 export interface DemandSignalsRaw {
   /** 공개 대상 사례 전체 (to_jsonb 행, 검토자·중복 키 등 운영 컬럼 제외) */
   signals: Row[];
+  /** 발행된 분석의 published_payload 스냅샷 한 건 (없으면 null). 초안·편집 이력·편집자는 수집하지 않는다 */
+  analysis?: Row | null;
 }
 
 export const DEMAND_AREA_ITEM_MONTHS = 24;
@@ -99,6 +102,79 @@ const toAgg = (i: Item): AggSignal => ({
   eventDate: i.eventDate,
   sourceCount: i.sourceCount,
 });
+
+// ── 발행된 분석 (additive: 없으면 data.analysis 는 null) ──
+
+const isRow = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** 화면에 실린 문장과 숫자만 옮긴다. 문자열은 정제하고 주소는 https 만 남긴다 */
+function cleanDeep(v: unknown, depth = 0): unknown {
+  if (typeof v === 'string') return cleanText(v, TEXT_LIMITS.cell);
+  if (typeof v === 'number' || typeof v === 'boolean' || v === null) return v;
+  if (depth >= 6) return null;
+  if (Array.isArray(v)) return v.slice(0, 100).map((x) => cleanDeep(x, depth + 1));
+  if (isRow(v)) {
+    const out: Row = {};
+    for (const k of Object.keys(v).slice(0, 60)) out[k] = /^(url|sourceUrl)$/.test(k) ? safeUrl(v[k]) : cleanDeep(v[k], depth + 1);
+    return out;
+  }
+  return null;
+}
+
+const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.filter(isRow) : []);
+
+function toProposalCard(c: Row) {
+  const stance = pick(c.stance, ['respond', 'lead'] as const, 'respond');
+  return {
+    id: str(c, 'id', 120),
+    stance,
+    stanceLabel: DEMAND_STANCE_LABEL_KO[stance],
+    text: str(c, 'text', 300),
+    why: str(c, 'why', 300),
+    topicLabel: str(c, 'topicLabel', 120),
+    weight: str(c, 'weight', 200),
+  };
+}
+
+type ProposalCard = ReturnType<typeof toProposalCard>;
+
+/** 발행 시점의 화면 내용. 허용한 키만 옮겨 초안·이력·편집자·프롬프트 사실이 섞여 들어와도 나가지 않는다 */
+function toAnalysis(raw: Row | null | undefined) {
+  if (!isRow(raw)) return null;
+  const proposals = isRow(raw.proposals) ? raw.proposals : {};
+  const publishedAt = iso(raw, 'publishedAt');
+  if (!publishedAt) return null;
+  return {
+    publishedAt,
+    months: intOrNull(raw.months),
+    rulesVersion: str(raw, 'rulesVersion', 20),
+    rulesLabel: str(raw, 'rulesLabel', 120),
+    proposals: {
+      industry: rows(proposals.industry).map(toProposalCard),
+      tech: rows(proposals.tech).map(toProposalCard),
+      spec: rows(proposals.spec).map(toProposalCard),
+    },
+    interpretations: rows(raw.interpretations).map((i) => ({ section: pick(i.section, ['quarter', 'industry'] as const, 'quarter'), text: str(i, 'text', 400) })),
+    requirementSheets: rows(raw.requirementSheets).map((s) => cleanDeep(s)),
+    basis: cleanDeep(isRow(raw.basis) ? raw.basis : {}),
+  };
+}
+
+type Analysis = NonNullable<ReturnType<typeof toAnalysis>>;
+
+const SECTION_KO = { quarter: '분기별', industry: '산업별' } as const;
+
+function analysisSection(a: Analysis): MdSection {
+  const cards: [string, ProposalCard[]][] = [['산업', a.proposals.industry], ['기술', a.proposals.tech], ['액추에이터 사양', a.proposals.spec]];
+  const proposalRows = cards.flatMap(([group, list]) => list.map((c) => [`검토 제안 · ${group}`, c.stanceLabel, c.text ?? c.topicLabel, c.why, c.weight]));
+  const interpRows = a.interpretations.map((i) => [`해석 · ${SECTION_KO[i.section]}`, null, i.text, null, null]);
+  return {
+    heading: `검토 제안 (발행 ${ymdKst(new Date(a.publishedAt))})`,
+    columns: ['구분', '표시', '내용', '근거', '근거의 무게'],
+    rows: [...proposalRows, ...interpRows],
+    note: '기술 제안 문장과 해석은 AI 가 규칙으로 계산한 사실만 바탕으로 쓰고 관리자가 검토해 발행한 것입니다. 경쟁사 대응과 선점 가능은 규칙으로 정한 표시입니다.',
+  };
+}
 
 const FINDING_KIND_KO: Readonly<Record<string, string>> = {
   growth: '증가',
@@ -167,6 +243,9 @@ function buildDemandSignals(raw: DemandSignalsRaw, ctx: BuildCtx): AreaContent {
     },
   ];
 
+  const analysis = toAnalysis(raw.analysis);
+  if (analysis) sections.push(analysisSection(analysis));
+
   const byType = SIGNAL_TYPE_IDS.filter((t) => overview.totals.byType[t] > 0).map((t) => `${SIGNAL_TYPES[t].labelKo} ${overview.totals.byType[t]}건`);
   return {
     data: {
@@ -182,6 +261,7 @@ function buildDemandSignals(raw: DemandSignalsRaw, ctx: BuildCtx): AreaContent {
         industryMatrix: overview.industryMatrix,
         findings: overview.findings,
       },
+      analysis,
     },
     summary: [
       `수요 사례 ${items.length}건 (최근 ${DEMAND_AREA_ITEM_MONTHS}개월, 자동 반영·승인된 것만)`,
@@ -190,6 +270,7 @@ function buildDemandSignals(raw: DemandSignalsRaw, ctx: BuildCtx): AreaContent {
       `공개 대수 합계 ${overview.totals.disclosedUnits}대 — ${DISCLOSED_UNITS_NOTE_KO}`,
       `서로 다른 고객사 ${overview.totals.customers}곳, 서로 다른 공급사 ${overview.totals.vendors}곳 (최근 ${DEMAND_AREA_OVERVIEW_MONTHS}개월)`,
       `눈에 띄는 흐름 ${overview.findings.length}건 (규칙으로 찾고 문장은 템플릿으로 만든다)`,
+      ...(analysis ? [`발행된 검토 제안 ${analysis.proposals.industry.length + analysis.proposals.tech.length + analysis.proposals.spec.length}건과 해석 ${analysis.interpretations.length}건 (발행 ${ymdKst(new Date(analysis.publishedAt))}, 관리자 검토 후 게시)`] : []),
     ],
     sections,
     notes: [

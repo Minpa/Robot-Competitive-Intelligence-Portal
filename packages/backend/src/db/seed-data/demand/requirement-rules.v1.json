@@ -1,0 +1,1930 @@
+{
+  "version": "v1",
+  "label": "환산 규칙 v1 · 연구소 검토 전 추정값",
+  "constants": {
+    "g": 9.81,
+    "pi": 3.141592653589793,
+    "rpm_per_rad": 9.5493,
+    "arcmin_per_rad": 3437.7468,
+    "deg_per_rad": 57.29578
+  },
+  "cohort": {
+    "excludeVendorPattern": "^(LG|엘지)",
+    "allowedConfidence": [
+      "A",
+      "B",
+      "C"
+    ],
+    "excludeIntegration": [
+      "gear_only"
+    ],
+    "classWindow": {
+      "low": 0.6,
+      "high": 1.7
+    },
+    "minSamples": 3,
+    "trim": {
+      "minSamplesForPercentile": 8,
+      "lowPercentile": 10,
+      "highPercentile": 90
+    }
+  },
+  "dbMetrics": {
+    "robot_weight_kg": {
+      "source": "body_specs.weight_kg",
+      "population": "confirmed_non_lg_same_locomotion",
+      "stat": "median"
+    },
+    "robot_payload_kg": {
+      "source": "body_specs.payload_kg",
+      "population": "confirmed_non_lg_same_locomotion",
+      "stat": "median"
+    },
+    "robot_runtime_h": {
+      "source": "body_specs.operation_time_hours",
+      "population": "confirmed_non_lg_same_locomotion",
+      "stat": "values"
+    }
+  },
+  "sheets": [
+    {
+      "id": "tote_transport",
+      "useLabel": "물류 토트 이송",
+      "who": "휴머노이드(이족, 바퀴형)",
+      "joint": "어깨 관절",
+      "match": {
+        "formFactor": [
+          "wheeled_humanoid",
+          "biped_humanoid"
+        ],
+        "industry": [
+          "logistics",
+          "retail"
+        ]
+      },
+      "locomotion": [
+        "bipedal",
+        "wheeled"
+      ],
+      "anchor": {
+        "label": "운반 중량",
+        "ref": "payload_total",
+        "unit": "kg"
+      },
+      "conditions": [
+        {
+          "id": "payload_total",
+          "label": "운반 중량 {v} kg (두 팔로 나눠 이송)",
+          "value": 15,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "공개 가반 하중 중앙값을 쓰되 NIOSH 들기 권고 기준 23 kg을 넘지 않게 제한",
+          "db": {
+            "metric": "robot_payload_kg",
+            "stat": "median",
+            "min": 5,
+            "max": 23
+          },
+          "dbSource": {
+            "label": "제조사 공개 사양 중앙값 (상한은 NIOSH 개정 들기 공식의 부하 상수 23 kg)",
+            "url": null
+          }
+        },
+        {
+          "id": "arms",
+          "label": "두 팔로 나눠 듦",
+          "value": 2,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "토트 양쪽 손잡이를 양팔로 파지하는 방식이 일반적임"
+        },
+        {
+          "id": "robot_weight",
+          "label": "로봇 무게 {v} kg",
+          "value": 65,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "팔과 구동기 무게 한도를 로봇 전체 무게 비율로 잡기 위해 사용",
+          "db": {
+            "metric": "robot_weight_kg",
+            "stat": "median"
+          },
+          "dbSource": {
+            "label": "제조사 공개 사양 중앙값",
+            "url": null
+          }
+        },
+        {
+          "id": "reach",
+          "label": "어깨에서 손까지 {v} m",
+          "value": 0.65,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "성인 체형 휴머노이드의 어깨와 손 사이 길이(약 0.6~0.7 m)"
+        },
+        {
+          "id": "arm_share",
+          "label": "팔 한 쪽 무게 {v}%",
+          "value": 0.08,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "사람 팔 분절 무게 약 5%에 구동기와 배선 무게를 더한 값"
+        },
+        {
+          "id": "com_ratio",
+          "label": "팔 무게중심 위치 (팔 길이의 {v}%)",
+          "value": 0.5,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "사람 팔 전체 무게중심은 팔 길이의 약 50% 안팎이며 구동기가 어깨 쪽에 몰려도 이 정도로 둠"
+        },
+        {
+          "id": "speed",
+          "label": "들어 올리는 속도 {v} m/s",
+          "value": 0.5,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "표준 토트를 선반 높이로 올리는 데 1~2초가 걸리는 일반 물류 작업 속도"
+        },
+        {
+          "id": "dyn",
+          "label": "가속·안전 계수 {v}",
+          "value": 2.0,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "들어올림 가속(약 0.5 g)을 반영한 1.5배에 설계 여유 약 1.33배를 곱한 값"
+        },
+        {
+          "id": "speed_margin",
+          "label": "속도 여유 {v}배",
+          "value": 4,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "토크가 걸리는 구간의 속도 저하를 감안해 정격 속도를 요구 속도의 2~4배로 잡는 관행의 상한"
+        },
+        {
+          "id": "joint_share",
+          "label": "어깨 구동기 몫 {v}%",
+          "value": 0.35,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "팔 구동기 3축 가운데 어깨가 가장 크고 무거워 팔 무게의 약 35%를 차지"
+        },
+        {
+          "id": "tip_tol",
+          "label": "손끝 위치 허용 오차 {v} mm",
+          "value": 2,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "토트 손잡이를 잡는 데 필요한 위치 허용 오차"
+        },
+        {
+          "id": "err_share",
+          "label": "오차 중 어깨 몫 {v}",
+          "value": 0.3333,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "어깨, 팔꿈치, 손목 세 관절이 오차를 균등하게 나눠 가짐"
+        },
+        {
+          "id": "diameter_max",
+          "label": "외경 한계 {v} mm",
+          "value": 100,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "어깨 구동기 두 개가 성인 체형 몸통 폭 안에 나란히 들어가는 한계"
+        },
+        {
+          "id": "duty",
+          "label": "연속 가동 {v} 시간",
+          "value": 8,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "1교대 근무 시간"
+        }
+      ],
+      "steps": [
+        {
+          "id": "per_arm",
+          "expr": "payload_total / arms",
+          "decimals": 1
+        },
+        {
+          "id": "arm_mass",
+          "expr": "robot_weight * arm_share",
+          "decimals": 1
+        },
+        {
+          "id": "arm_com",
+          "expr": "com_ratio * reach",
+          "decimals": 2
+        },
+        {
+          "id": "static",
+          "expr": "(per_arm*reach + arm_mass*arm_com) * g",
+          "decimals": 0
+        },
+        {
+          "id": "peak",
+          "expr": "static * dyn",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "rated",
+          "expr": "static",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "joint_rpm",
+          "expr": "speed / reach * rpm_per_rad",
+          "decimals": 0
+        },
+        {
+          "id": "rated_speed",
+          "expr": "joint_rpm * speed_margin",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "weight",
+          "expr": "robot_weight * arm_share * joint_share",
+          "round": {
+            "mode": "nearest",
+            "step": 0.1
+          }
+        },
+        {
+          "id": "density",
+          "expr": "peak / weight",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        },
+        {
+          "id": "backlash",
+          "expr": "(tip_tol*err_share) / (reach*1000) * arcmin_per_rad",
+          "round": {
+            "mode": "nearest",
+            "step": 0.5
+          }
+        }
+      ],
+      "calc": [
+        {
+          "label": "정적 토크",
+          "text": "= (한 팔 하중 {per_arm} kg × {reach} m + 팔 무게 {arm_mass} kg × {arm_com} m) × 9.81 ≈ {static} Nm"
+        },
+        {
+          "label": "피크 토크",
+          "text": "= {static} Nm × 가속·안전 계수 {dyn} ≈ {peak} Nm"
+        },
+        {
+          "label": "정격 토크",
+          "text": "≈ 정적 토크 {rated} Nm (하중을 든 채 유지)"
+        },
+        {
+          "label": "관절 속도",
+          "text": "= {speed} m/s ÷ {reach} m ≈ {joint_rpm} rpm, 속도 여유 {speed_margin}배 → {rated_speed} rpm"
+        },
+        {
+          "label": "무게 한도",
+          "text": "= 로봇 {robot_weight} kg × 팔 {arm_share} × 어깨 몫 {joint_share} ≈ {weight} kg"
+        }
+      ],
+      "items": [
+        {
+          "id": "peak",
+          "label": "피크 토크",
+          "ref": "peak",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "maxTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated",
+          "label": "정격 토크",
+          "ref": "rated",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "ratedTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated_speed",
+          "label": "정격 속도",
+          "ref": "rated_speed",
+          "unit": "rpm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "ratedSpeed"
+          },
+          "leadPhrase": null
+        },
+        {
+          "id": "weight",
+          "label": "무게",
+          "ref": "weight",
+          "unit": "kg",
+          "dir": "max",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "weightKg"
+          },
+          "leadPhrase": "경량화"
+        },
+        {
+          "id": "density",
+          "label": "토크 밀도",
+          "ref": "density",
+          "unit": "Nm/kg",
+          "dir": "min",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "density"
+          },
+          "leadPhrase": "토크 밀도"
+        },
+        {
+          "id": "diameter",
+          "label": "외경",
+          "ref": "diameter_max",
+          "unit": "mm",
+          "dir": "max",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "diameterMm"
+          },
+          "leadPhrase": null
+        },
+        {
+          "id": "backlash",
+          "label": "백래시",
+          "ref": "backlash",
+          "unit": "arcmin",
+          "dir": "max",
+          "key": false,
+          "range": null,
+          "leadPhrase": "위치 정밀도"
+        },
+        {
+          "id": "duty",
+          "label": "정격 연속 가동",
+          "ref": "duty",
+          "unit": "시간",
+          "dir": "min",
+          "key": true,
+          "range": {
+            "group": "robotRuntime",
+            "metric": "runtime"
+          },
+          "leadPhrase": "연속 가동 시간"
+        }
+      ],
+      "textItems": [
+        {
+          "id": "reducer",
+          "label": "감속 방식",
+          "requirement": "하모닉 또는 2단 유성, 감속비 50~100",
+          "probe": "typeDistribution"
+        },
+        {
+          "id": "position_sensor",
+          "label": "위치 센서",
+          "requirement": "입력단과 출력단 이중 엔코더, 출력단 17비트 이상",
+          "probe": "none"
+        },
+        {
+          "id": "brake",
+          "label": "유지 브레이크",
+          "requirement": "필요 (정전 시 하중 유지)",
+          "probe": "none"
+        },
+        {
+          "id": "protection",
+          "label": "보호 등급",
+          "requirement": "IP54 이상 (물류 현장 분진)",
+          "probe": "none"
+        },
+        {
+          "id": "power_comm",
+          "label": "전원·통신",
+          "requirement": "48 V, EtherCAT 또는 CAN FD",
+          "probe": "voltageComm"
+        }
+      ]
+    },
+    {
+      "id": "fastening_assembly",
+      "useLabel": "부품 체결",
+      "who": "휴머노이드(이족, 바퀴형)",
+      "joint": "팔꿈치 관절",
+      "match": {
+        "formFactor": [
+          "biped_humanoid",
+          "wheeled_humanoid"
+        ],
+        "industry": [
+          "automotive",
+          "battery",
+          "electronics"
+        ]
+      },
+      "locomotion": [
+        "bipedal",
+        "wheeled"
+      ],
+      "anchor": {
+        "label": "체결 반력 토크",
+        "ref": "fasten_reaction",
+        "unit": "Nm"
+      },
+      "conditions": [
+        {
+          "id": "tool_mass",
+          "label": "공구와 부품 {v} kg",
+          "value": 5,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "전동 체결 공구(약 1.5 kg)와 부품, 엔드이펙터를 합친 값"
+        },
+        {
+          "id": "reach",
+          "label": "팔꿈치에서 공구 끝까지 {v} m",
+          "value": 0.35,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "전완과 손, 공구를 합친 길이"
+        },
+        {
+          "id": "robot_weight",
+          "label": "로봇 무게 {v} kg",
+          "value": 65,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "전완 무게와 구동기 무게 한도의 기준",
+          "db": {
+            "metric": "robot_weight_kg",
+            "stat": "median"
+          },
+          "dbSource": {
+            "label": "제조사 공개 사양 중앙값",
+            "url": null
+          }
+        },
+        {
+          "id": "forearm_share",
+          "label": "전완과 손 무게 {v}%",
+          "value": 0.03,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "인체 분절 계수(전완 1.6%, 손 0.6%)에 구동기와 배선 여유를 더해 3%로 잡음"
+        },
+        {
+          "id": "com_ratio",
+          "label": "전완·손 무게중심 (공구까지 길이의 {v}%)",
+          "value": 0.43,
+          "scale": 100,
+          "kind": "public",
+          "rationale": "Dempster 계열 인체 분절 계수에서 전완 무게중심은 팔꿈치에서 약 43% 지점",
+          "source": {
+            "label": "Dempster와 Winter의 인체 분절 계수",
+            "url": null
+          }
+        },
+        {
+          "id": "fasten_torque",
+          "label": "체결 토크 {v} Nm (M6 볼트)",
+          "value": 10,
+          "scale": 1,
+          "kind": "public",
+          "rationale": "M6 강도 구분 8.8 볼트의 일반 체결 토크 표값",
+          "source": {
+            "label": "VDI 2230 계열 체결 토크 표",
+            "url": null
+          }
+        },
+        {
+          "id": "reaction_factor",
+          "label": "체결 종료 반력 계수 {v}",
+          "value": 1.2,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "체결이 끝나는 순간 반력이 설정 토크보다 약간 크게 걸림"
+        },
+        {
+          "id": "dyn",
+          "label": "가속·안전 계수 {v}",
+          "value": 1.8,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "정밀 작업이라 가속은 낮지만 반력 충격을 감안"
+        },
+        {
+          "id": "move_deg",
+          "label": "팔꿈치 이동 각도 {v}°",
+          "value": 90,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "체결 위치로의 일반적인 굽힘 이동"
+        },
+        {
+          "id": "move_s",
+          "label": "이동 시간 {v} 초",
+          "value": 0.5,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "택트 타임 안에 다수 체결을 해야 하는 라인 작업"
+        },
+        {
+          "id": "speed_margin",
+          "label": "속도 여유 {v}배",
+          "value": 2.0,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "평균 속도 대비 정격 속도 여유"
+        },
+        {
+          "id": "elbow_share",
+          "label": "팔꿈치 구동기 몫 {v}",
+          "value": 0.2,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "팔 구동기 무게 중 팔꿈치가 약 20%"
+        },
+        {
+          "id": "arm_share",
+          "label": "팔 한 쪽 무게 {v}%",
+          "value": 0.08,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "사람 팔 분절 무게에 구동기와 배선 무게를 더한 값(시트 A와 같음)"
+        },
+        {
+          "id": "tip_tol",
+          "label": "반복 위치 허용 오차 {v} mm",
+          "value": 0.1,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "볼트 머리와 공구 소켓을 맞추는 데 필요한 오차"
+        },
+        {
+          "id": "fasten_tol",
+          "label": "체결 토크 허용 오차 ±{v}%",
+          "value": 10,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "일반적인 체결 토크 관리 허용폭"
+        },
+        {
+          "id": "duty",
+          "label": "연속 가동 {v} 시간",
+          "value": 8,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "1교대 근무"
+        }
+      ],
+      "steps": [
+        {
+          "id": "fore_mass",
+          "expr": "robot_weight * forearm_share",
+          "decimals": 1
+        },
+        {
+          "id": "fore_com",
+          "expr": "com_ratio * reach",
+          "decimals": 2
+        },
+        {
+          "id": "static",
+          "expr": "(tool_mass*reach + fore_mass*fore_com) * g",
+          "decimals": 0
+        },
+        {
+          "id": "fasten_reaction",
+          "expr": "fasten_torque * reaction_factor",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        },
+        {
+          "id": "work",
+          "expr": "static + fasten_reaction",
+          "decimals": 0
+        },
+        {
+          "id": "peak",
+          "expr": "work * dyn",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "rated",
+          "expr": "work",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "avg_rpm",
+          "expr": "(move_deg/deg_per_rad)/move_s * rpm_per_rad",
+          "decimals": 0
+        },
+        {
+          "id": "rated_speed",
+          "expr": "avg_rpm * speed_margin",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "weight",
+          "expr": "robot_weight * arm_share * elbow_share",
+          "round": {
+            "mode": "nearest",
+            "step": 0.1
+          }
+        },
+        {
+          "id": "density",
+          "expr": "peak / weight",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        },
+        {
+          "id": "reach_mm",
+          "expr": "reach * 1000",
+          "decimals": 0
+        },
+        {
+          "id": "angle_deg",
+          "expr": "tip_tol/(reach*1000) * deg_per_rad",
+          "round": {
+            "mode": "ceil",
+            "step": 0.01
+          }
+        },
+        {
+          "id": "backlash",
+          "expr": "(tip_tol/(reach*1000) * deg_per_rad)*60",
+          "round": {
+            "mode": "ceil",
+            "step": 0.5
+          }
+        },
+        {
+          "id": "meas_err",
+          "expr": "fasten_tol / 3",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        }
+      ],
+      "calc": [
+        {
+          "label": "정적 토크",
+          "text": "= (공구 {tool_mass} kg × {reach} m + 전완 {fore_mass} kg × {fore_com} m) × 9.81 ≈ {static} Nm"
+        },
+        {
+          "label": "작업 토크",
+          "text": "= {static} Nm + 체결 반력 {fasten_torque} Nm × {reaction_factor} ≈ {work} Nm"
+        },
+        {
+          "label": "피크 토크",
+          "text": "= {work} Nm × 가속·안전 계수 {dyn} ≈ {peak} Nm"
+        },
+        {
+          "label": "각도 정밀도",
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm ≈ {angle_deg.raw}° → 출력단 ±{angle_deg}° 이하"
+        },
+        {
+          "label": "토크 측정 오차",
+          "text": "= 체결 허용 ±{fasten_tol}% ÷ 3 ≈ {meas_err}%"
+        }
+      ],
+      "items": [
+        {
+          "id": "peak",
+          "label": "피크 토크",
+          "ref": "peak",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "maxTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated",
+          "label": "정격 토크",
+          "ref": "rated",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "ratedTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated_speed",
+          "label": "정격 속도",
+          "ref": "rated_speed",
+          "unit": "rpm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "ratedSpeed"
+          },
+          "leadPhrase": null
+        },
+        {
+          "id": "weight",
+          "label": "무게",
+          "ref": "weight",
+          "unit": "kg",
+          "dir": "max",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "weightKg"
+          },
+          "leadPhrase": "경량화"
+        },
+        {
+          "id": "density",
+          "label": "토크 밀도",
+          "ref": "density",
+          "unit": "Nm/kg",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "density"
+          },
+          "leadPhrase": "토크 밀도"
+        },
+        {
+          "id": "backlash",
+          "label": "백래시",
+          "ref": "backlash",
+          "unit": "arcmin",
+          "dir": "max",
+          "key": true,
+          "range": null,
+          "leadPhrase": "위치 정밀도"
+        },
+        {
+          "id": "repeat_accuracy",
+          "label": "반복 위치 정밀도",
+          "ref": "angle_deg",
+          "unit": "°",
+          "dir": "max",
+          "key": true,
+          "range": null,
+          "leadPhrase": "위치 정밀도"
+        },
+        {
+          "id": "torque_meas_err",
+          "label": "토크 측정 오차",
+          "ref": "meas_err",
+          "unit": "%",
+          "dir": "max",
+          "key": true,
+          "range": null,
+          "leadPhrase": "토크 측정 정확도"
+        }
+      ],
+      "textItems": [
+        {
+          "id": "reducer",
+          "label": "감속 방식",
+          "requirement": "하모닉 (백래시가 거의 없는 방식)",
+          "probe": "typeDistribution"
+        },
+        {
+          "id": "torque_sensing",
+          "label": "토크 측정",
+          "requirement": "관절 토크 센서 내장",
+          "probe": "torqueSensor"
+        },
+        {
+          "id": "position_sensor",
+          "label": "위치 센서",
+          "requirement": "출력단 19비트 이상",
+          "probe": "none"
+        },
+        {
+          "id": "power_comm",
+          "label": "전원·통신",
+          "requirement": "48 V, EtherCAT 1 kHz 이상",
+          "probe": "voltageComm"
+        }
+      ]
+    },
+    {
+      "id": "biped_walking",
+      "useLabel": "공장 내 연속 보행",
+      "who": "이족 휴머노이드",
+      "joint": "무릎 관절",
+      "match": {
+        "formFactor": [
+          "biped_humanoid"
+        ],
+        "industry": []
+      },
+      "locomotion": [
+        "bipedal"
+      ],
+      "anchor": {
+        "label": "로봇 무게",
+        "ref": "robot_weight",
+        "unit": "kg"
+      },
+      "conditions": [
+        {
+          "id": "robot_weight",
+          "label": "로봇 무게 {v} kg",
+          "value": 65,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "보행 하중의 기준",
+          "db": {
+            "metric": "robot_weight_kg",
+            "stat": "median"
+          },
+          "dbSource": {
+            "label": "제조사 공개 사양 중앙값",
+            "url": null
+          }
+        },
+        {
+          "id": "payload_ref",
+          "label": "로봇의 공개 가반 하중 {v} kg",
+          "value": 20,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "보행 중 운반 하중을 정하는 기준",
+          "db": {
+            "metric": "robot_payload_kg",
+            "stat": "median"
+          },
+          "dbSource": {
+            "label": "제조사 공개 사양 중앙값",
+            "url": null
+          }
+        },
+        {
+          "id": "carry_ratio",
+          "label": "보행 중 운반은 가반 하중의 {v}%",
+          "value": 0.5,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "보행 안정성을 위해 가반 하중의 절반 이내만 운반"
+        },
+        {
+          "id": "single_support",
+          "label": "한 다리로 지지하는 구간이 있음",
+          "value": null,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "보행 중 전체 하중이 한 무릎에 걸리는 순간이 있음"
+        },
+        {
+          "id": "lever",
+          "label": "무릎을 굽혔을 때 하중선까지의 거리 {v} m",
+          "value": 0.17,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "대퇴 길이 약 0.40 m에서 무릎을 25° 굽힌 자세(0.40 × sin 25°)"
+        },
+        {
+          "id": "impact",
+          "label": "착지 충격 계수 {v}",
+          "value": 2.0,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "착지 순간 정적 부하의 2배가 걸린다고 가정"
+        },
+        {
+          "id": "duty_ratio",
+          "label": "보행 한 주기 평균 토크 비율 {v}%",
+          "value": 0.65,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "지지기가 한 주기의 약 60%이고 스윙기 관성 토크를 합한 평균"
+        },
+        {
+          "id": "knee_rad_s",
+          "label": "무릎 최대 각속도 {v} rad/s",
+          "value": 12,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "보행 속도 1.2 m/s에서 스윙기 각속도 약 7 rad/s에 빠른 걸음 여유 약 1.7배"
+        },
+        {
+          "id": "leg_share",
+          "label": "한쪽 다리 구동기 무게 {v}%",
+          "value": 0.1,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "다리 하나의 구동기 합이 로봇 무게의 약 10%"
+        },
+        {
+          "id": "knee_share",
+          "label": "그중 무릎 몫 {v}%",
+          "value": 0.4,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "무릎이 다리 구동기 중 가장 크고 무거움"
+        },
+        {
+          "id": "efficiency",
+          "label": "구동기 효율 {v}%",
+          "value": 85,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "8시간 가동에서 배터리 용량을 줄이지 않기 위한 목표"
+        },
+        {
+          "id": "fric_ratio",
+          "label": "역구동 마찰 토크 {v}%",
+          "value": 0.035,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "착지 충격을 흡수하려면 정격 토크의 3~4% 이하여야 함"
+        },
+        {
+          "id": "duty",
+          "label": "충전 없이 {v} 시간 연속 가동",
+          "value": 8,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "1교대 근무"
+        }
+      ],
+      "steps": [
+        {
+          "id": "carry",
+          "expr": "payload_ref * carry_ratio",
+          "decimals": 0
+        },
+        {
+          "id": "static",
+          "expr": "(robot_weight + carry) * g * lever",
+          "decimals": 0
+        },
+        {
+          "id": "peak",
+          "expr": "static * impact",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "rated",
+          "expr": "static * duty_ratio",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "max_rpm",
+          "expr": "knee_rad_s * rpm_per_rad",
+          "round": {
+            "mode": "nearest",
+            "step": 10
+          }
+        },
+        {
+          "id": "weight",
+          "expr": "robot_weight * leg_share * knee_share",
+          "round": {
+            "mode": "nearest",
+            "step": 0.1
+          }
+        },
+        {
+          "id": "density",
+          "expr": "peak / weight",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        },
+        {
+          "id": "friction",
+          "expr": "rated * fric_ratio",
+          "round": {
+            "mode": "nearest",
+            "step": 0.5
+          }
+        }
+      ],
+      "calc": [
+        {
+          "label": "정적 토크",
+          "text": "= (로봇 {robot_weight} kg + 운반 {carry} kg) × 9.81 × {lever} m ≈ {static} Nm (한 다리 지지)"
+        },
+        {
+          "label": "피크 토크",
+          "text": "= {static} Nm × 착지 충격 계수 {impact} ≈ {peak} Nm"
+        },
+        {
+          "label": "정격 토크",
+          "text": "≈ 지지기 정적 토크 {static} Nm × 평균 비율 {duty_ratio} ≈ {rated} Nm"
+        },
+        {
+          "label": "최대 속도",
+          "text": "= 무릎 최대 {knee_rad_s} rad/s ≈ {max_rpm} rpm"
+        }
+      ],
+      "items": [
+        {
+          "id": "peak",
+          "label": "피크 토크",
+          "ref": "peak",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "maxTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated",
+          "label": "정격 토크",
+          "ref": "rated",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "ratedTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "max_rpm",
+          "label": "최대 속도",
+          "ref": "max_rpm",
+          "unit": "rpm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "speedRpm"
+          },
+          "leadPhrase": null
+        },
+        {
+          "id": "weight",
+          "label": "무게",
+          "ref": "weight",
+          "unit": "kg",
+          "dir": "max",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "weightKg"
+          },
+          "leadPhrase": "경량화"
+        },
+        {
+          "id": "density",
+          "label": "토크 밀도",
+          "ref": "density",
+          "unit": "Nm/kg",
+          "dir": "min",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "density"
+          },
+          "leadPhrase": "토크 밀도"
+        },
+        {
+          "id": "efficiency",
+          "label": "효율",
+          "ref": "efficiency",
+          "unit": "%",
+          "dir": "min",
+          "key": false,
+          "range": null,
+          "leadPhrase": null
+        },
+        {
+          "id": "friction",
+          "label": "역구동 마찰 토크",
+          "ref": "friction",
+          "unit": "Nm",
+          "dir": "max",
+          "key": false,
+          "range": null,
+          "leadPhrase": null
+        },
+        {
+          "id": "duty",
+          "label": "정격 연속 가동",
+          "ref": "duty",
+          "unit": "시간",
+          "dir": "min",
+          "key": true,
+          "range": {
+            "group": "robotRuntime",
+            "metric": "runtime"
+          },
+          "leadPhrase": "연속 가동 시간"
+        }
+      ],
+      "textItems": [
+        {
+          "id": "reducer",
+          "label": "감속 방식",
+          "requirement": "저감속비 유성(6~10) 준직접 구동, 또는 롤러 스크류 직선 구동",
+          "probe": "typeDistribution"
+        },
+        {
+          "id": "cooling",
+          "label": "냉각",
+          "requirement": "능동 냉각 검토 (정격 토크에서 외함 65 °C 이하)",
+          "probe": "tempSensor"
+        },
+        {
+          "id": "impact_load",
+          "label": "충격 하중",
+          "requirement": "피크 토크의 1.5배를 0.1초 견딤",
+          "probe": "none"
+        },
+        {
+          "id": "protection",
+          "label": "보호 등급",
+          "requirement": "IP54 이상",
+          "probe": "none"
+        }
+      ]
+    },
+    {
+      "id": "quadruped_patrol",
+      "useLabel": "시설 점검 순찰",
+      "who": "사족 보행 로봇",
+      "joint": "무릎 관절",
+      "match": {
+        "formFactor": [
+          "quadruped"
+        ],
+        "industry": [
+          "energy_facility"
+        ]
+      },
+      "locomotion": [],
+      "anchor": {
+        "label": "로봇 무게",
+        "ref": "robot_weight",
+        "unit": "kg"
+      },
+      "conditions": [
+        {
+          "id": "robot_weight",
+          "label": "로봇 무게 {v} kg",
+          "value": 30,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "순찰용 사족 로봇의 일반 무게 범위(약 15~60 kg)의 중간 근처"
+        },
+        {
+          "id": "equip_mass",
+          "label": "탑재 장비 {v} kg",
+          "value": 5,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "열화상, 카메라, 센서 모듈 합"
+        },
+        {
+          "id": "support_legs",
+          "label": "대각선 {v}개 다리로 지지",
+          "value": 2,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "트로트 보행에서 대각선 두 다리가 번갈아 지지"
+        },
+        {
+          "id": "lever",
+          "label": "무릎에서 하중까지의 거리 {v} m",
+          "value": 0.13,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "대퇴와 종아리 각 약 0.2 m, 무릎을 굽힌 자세에서 하중선까지의 수평 거리"
+        },
+        {
+          "id": "impact",
+          "label": "착지 충격 계수 {v}",
+          "value": 2.0,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "착지 순간 정적 부하의 2배가 걸린다고 가정(시트 C와 같음)"
+        },
+        {
+          "id": "duty_ratio",
+          "label": "평균 토크 비율 {v}%",
+          "value": 0.67,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "트로트 보행의 지지 비율을 반영"
+        },
+        {
+          "id": "knee_rad_s",
+          "label": "무릎 최대 각속도 {v} rad/s",
+          "value": 20,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "빠른 트로트 보행에서 무릎 각속도 약 15~25 rad/s의 중간"
+        },
+        {
+          "id": "knee_share",
+          "label": "무릎 구동기 몫 {v}%",
+          "value": 0.02,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "구동기 12개(다리 4 × 3관절)가 로봇 무게의 약 24%라고 보고 균등 분배"
+        },
+        {
+          "id": "fric_ratio",
+          "label": "역구동 마찰 토크 {v}%",
+          "value": 0.035,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "착지 충격을 흡수하려면 정격 토크의 3~4% 이하여야 함(시트 C와 같음)"
+        },
+        {
+          "id": "ip",
+          "label": "옥외 순찰, 비와 먼지에 노출",
+          "value": null,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "변전소 등 옥외 시설은 우천과 분진에 노출"
+        },
+        {
+          "id": "stairs",
+          "label": "계단과 경사로 이동",
+          "value": null,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "시설 점검 경로의 일반 조건"
+        }
+      ],
+      "steps": [
+        {
+          "id": "per_leg",
+          "expr": "(robot_weight + equip_mass) / support_legs",
+          "decimals": 1
+        },
+        {
+          "id": "static",
+          "expr": "per_leg * g * lever",
+          "decimals": 0
+        },
+        {
+          "id": "peak",
+          "expr": "static * impact",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "rated",
+          "expr": "static * duty_ratio",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "max_rpm",
+          "expr": "knee_rad_s * rpm_per_rad",
+          "round": {
+            "mode": "nearest",
+            "step": 10
+          }
+        },
+        {
+          "id": "weight",
+          "expr": "robot_weight * knee_share",
+          "round": {
+            "mode": "nearest",
+            "step": 0.1
+          }
+        },
+        {
+          "id": "density",
+          "expr": "peak / weight",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        },
+        {
+          "id": "friction",
+          "expr": "rated * fric_ratio",
+          "round": {
+            "mode": "nearest",
+            "step": 0.5
+          }
+        }
+      ],
+      "calc": [
+        {
+          "label": "정적 토크",
+          "text": "= {per_leg} kg × 9.81 × {lever} m ≈ {static} Nm (대각선 두 다리 지지)"
+        },
+        {
+          "label": "피크 토크",
+          "text": "= {static} Nm × 착지 충격 계수 {impact} ≈ {peak} Nm"
+        },
+        {
+          "label": "정격 토크",
+          "text": "≈ 정적 토크 × 평균 비율 {duty_ratio} ≈ {rated} Nm"
+        },
+        {
+          "label": "최대 속도",
+          "text": "= 무릎 {knee_rad_s} rad/s ≈ {max_rpm} rpm"
+        }
+      ],
+      "items": [
+        {
+          "id": "peak",
+          "label": "피크 토크",
+          "ref": "peak",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "maxTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated",
+          "label": "정격 토크",
+          "ref": "rated",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "ratedTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "max_rpm",
+          "label": "최대 속도",
+          "ref": "max_rpm",
+          "unit": "rpm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "speedRpm"
+          },
+          "leadPhrase": null
+        },
+        {
+          "id": "weight",
+          "label": "무게",
+          "ref": "weight",
+          "unit": "kg",
+          "dir": "max",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "weightKg"
+          },
+          "leadPhrase": "경량화"
+        },
+        {
+          "id": "density",
+          "label": "토크 밀도",
+          "ref": "density",
+          "unit": "Nm/kg",
+          "dir": "min",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "density"
+          },
+          "leadPhrase": "토크 밀도"
+        },
+        {
+          "id": "friction",
+          "label": "역구동 마찰 토크",
+          "ref": "friction",
+          "unit": "Nm",
+          "dir": "max",
+          "key": false,
+          "range": null,
+          "leadPhrase": null
+        }
+      ],
+      "textItems": [
+        {
+          "id": "protection",
+          "label": "보호 등급",
+          "requirement": "IP67 (비와 먼지)",
+          "probe": "none"
+        },
+        {
+          "id": "temperature",
+          "label": "사용 온도",
+          "requirement": "−20~45 °C",
+          "probe": "none"
+        },
+        {
+          "id": "reducer",
+          "label": "감속 방식",
+          "requirement": "저감속비 유성(6~9) 준직접 구동",
+          "probe": "typeDistribution"
+        },
+        {
+          "id": "position_sensor",
+          "label": "위치 센서",
+          "requirement": "출력단 절대 위치 14비트 이상",
+          "probe": "none"
+        }
+      ]
+    },
+    {
+      "id": "mobile_manipulator_tending",
+      "useLabel": "설비 반입·반출",
+      "who": "모바일 매니퓰레이터",
+      "joint": "어깨 관절(2축)",
+      "match": {
+        "formFactor": [
+          "mobile_manipulator"
+        ],
+        "industry": [
+          "semiconductor",
+          "electronics"
+        ]
+      },
+      "locomotion": [],
+      "anchor": {
+        "label": "가반 하중",
+        "ref": "payload",
+        "unit": "kg"
+      },
+      "conditions": [
+        {
+          "id": "payload",
+          "label": "가반 하중 {v} kg",
+          "value": 5,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "트레이나 카세트 한 개를 옮기는 소형 협동 로봇 팔 등급"
+        },
+        {
+          "id": "reach",
+          "label": "팔 도달 거리 {v} m",
+          "value": 0.85,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "가반 5 kg급 6축 협동 로봇 팔의 일반적인 도달 거리"
+        },
+        {
+          "id": "arm_mass",
+          "label": "팔 본체 무게 {v} kg",
+          "value": 20,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "같은 급 협동 로봇 팔의 본체 무게"
+        },
+        {
+          "id": "com_ratio",
+          "label": "팔 무게중심 (도달 거리의 {v}%)",
+          "value": 0.47,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "팔 전체 무게중심이 도달 거리의 절반 가까이에 있음"
+        },
+        {
+          "id": "pose_factor",
+          "label": "평균 작업 자세 비율 {v}%",
+          "value": 0.6,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "작업 자세의 평균 모멘트가 팔을 수평으로 편 경우의 약 60%"
+        },
+        {
+          "id": "dyn",
+          "label": "가속·안전 계수 {v}",
+          "value": 1.8,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "정밀 작업이라 가속은 낮지만 충격을 감안(시트 B와 같음)"
+        },
+        {
+          "id": "tcp_speed",
+          "label": "손끝 속도 {v} m/s",
+          "value": 1.0,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "설비 사이 이동 시 일반 작업 속도"
+        },
+        {
+          "id": "speed_margin",
+          "label": "속도 여유 {v}배",
+          "value": 3,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "시트 A보다 낮은 여유"
+        },
+        {
+          "id": "joint_share",
+          "label": "어깨 구동기 몫 {v}%",
+          "value": 0.2,
+          "scale": 100,
+          "kind": "assumed",
+          "rationale": "6축 가운데 어깨 구동기가 팔 무게의 약 20%"
+        },
+        {
+          "id": "tip_tol",
+          "label": "위치 허용 오차 {v} mm",
+          "value": 0.1,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "설비 포트에 트레이를 끼우는 데 필요한 오차"
+        },
+        {
+          "id": "duty",
+          "label": "팔 연속 가동 {v} 시간",
+          "value": 16,
+          "scale": 1,
+          "kind": "assumed",
+          "rationale": "2교대 가동 설비"
+        }
+      ],
+      "steps": [
+        {
+          "id": "arm_com",
+          "expr": "com_ratio * reach",
+          "decimals": 2
+        },
+        {
+          "id": "static",
+          "expr": "(payload*reach + arm_mass*arm_com) * g",
+          "decimals": 0
+        },
+        {
+          "id": "peak",
+          "expr": "static * dyn",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "rated",
+          "expr": "static * pose_factor",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "joint_rpm",
+          "expr": "tcp_speed/reach * rpm_per_rad",
+          "decimals": 0
+        },
+        {
+          "id": "rated_speed",
+          "expr": "joint_rpm * speed_margin",
+          "round": {
+            "mode": "nearest",
+            "step": 5
+          }
+        },
+        {
+          "id": "weight",
+          "expr": "arm_mass * joint_share",
+          "round": {
+            "mode": "nearest",
+            "step": 0.1
+          }
+        },
+        {
+          "id": "density",
+          "expr": "peak / weight",
+          "round": {
+            "mode": "nearest",
+            "step": 1
+          }
+        },
+        {
+          "id": "reach_mm",
+          "expr": "reach * 1000",
+          "decimals": 0
+        },
+        {
+          "id": "angle_deg",
+          "expr": "tip_tol/(reach*1000)*deg_per_rad",
+          "round": {
+            "mode": "ceil",
+            "step": 0.01
+          }
+        },
+        {
+          "id": "backlash",
+          "expr": "(tip_tol/(reach*1000)*deg_per_rad)*60",
+          "round": {
+            "mode": "ceil",
+            "step": 0.5
+          }
+        }
+      ],
+      "calc": [
+        {
+          "label": "정적 토크",
+          "text": "= (가반 {payload} kg × {reach} m + 팔 {arm_mass} kg × {arm_com} m) × 9.81 ≈ {static} Nm"
+        },
+        {
+          "label": "피크 토크",
+          "text": "= {static} Nm × 가속·안전 계수 {dyn} ≈ {peak} Nm"
+        },
+        {
+          "label": "정격 토크",
+          "text": "≈ 정적 토크 × 평균 작업 자세 {pose_factor} ≈ {rated} Nm"
+        },
+        {
+          "label": "관절 속도",
+          "text": "= {tcp_speed} m/s ÷ {reach} m ≈ {joint_rpm} rpm, 속도 여유 {speed_margin}배 → {rated_speed} rpm"
+        },
+        {
+          "label": "각도 정밀도",
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm ≈ {angle_deg.raw}° → 백래시 {backlash} arcmin 이하"
+        }
+      ],
+      "items": [
+        {
+          "id": "peak",
+          "label": "피크 토크",
+          "ref": "peak",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "maxTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated",
+          "label": "정격 토크",
+          "ref": "rated",
+          "unit": "Nm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byWeight",
+            "metric": "ratedTorqueNm"
+          },
+          "leadPhrase": "출력 토크"
+        },
+        {
+          "id": "rated_speed",
+          "label": "정격 속도",
+          "ref": "rated_speed",
+          "unit": "rpm",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "ratedSpeed"
+          },
+          "leadPhrase": null
+        },
+        {
+          "id": "weight",
+          "label": "무게",
+          "ref": "weight",
+          "unit": "kg",
+          "dir": "max",
+          "key": true,
+          "range": {
+            "group": "byTorque",
+            "metric": "weightKg"
+          },
+          "leadPhrase": "경량화"
+        },
+        {
+          "id": "density",
+          "label": "토크 밀도",
+          "ref": "density",
+          "unit": "Nm/kg",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "byTorque",
+            "metric": "density"
+          },
+          "leadPhrase": "토크 밀도"
+        },
+        {
+          "id": "repeat_accuracy",
+          "label": "반복 위치 정밀도",
+          "ref": "angle_deg",
+          "unit": "°",
+          "dir": "max",
+          "key": true,
+          "range": null,
+          "leadPhrase": "위치 정밀도"
+        },
+        {
+          "id": "backlash",
+          "label": "백래시",
+          "ref": "backlash",
+          "unit": "arcmin",
+          "dir": "max",
+          "key": true,
+          "range": null,
+          "leadPhrase": "위치 정밀도"
+        },
+        {
+          "id": "duty",
+          "label": "정격 연속 가동",
+          "ref": "duty",
+          "unit": "시간",
+          "dir": "min",
+          "key": false,
+          "range": {
+            "group": "robotRuntime",
+            "metric": "runtime"
+          },
+          "leadPhrase": "연속 가동 시간"
+        }
+      ],
+      "textItems": [
+        {
+          "id": "brake",
+          "label": "유지 브레이크",
+          "requirement": "전원 차단 시 유지 브레이크 내장",
+          "probe": "none"
+        },
+        {
+          "id": "collision",
+          "label": "충돌 감지",
+          "requirement": "관절 토크 센서 또는 전류 기반 충돌 감지",
+          "probe": "torqueSensor"
+        },
+        {
+          "id": "power_comm",
+          "label": "전원·통신",
+          "requirement": "48 V, EtherCAT",
+          "probe": "voltageComm"
+        },
+        {
+          "id": "protection",
+          "label": "보호 등급",
+          "requirement": "IP54 이상, 발진이 적은 윤활 (청정 환경)",
+          "probe": "none"
+        }
+      ]
+    }
+  ],
+  "techThemes": [
+    {
+      "id": "continuous_duty",
+      "label": "연속 가동에 견디는 고효율 구동",
+      "formFactors": [
+        "biped_humanoid",
+        "wheeled_humanoid",
+        "mobile_manipulator"
+      ],
+      "trigger": {
+        "kind": "fieldShare"
+      },
+      "probe": {
+        "kind": "runtimeAtLeast",
+        "hours": 4
+      },
+      "factTarget": "휴머노이드 로봇",
+      "factClause": "4시간 이상 연속 가동할 수 있는 제품은"
+    },
+    {
+      "id": "backdrivable_direct",
+      "label": "역구동이 쉬운 저감속비 구동",
+      "formFactors": [
+        "biped_humanoid",
+        "quadruped"
+      ],
+      "trigger": {
+        "kind": "minCases"
+      },
+      "probe": {
+        "kind": "backdrivable"
+      },
+      "factTarget": "액추에이터",
+      "factClause": "역구동이 쉬운 제품은"
+    },
+    {
+      "id": "torque_sensing",
+      "label": "관절 토크 센서 내장",
+      "formFactors": [
+        "biped_humanoid",
+        "wheeled_humanoid",
+        "mobile_manipulator",
+        "cobot_arm"
+      ],
+      "trigger": {
+        "kind": "minCases"
+      },
+      "probe": {
+        "kind": "sensor",
+        "match": "torque"
+      },
+      "factTarget": "액추에이터",
+      "factClause": "토크 센서를 내장한 제품은"
+    },
+    {
+      "id": "thermal_monitoring",
+      "label": "온도 감시와 방열 설계",
+      "formFactors": [
+        "biped_humanoid",
+        "wheeled_humanoid",
+        "mobile_manipulator",
+        "quadruped",
+        "cobot_arm",
+        "industrial_arm",
+        "amr"
+      ],
+      "trigger": {
+        "kind": "minFieldCases",
+        "min": 2
+      },
+      "probe": {
+        "kind": "sensor",
+        "match": "temp"
+      },
+      "factTarget": "액추에이터",
+      "factClause": "온도 센서를 내장한 제품은"
+    },
+    {
+      "id": "linear_lift_axis",
+      "label": "직선 구동 승강 축",
+      "formFactors": [
+        "wheeled_humanoid",
+        "mobile_manipulator"
+      ],
+      "trigger": {
+        "kind": "minCases"
+      },
+      "probe": {
+        "kind": "actuatorType",
+        "value": "linear_screw"
+      },
+      "factTarget": "액추에이터",
+      "factClause": "직선 구동 방식인 제품은"
+    }
+  ]
+}

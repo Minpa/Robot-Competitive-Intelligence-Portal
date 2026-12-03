@@ -105,10 +105,10 @@ describe('request/ingest code does not log bodies, push, or expose model identif
 });
 
 describe('startup wiring', () => {
-  it('scheduler registers the argos-i-requests task and logs 10 tasks', () => {
+  it('scheduler registers the argos-i-requests task and logs 11 tasks', () => {
     const src = read('services/scheduler.service.ts');
     expect(src).toContain('ARGOS_I_REQUESTS_TASK_NAME');
-    expect(src).toContain('Initialized with 10 tasks');
+    expect(src).toContain('Initialized with 11 tasks');
   });
 
   it('routes/index.ts registers the request plugin on its own prefix (separate encapsulation from the pull plugin)', () => {

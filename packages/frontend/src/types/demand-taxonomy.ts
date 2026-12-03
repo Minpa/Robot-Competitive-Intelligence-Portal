@@ -308,9 +308,9 @@ export type DirectionId = (typeof DIRECTION_IDS)[number];
 
 export const DIRECTION_LABEL_KO: Record<DirectionId, string> = {
   insufficient: '판단 보류',
-  rising: '늘어나는 중',
+  rising: '증가 추세',
   steady: '비슷한 수준',
-  falling: '줄어드는 중',
+  falling: '감소 추세',
 };
 
 // ── 집계 기준값 (화면 설명 문장과 계산이 같은 값을 쓴다) ──────────
@@ -323,7 +323,7 @@ export const DEMAND_RULES = {
   /** 현장 사용 비중이 이 값 이상이면 "현장 사용 위주" */
   maturityCommercialFrom: 0.6,
   /** 방향을 판단하려면 최근 2개 분기와 그 앞 2개 분기를 합친 신호가 이 건수 이상이어야 한다 */
-  directionMinBase: 4,
+  directionMinBase: 6,
   /** 최근 2개 분기가 앞 2개 분기보다 이 비율 이상 많으면 "늘어나는 중", 이 비율 이상 적으면 "줄어드는 중" */
   directionChangeRatio: 0.3,
   /** 흐름 찾기: 폼팩터와 산업 조합의 증가를 말하려면 최근 2개 분기에 이 건수 이상 */
@@ -339,6 +339,36 @@ export const DEMAND_RULES = {
   /** 흐름 찾기: 한 산업 쏠림을 말하려면 폼팩터 신호가 이 건수 이상이고 1위 산업 비중이 이 값 이상 */
   findingConcentrationMinSignals: 8,
   findingConcentrationShare: 0.5,
+  /** 근거의 무게: 사례가 이 건수 이상이면 "근거 보통" */
+  evidenceMediumMin: 3,
+  /** 근거의 무게: 사례가 이 건수 이상이고 공식 발표가 evidenceStrongOfficialMin 이상이면 "근거 충분" */
+  evidenceStrongMin: 6,
+  evidenceStrongOfficialMin: 2,
+  /** 새로 확인된 사례로 보는 기간(일) */
+  newCaseWindowDays: 30,
+  /** 검토 제안(산업): 칸 자격과 선점 가능/경쟁사 대응 기준 */
+  industryMinCases: 3,
+  industryOpenMaxVendors: 2,
+  industryOpenMaxField: 2,
+  industryEstablishedFieldMin: 3,
+  /** 검토 제안(기술): 주제 후보의 최소 사례 수, 탐침 표본 최소, 경쟁사 대응으로 보는 보유 비중 */
+  techMinCases: 3,
+  techProbeMinKnown: 6,
+  techStanceRespondShare: 0.3,
+} as const;
+
+// ── 검토 제안 표시와 근거의 무게 ─────────────────────────────────
+
+export const DEMAND_STANCE_IDS = ['respond', 'lead'] as const;
+export const DEMAND_STANCE_LABEL_KO: Record<(typeof DEMAND_STANCE_IDS)[number], string> = {
+  respond: '경쟁사 대응',
+  lead: '선점 가능',
+};
+
+export const DEMAND_WEIGHT_LABEL_KO = {
+  1: '근거 부족',
+  2: '근거 보통',
+  3: '근거 충분',
 } as const;
 
 export function isFormFactorId(v: unknown): v is FormFactorId {

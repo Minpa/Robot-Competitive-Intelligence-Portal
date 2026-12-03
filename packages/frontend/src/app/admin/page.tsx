@@ -32,6 +32,7 @@ import ArgosIExportCard from '@/components/admin/ArgosIExportCard';
 import ArgosIRequestsCard from '@/components/admin/ArgosIRequestsCard';
 import DataCoverageCard from '@/components/admin/DataCoverageCard';
 import DemandSignalsCard from '@/components/admin/DemandSignalsCard';
+import DemandAnalysisCard from '@/components/admin/DemandAnalysisCard';
 
 interface CollectionResult {
   source: string;
@@ -371,6 +372,7 @@ export default function AdminPage() {
 
         {/* 수요 사례: 추출 상태 · 지금 실행 · 검토 대기 승인/반려 (관리자) */}
         <DemandSignalsCard />
+        <DemandAnalysisCard />
 
         {/* 데이터 커버리지: 수집량·분석률·AI 비용·스펙·품질 현황 (읽기 전용, 관리자) */}
         <DataCoverageCard />

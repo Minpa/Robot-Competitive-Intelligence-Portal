@@ -62,8 +62,8 @@ describe('BrainCo adoption cases in demand-cases.json', () => {
 });
 
 describe('actuator data key', () => {
-  it('LOGIC_VERSION stays 2', () => {
-    expect(LOGIC_VERSION).toBe(2);
+  it('LOGIC_VERSION is 3 (supplier overall confidence fix)', () => {
+    expect(LOGIC_VERSION).toBe(3);
   });
 
   it('changes when the BrainCo cases are added (before/after demand-cases.json) and keeps the format', () => {

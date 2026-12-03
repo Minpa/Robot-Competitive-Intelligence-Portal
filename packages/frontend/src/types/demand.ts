@@ -8,6 +8,7 @@
  * enum 과 라벨은 demand-taxonomy.ts 에서만 가져온다. 화면에서는 이 자료 한 건을 "수요 사례"라고 부른다.
  */
 
+import type { DemandFilter } from './demand-report';
 import type {
   DirectionId,
   EvidenceGradeId,
@@ -136,6 +137,10 @@ export interface DemandSignalView {
   extraSources: { url: string; title: string }[];
   sourceCount: number;
   reviewState: DemandPublicReviewState;
+  /** 최근 30일 안에 처음 수집된 사례 (서버가 주지 않으면 없다) */
+  isNew?: boolean;
+  /** 처음 수집된 시각(ISO) */
+  firstSeenAt?: string;
 }
 
 export interface DemandSignalListResponse {
@@ -145,18 +150,13 @@ export interface DemandSignalListResponse {
   limit: number;
 }
 
-/** 목록 조회 쿼리 (값이 없는 항목은 보내지 않는다) */
+/**
+ * 목록 조회 쿼리 — 조건은 서버가 숫자와 함께 준 DemandFilter 를 그대로 넘긴다(화면에서 조합하지 않는다).
+ * filter.ids 가 있으면 기간을 전체로 넓혀 조회한다.
+ */
 export interface DemandSignalQuery {
-  formFactor?: FormFactorId | null;
-  industry?: IndustryId | null;
-  task?: TaskId | null;
-  signalType?: SignalTypeId | null;
-  region?: RegionId | null;
+  filter?: DemandFilter | null;
   months?: DemandMonths | 'all';
-  /** 로봇·공급사·고객 이름 부분 일치 */
-  q?: string;
-  /** 흐름의 근거 보기용 — 최대 20개 */
-  ids?: string[] | null;
   page?: number;
   limit?: number;
 }

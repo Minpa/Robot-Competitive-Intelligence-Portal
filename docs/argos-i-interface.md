@@ -1749,6 +1749,7 @@ v2 의 `videos`(0~12건) 항목은 v1 필드에 `titleKo, durationSec, isTop, su
 - **공개 대상만** 싣는다: 자동 반영(`auto_accepted`) 또는 관리자 승인(`approved`). 검토 대기·반려된 사례, 검토자, 대기 이유, 내부 중복 키는 포함하지 않는다.
 - `items` 는 번들 기준일(KST)로부터 최근 24개월, `overview` 는 최근 12개월 집계다. `overview` 의 계산 기준 시각은 번들의 `asOf` 다.
 - 공개 대수(`disclosedUnits`)는 배치하거나 계약한 대수를 밝힌 자료만 더한 값이라 실제보다 작다.
+- `analysis`(추가 필드)는 관리자가 발행한 분석 한 건만 싣는다. 발행본이 없으면 `null` 이고, MD 에는 `검토 제안 (발행 YYYY-MM-DD)` 절이 한 개 더 붙는다. 출처 테이블에 `robot_demand_analyses` 의 발행 스냅샷이 더해졌다.
 
 열거값:
 
@@ -1763,7 +1764,7 @@ v2 의 `videos`(0~12건) 항목은 v1 필드에 `titleKo, durationSec, isTop, su
 | `unitsKind` | `deployed` 배치된 대수 \| `ordered` 계약 대수 \| `planned` 계획 대수 \| `capacity_per_year` 연간 생산 능력 |
 | `evidenceGrade` | `A` 당사자 공식 발표 \| `B` 언론 보도 \| `C` 그 밖의 공개 자료 |
 | `maturity.level` | `insufficient` 판단 보류 \| `early` 실증 위주 \| `transition` 배치로 넘어가는 중 \| `commercial` 현장 사용 위주 |
-| `direction.label` | `insufficient` 판단 보류 \| `rising` 늘어나는 중 \| `steady` 비슷한 수준 \| `falling` 줄어드는 중 |
+| `direction.label` | `insufficient` 판단 보류 \| `rising` 증가 추세 \| `steady` 비슷한 수준 \| `falling` 감소 추세 |
 | `findings[].kind` | `growth` \| `conversion` \| `new_cell` \| `scale` \| `concentration` \| `slowdown` |
 
 `data` 의 필드 (경로는 `data` 기준, `[]` 는 배열 원소):
@@ -1816,6 +1817,14 @@ v2 의 `videos`(0~12건) 항목은 v1 필드에 `titleKo, durationSec, isTop, su
 | `overview.findings[].industry` | string | - | 예 | 해당 산업 (없거나 가릴 수 없으면 null) |
 | `overview.findings[].headlineKo` / `explainKo` | string | - | 아니오 | 머리 문장과, 건수·기준을 풀어 쓴 설명 문장 |
 | `overview.findings[].evidenceSignalIds` | string[] | - | 아니오 | 근거 사례의 `items[].id` (최대 5개. 24개월보다 오래된 사례의 id 는 `items` 에 없을 수 있다) |
+| `analysis` | object | - | 예 | **관리자가 검토해 발행한 분석**(없으면 null). 초안, 편집 이력, 편집자, AI 에 준 사실 묶음은 싣지 않는다 |
+| `analysis.publishedAt` | string | ISO 8601 UTC | 아니오 | 발행 시각 |
+| `analysis.months` | number | 개월 | 예 | 분석을 만든 집계 기간 (현재 12) |
+| `analysis.rulesVersion` / `rulesLabel` | string | - | 예 | 요구 수준 환산 규칙 버전(`v1`)과 라벨(`환산 규칙 v1 · 연구소 검토 전 추정값`) |
+| `analysis.proposals` | object | - | 아니오 | 발행 시점의 검토 제안 카드. `industry`, `tech`, `spec` 세 배열 {id, stance, stanceLabel, text, why, topicLabel, weight}. `stance` 는 `respond` 경쟁사 대응 \| `lead` 선점 가능 |
+| `analysis.interpretations` | object[] | - | 아니오 | 구역 해석 {section(`quarter`\|`industry`), text}. 확인된 사실이 아니라 추정이 포함된 설명이다 |
+| `analysis.requirementSheets` | object[] | - | 아니오 | 발행 시점의 요구 수준 사양서(활용 사례별 작업 조건, 환산 근거, 항목별 요구 수준과 경쟁 제품의 공개 범위). 요구 수준은 연구소 검토 전 추정값이다 |
+| `analysis.basis` | object | - | 아니오 | 발행 문장이 근거로 삼은 구조 {tech[{key, stance}], interp[{section, basisKey}]} |
 
 
 ---
@@ -1963,6 +1972,7 @@ scripts/argos-i-pull.sh          # latest.zip → 해제 → manifest.json 의 f
 
 | 2026-11-12 | v1 (변경 없음) | **요청 인터페이스 추가 (15절)**: `POST/GET/GET {id}/DELETE /api/argos-i/requests` (별도 토큰 `ARGOS_I_REQUEST_TOKEN`), 사내 정보 이중 가드, 승인·예산·레이트 규칙. **번들에 `requests` 영역 추가 (30번째, P2, 8.30절)** — 추가 영역이라 `schemaVersion` 은 올리지 않는다(11절: 추가는 버전을 올리지 않는다, 수신 측은 모르는 영역을 무시해야 한다). 기존 29개 영역·엔드포인트·형식 변경 없음 |
 | 2026-12-03 | v1 (변경 없음) | **번들에 `demand-signals` 영역 추가 (31번째, P1, 8.31절)**: 공개 자료에 근거한 로봇 수요 사례(도입 계획·실증·현장 배치·구매 계약·양산·중단)와 로봇 형태별 12개월 집계·흐름. 추가 영역이라 `schemaVersion` 은 올리지 않는다(11절: 추가는 버전을 올리지 않는다, 수신 측은 모르는 영역을 무시해야 한다). manifest 의 영역 순서에서는 `application-cases` 다음에 온다(`requests` 는 계속 마지막). 기존 30개 영역·엔드포인트·형식 변경 없음. 전체 DB 덤프(14절)에는 `robot_demand_signals` 테이블이 새로 포함된다 |
+| 2026-12-03 | v1 (변경 없음) | **`demand-signals` 영역에 발행된 분석(`data.analysis`)과 MD 절 `검토 제안` 추가 (additive)**: 관리자가 검토해 발행한 기술 제안·산업 제안·액추에이터 사양 제안, 구역 해석, 요구 수준 사양서만 싣고 발행본이 없으면 `null`. 초안·편집 이력·편집자는 싣지 않는다. `areaSchemaVersion` 과 번들 `schemaVersion` 은 올리지 않는다. 영역 수와 우선순위는 그대로다. 방향 라벨 문구가 `늘어나는 중`→`증가 추세`, `줄어드는 중`→`감소 추세` 로 바뀌었고 방향을 판단하는 최소 사례 수가 4건에서 6건으로 올랐다(`direction.label` 의 id 는 그대로). 전체 DB 덤프(14절)에서 `robot_demand_analyses` 테이블은 제외된다 |
 
 파괴적 변경은 적용일 14일 전에 이 표에 "예고" 행으로 먼저 올린다.
 

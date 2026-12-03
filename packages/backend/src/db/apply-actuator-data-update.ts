@@ -992,8 +992,8 @@ export function loadActuatorDataFiles(
   return { robotsFile, suppliersFile, sourcingFile, adoptionsFile, warnings };
 }
 
-/** 업서트 로직 버전 — 로직을 바꿔 같은 데이터를 다시 적용해야 할 때만 올린다 (자동 적용 키에 포함). 2: sourcing/adoptions 섹션 추가 */
-export const LOGIC_VERSION = 2;
+/** 업서트 로직 버전 — 로직을 바꿔 같은 데이터를 다시 적용해야 할 때만 올린다 (자동 적용 키에 포함). 2: sourcing/adoptions 섹션 추가, 3: 공급사 제품 전체 신뢰도를 모든 출처 중 최고 등급으로 계산(기존에는 fields 를 적은 출처가 무시되어 D) */
+export const LOGIC_VERSION = 3;
 
 /**
  * 데이터 파일의 내용 해시 키 — `actuator-update:<sha256 12자리>`.

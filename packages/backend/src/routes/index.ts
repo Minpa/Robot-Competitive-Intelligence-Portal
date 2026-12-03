@@ -43,6 +43,7 @@ import { argosIRoutes, argosIAdminRoutes } from './argos-i.js';
 import { argosIRequestsRoutes } from './argos-i-requests.js';
 import { dataCoverageAdminRoutes } from './data-coverage.js';
 import { demandRoutes, demandSignalsAdminRoutes } from './demand.js';
+import { demandAnalysisAdminRoutes } from './demand-analysis-admin.js';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   fastify.register(companyRoutes, { prefix: '/api/companies' });
@@ -137,4 +138,5 @@ export async function registerRoutes(fastify: FastifyInstance) {
   // 폼팩터별 수요 — 조회(로그인) / 상태·실행·검토(adminOnly)
   fastify.register(demandRoutes, { prefix: '/api/demand' });
   fastify.register(demandSignalsAdminRoutes, { prefix: '/api/admin/demand-signals' });
+  fastify.register(demandAnalysisAdminRoutes, { prefix: '/api/admin/demand-analysis' });
 }

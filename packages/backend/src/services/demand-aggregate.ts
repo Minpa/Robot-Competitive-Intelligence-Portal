@@ -26,7 +26,7 @@ import {
   type UnitsKindId,
 } from '../types/demand-taxonomy.js';
 import type { DemandFormFactorSummary, DemandIndustryCell, DemandMonths, DemandOverview } from '../types/demand-signals.js';
-import { addMonthsYmd, formatPercent, normName, quarterOfYmd, quartersBetween, shiftQuarter, ymdKst } from './demand-shared.js';
+import { addMonthsYmd, formatPercent, normName, quarterOfYmd, quartersBetween, shiftQuarter, withParticle, ymdKst } from './demand-shared.js';
 
 /** 집계에 쓰는 사례의 최소 형태 */
 export interface AggSignal {
@@ -134,13 +134,13 @@ export function computeDirection(recent: number, previous: number, period: Pick<
     const head = `최근 2개 분기(${recentQ})에 ${recent}건, 그 앞 2개 분기(${previousQ})에 ${previous}건입니다.`;
     if (change + EPS >= DEMAND_RULES.directionChangeRatio) {
       label = 'rising';
-      explainKo = `${head} 최근이 ${ratioPct}% 이상 많으면 ${DIRECTION_LABEL_KO.rising}으로 봅니다. ${unfinished}`;
+      explainKo = `${head} 최근이 ${ratioPct}% 이상 많으면 ${withParticle(DIRECTION_LABEL_KO.rising, '으로/로')} 봅니다. ${unfinished}`;
     } else if (change - EPS <= -DEMAND_RULES.directionChangeRatio) {
       label = 'falling';
-      explainKo = `${head} 최근이 ${ratioPct}% 이상 적으면 ${DIRECTION_LABEL_KO.falling}으로 봅니다. ${unfinished}`;
+      explainKo = `${head} 최근이 ${ratioPct}% 이상 적으면 ${withParticle(DIRECTION_LABEL_KO.falling, '으로/로')} 봅니다. ${unfinished}`;
     } else {
       label = 'steady';
-      explainKo = `${head} 차이가 ${ratioPct}% 미만이면 ${DIRECTION_LABEL_KO.steady}으로 봅니다. ${unfinished}`;
+      explainKo = `${head} 차이가 ${ratioPct}% 미만이면 ${withParticle(DIRECTION_LABEL_KO.steady, '으로/로')} 봅니다. ${unfinished}`;
     }
   }
   return { label, recent, previous, explainKo };

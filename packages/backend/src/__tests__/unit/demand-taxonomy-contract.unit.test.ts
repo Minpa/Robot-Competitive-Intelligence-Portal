@@ -9,6 +9,9 @@ import { fileURLToPath } from 'url';
 import * as taxonomy from '../../types/demand-taxonomy.js';
 import {
   DEMAND_RULES,
+  DEMAND_STANCE_IDS,
+  DEMAND_STANCE_LABEL_KO,
+  DEMAND_WEIGHT_LABEL_KO,
   DIRECTION_IDS,
   DIRECTION_LABEL_KO,
   EVIDENCE_GRADE_IDS,
@@ -65,8 +68,8 @@ describe('demand taxonomy contract', () => {
   it('no visible string (labels, definitions) contains analyst-tool wording', () => {
     const text = strings(Object.values(taxonomy).filter((v) => typeof v !== 'function')).join('\n');
     expect(text.length).toBeGreaterThan(500);
-    for (const banned of ['신호', '관측', '판정', '격차', '시그널']) expect(text, banned).not.toContain(banned);
-    expect([...DEMAND_BANNED_WORDS].sort()).toEqual(['격차', '관측', '시그널', '신호', '판정']);
+    for (const banned of ['신호', '관측', '판정', '격차', '시그널', '추격']) expect(text, banned).not.toContain(banned);
+    expect([...DEMAND_BANNED_WORDS].sort()).toEqual(['격차', '관측', '시그널', '신호', '추격', '판정']);
   });
 
   it('definitions are 합니다체 sentences without questions or requests', () => {
@@ -121,6 +124,26 @@ describe('demand taxonomy contract', () => {
     for (const k of ['directionChangeRatio', 'findingGrowthRatio', 'findingConcentrationShare'] as const) {
       expect(DEMAND_RULES[k] > 0 && DEMAND_RULES[k] <= 1, k).toBe(true);
     }
+  });
+
+  it('direction labels are exactly the four approved phrases', () => {
+    expect(DIRECTION_LABEL_KO).toEqual({ insufficient: '판단 보류', rising: '증가 추세', steady: '비슷한 수준', falling: '감소 추세' });
+  });
+
+  it('stance labels are exactly 경쟁사 대응 and 선점 가능, and weight labels are the three levels', () => {
+    expect([...DEMAND_STANCE_IDS]).toEqual(['respond', 'lead']);
+    expect(Object.values(DEMAND_STANCE_LABEL_KO)).toEqual(['경쟁사 대응', '선점 가능']);
+    for (const w of ['추격', '우위 확보', '검토 필요']) for (const l of Object.values(DEMAND_STANCE_LABEL_KO)) expect(l).not.toContain(w);
+    expect(DEMAND_WEIGHT_LABEL_KO).toEqual({ 1: '근거 부족', 2: '근거 보통', 3: '근거 충분' });
+  });
+
+  it('report rule keys exist with the decided values and the direction base is 6', () => {
+    expect(DEMAND_RULES).toMatchObject({
+      directionMinBase: 6, maturityMinBase: 4,
+      evidenceMediumMin: 3, evidenceStrongMin: 6, evidenceStrongOfficialMin: 2, newCaseWindowDays: 30,
+      industryMinCases: 3, industryOpenMaxVendors: 2, industryOpenMaxField: 2, industryEstablishedFieldMin: 3,
+      techMinCases: 3, techProbeMinKnown: 6, techStanceRespondShare: 0.3,
+    });
   });
 
   it('type guards accept only listed ids', () => {

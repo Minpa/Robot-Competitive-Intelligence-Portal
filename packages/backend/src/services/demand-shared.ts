@@ -12,7 +12,7 @@ import { josa } from './korean-josa.js';
 // ── 화면 문구 규칙 ────────────────────────────────────────────────
 
 /** 사용자에게 보이는 문장에 쓰지 않는 분석 도구 말투 */
-export const DEMAND_BANNED_WORDS: readonly string[] = ['신호', '관측', '판정', '격차', '시그널'];
+export const DEMAND_BANNED_WORDS: readonly string[] = ['신호', '관측', '판정', '격차', '시그널', '추격'];
 
 /** 요청형·질문형 어미 (보고서 어투가 아니다) */
 const REQUEST_OR_QUESTION_RE = /\?|주세요|하십시오|바랍니다|하세요|할까요|인가요|습니까/;

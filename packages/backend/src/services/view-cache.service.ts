@@ -48,6 +48,10 @@ export const VIEW_CACHE_CONFIGS: Record<string, ViewCacheConfig> = {
   'demand-overview:6':       { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
   'demand-overview:12':      { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
   'demand-overview:24':      { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  // 폼팩터별 수요 리포트 — 키는 demand-report:<스키마 버전>:<규칙 버전>:<기간>. 규칙 버전을 올리면 여기도 함께 올린다 (demand-signals-config.ts demandReportCacheKey)
+  'demand-report:1:v1:6':    { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  'demand-report:1:v1:12':   { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  'demand-report:1:v1:24':   { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
 };
 
 export class ViewCacheService {

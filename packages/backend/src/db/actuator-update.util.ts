@@ -238,6 +238,15 @@ export function fieldConfidence(sources: SourceRef[] | null | undefined, fieldPa
   return maxConfidence(generic.map((s) => s.confidence)) ?? DEFAULT_CONFIDENCE;
 }
 
+/**
+ * 제품(부품) 전체의 신뢰도 — 모든 출처(fields 지정 여부와 무관) 중 최고 등급. 출처가 없으면 DEFAULT_CONFIDENCE.
+ * fieldConfidence(sources, '*') 는 fields 를 적은 출처를 모두 무시해 D 로 떨어지므로 제품 전체 등급에는 이 함수를 쓴다.
+ */
+export function overallConfidence(sources: SourceRef[] | null | undefined): Confidence {
+  if (!sources || sources.length === 0) return DEFAULT_CONFIDENCE;
+  return maxConfidence(sources.map((s) => s.confidence)) ?? DEFAULT_CONFIDENCE;
+}
+
 /** 필드 경로에 가장 적합한 출처 1건 (해당 필드를 뒷받침하는 출처 중 신뢰도 최고 → 없으면 전체 중 최고) */
 export function bestSourceFor(sources: SourceRef[] | null | undefined, fieldPath: string): SourceRef | null {
   if (!sources || sources.length === 0) return null;
@@ -991,7 +1000,7 @@ export function supplierToComponentRow(p: SupplierProductInput, canonicalVendor?
   if (p.releaseDate) specs.releaseDate = p.releaseDate;
   const src = bestSourceFor(p.sources, '*');
   if (src?.url) specs.sourceUrl = src.url;
-  specs.confidence = fieldConfidence(p.sources, '*');
+  specs.confidence = overallConfidence(p.sources);
   return {
     type: 'actuator',
     name: supplierComponentName(p, canonicalVendor),

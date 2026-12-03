@@ -1,9 +1,11 @@
 /**
  * 폼팩터별 수요 라우트.
  *
- *  - demandRoutes             (/api/demand)                : 조회 2개 — 로그인(Bearer) 필요, 역할 무관
+ *  - demandRoutes             (/api/demand)                : 조회 3개 — 로그인(Bearer) 필요, 역할 무관
  *      GET /overview?months=6|12|24                          기간 집계 + 눈에 띄는 흐름
+ *      GET /report?months=6|12|24                            리포트 전체 (머리, 숫자, 요약, 제안, 구역, 방법)
  *      GET /signals?formFactor&industry&task&signalType&region&months&q&ids&page&limit
+ *                  + quarter&vendor&isNew&unitsDisclosed (분류 값은 쉼표로 여러 개)
  *  - demandSignalsAdminRoutes (/api/admin/demand-signals)  : 상태·목록·실행·수동 등록·수정·승인·반려 — adminOnly
  *
  * 조회 API 는 공개 대상(review_state 가 auto_accepted 또는 approved)만 돌려준다.
@@ -24,6 +26,7 @@ import {
 } from '../types/demand-taxonomy.js';
 import { DEMAND_MONTHS, DEMAND_REVIEW_STATES, type DemandMonths, type DemandReviewState } from '../types/demand-signals.js';
 import { demandInsightService, type DemandManualInput, type DemandMutationResult, type DemandPatchInput, type DemandSignalsQuery } from '../services/demand-insight.service.js';
+import { parseFilterQuery } from '../services/demand-filter.js';
 import { startDemandSignalsRun } from '../services/demand-signal-extraction.service.js';
 import { DEMAND_MAX_PER_RUN_LIMIT } from '../services/demand-signals-config.js';
 import { stripInvisible } from '../services/llm-input-guard.js';
@@ -38,6 +41,7 @@ const NAME_MAX = 255;
 const TITLE_MAX = 500;
 const URL_MAX = 1000;
 const QUERY_MAX = 100;
+const VENDOR_MAX = 100;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -73,12 +77,6 @@ type RawQuery = Record<string, unknown>;
 
 /** GET /signals 쿼리 → 서비스 입력. 잘못된 값이 있으면 null */
 export function parseSignalsQuery(q: RawQuery): DemandSignalsQuery | null {
-  const formFactor = oneOf(q.formFactor, FORM_FACTOR_IDS);
-  const industry = oneOf(q.industry, INDUSTRY_IDS);
-  const task = oneOf(q.task, TASK_IDS);
-  const signalType = oneOf(q.signalType, SIGNAL_TYPE_IDS);
-  const region = oneOf(q.region, REGION_IDS);
-  if ([formFactor, industry, task, signalType, region].includes('invalid')) return null;
   let months: DemandSignalsQuery['months'];
   if (q.months === 'all') months = 'all';
   else {
@@ -93,15 +91,24 @@ export function parseSignalsQuery(q: RawQuery): DemandSignalsQuery | null {
     if (ids.length === 0 || ids.length > DEMAND_SIGNALS_MAX_IDS || ids.some((id) => !UUID_RE.test(id))) return null;
   }
   if (q.q !== undefined && typeof q.q !== 'string') return null;
+  if (q.vendor !== undefined && typeof q.vendor !== 'string') return null;
+  const vendor = cleanInput(q.vendor, VENDOR_MAX);
+  // 분류 값은 쉼표로 여러 개를 줄 수 있다 (같은 키 안은 OR, 키끼리는 AND). 잘못된 값이 하나라도 있으면 거절한다
+  const parsed = parseFilterQuery(q, vendor, ids);
+  if (!parsed) return null;
+  const f = parsed.filter;
+  const single = <T extends string>(v: readonly T[] | undefined): T | undefined => (v && v.length === 1 ? v[0] : undefined);
   return {
-    formFactor: formFactor as DemandSignalsQuery['formFactor'],
-    industry: industry as DemandSignalsQuery['industry'],
-    task: task as DemandSignalsQuery['task'],
-    signalType: signalType as DemandSignalsQuery['signalType'],
-    region: region as DemandSignalsQuery['region'],
+    formFactor: single(f.formFactor),
+    industry: single(f.industry),
+    task: single(f.task),
+    signalType: single(f.signalType),
+    region: single(f.region),
     months,
     q: cleanInput(q.q, QUERY_MAX) ?? undefined,
     ids,
+    // 새 조건(다중 값, 분기, 공급사, 신규, 대수 공개)이 있을 때만 메모리 경로용 필드를 싣는다
+    ...(parsed.needsMemoryPath ? { filter: f, memory: true } : {}),
     page: clampInt(q.page, 1, 1, 100_000),
     limit: clampInt(q.limit, DEMAND_SIGNALS_DEFAULT_LIMIT, 1, DEMAND_SIGNALS_MAX_LIMIT),
   };
@@ -202,6 +209,17 @@ export async function demandRoutes(fastify: FastifyInstance) {
       return await demandInsightService.getOverview(months);
     } catch (err) {
       request.log.error({ msg: (err as Error)?.name ?? 'error' }, 'demand overview failed');
+      return reply.status(500).send({ error: 'internal_error' });
+    }
+  });
+
+  fastify.get<{ Querystring: RawQuery }>('/report', { preHandler: authMiddleware }, async (request, reply) => {
+    const months = parseMonths(request.query?.months);
+    if (months === null) return reply.status(400).send({ error: 'invalid_months' });
+    try {
+      return await demandInsightService.getReport(months);
+    } catch (err) {
+      request.log.error({ msg: (err as Error)?.name ?? 'error' }, 'demand report failed');
       return reply.status(500).send({ error: 'internal_error' });
     }
   });

@@ -35,10 +35,22 @@ import {
   type DemandRunSummary,
   type DemandSignalAdminListResponse,
   type DemandSignalAdminView,
+  type DemandSignalListItem,
   type DemandSignalListResponse,
   type DemandSignalView,
 } from '../types/demand-signals.js';
+import type { DemandFilter, DemandMonths as ReportMonths, DemandReport } from '../types/demand-report.js';
 import { dataMigrationService } from './data-migration.service.js';
+import { loadRequirementRules } from './demand-requirement-rules.js';
+import { buildDemandReport } from './demand-report-build.js';
+import { applyFilter, sortForList, type FilterContext } from './demand-filter.js';
+import { isNewCase, minCreatedAtMs, newCaseContext, type NewCaseContext, type ReportSignal } from './demand-report-defs.js';
+import type { PublishedAnalysis } from './demand-analysis-types.js';
+import { EMPTY_SPEC_FACTS, type SpecFacts } from './demand-requirement.js';
+import { demandSpecFactsStore } from './demand-spec-facts.store.js';
+import { demandAnalysisStore } from './demand-analysis-store.js';
+import { demandReportCacheKey } from './demand-signals-config.js';
+import { resolveAnalysisMaxAgeDays } from './demand-analysis-config.js';
 import { matchCatalog } from './demand-form-factor.js';
 import { buildDemandOverview, toLastRunBrief } from './demand-overview.js';
 import { invalidateDemandOverviewCache } from './demand-overview-cache.js';
@@ -125,6 +137,10 @@ export interface DemandSignalsQuery {
   months: DemandMonths | 'all';
   q?: string;
   ids?: string[];
+  /** 다중 값과 새 조건(공급사, 신규, 대수 공개, 분기)까지 담은 필터. 없으면 위의 단일 값 필드만 쓴다 */
+  filter?: DemandFilter;
+  /** true 면 공개 대상 행 전체를 메모리에서 거른다 (새 조건이 있을 때) */
+  memory?: boolean;
   page: number;
   limit: number;
 }
@@ -160,6 +176,41 @@ export interface DemandInsightDeps {
   invalidateCache?: () => Promise<void>;
   isExtractionRunning?: () => boolean;
   isApiKeyConfigured?: () => boolean;
+  /** 리포트용: 공개 사양과 발행된 분석 */
+  loadSpecFacts?: () => Promise<SpecFacts>;
+  loadPublishedAnalysis?: (months: ReportMonths) => Promise<PublishedAnalysis | null>;
+}
+
+/** DB 행 → 리포트용 사례 */
+export function rowToReportSignal(row: DemandSignalRow): ReportSignal {
+  const view = toAdminView(row);
+  return {
+    id: view.id,
+    signalType: view.signalType,
+    formFactor: view.formFactor,
+    vendorName: view.vendorName,
+    robotName: view.robotName,
+    customerName: view.customerName,
+    industry: view.industry,
+    task: view.task,
+    units: view.units,
+    unitsKind: view.unitsKind,
+    eventDate: view.eventDate,
+    sourceCount: view.sourceCount,
+    region: view.region,
+    eventDateBasis: view.eventDateBasis,
+    evidenceGrade: view.evidenceGrade,
+    summaryKo: view.summaryKo,
+    sourceUrl: view.sourceUrl,
+    sourceTitle: view.sourceTitle,
+    createdAt: (row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt as unknown as string)).toISOString(),
+  };
+}
+
+function toListItem(row: DemandSignalRow, newCases: NewCaseContext): DemandSignalListItem {
+  const createdAt = row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt as unknown as string);
+  const iso = createdAt.toISOString();
+  return { ...toPublicView(row), isNew: isNewCase({ createdAt: iso }, newCases), firstSeenAt: iso };
 }
 
 export class DemandInsightService {
@@ -170,6 +221,8 @@ export class DemandInsightService {
   private readonly invalidateCache: () => Promise<void>;
   private readonly isExtractionRunning: () => boolean;
   private readonly isApiKeyConfigured: () => boolean;
+  private readonly loadSpecFacts: () => Promise<SpecFacts>;
+  private readonly loadPublishedAnalysis: (months: ReportMonths) => Promise<PublishedAnalysis | null>;
 
   constructor(deps: DemandInsightDeps = {}) {
     this.store = deps.store ?? demandSignalStore;
@@ -179,6 +232,34 @@ export class DemandInsightService {
     this.invalidateCache = deps.invalidateCache ?? invalidateDemandOverviewCache;
     this.isExtractionRunning = deps.isExtractionRunning ?? (() => false);
     this.isApiKeyConfigured = deps.isApiKeyConfigured ?? (() => Boolean(process.env.ANTHROPIC_API_KEY));
+    this.loadSpecFacts = deps.loadSpecFacts ?? (async () => (await demandSpecFactsStore.load()).facts);
+    this.loadPublishedAnalysis =
+      deps.loadPublishedAnalysis ??
+      (async (months) => ((await demandAnalysisStore.getPublishedPayload(months)) as { analysis?: PublishedAnalysis } | null)?.analysis ?? null);
+  }
+
+  /** GET /api/demand/report — 규칙 계산 + 발행된 분석 (view_cache 10분) */
+  async getReport(months: ReportMonths): Promise<DemandReport> {
+    const rules = loadRequirementRules();
+    const result = await this.cache.getOrCompute(demandReportCacheKey(rules.version, months), async () => {
+      const [rows, lastRun, specFacts, analysis] = await Promise.all([
+        this.store.listPublicRows(),
+        this.getLastRun().catch(() => null),
+        this.loadSpecFacts().catch(() => EMPTY_SPEC_FACTS),
+        this.loadPublishedAnalysis(months).catch(() => null),
+      ]);
+      return buildDemandReport({
+        signals: rows.map(rowToReportSignal),
+        now: this.now(),
+        months,
+        specFacts,
+        rules,
+        analysis,
+        analysisMaxAgeDays: resolveAnalysisMaxAgeDays(),
+        lastRun: toLastRunBrief(lastRun),
+      });
+    });
+    return result.data;
   }
 
   async getOverview(months: DemandMonths): Promise<DemandOverview> {
@@ -190,7 +271,23 @@ export class DemandInsightService {
   }
 
   async listSignals(query: DemandSignalsQuery): Promise<DemandSignalListResponse> {
+    const now = this.now();
     const byIds = !!query.ids && query.ids.length > 0;
+    const since = byIds || query.months === 'all' ? undefined : addMonthsYmd(ymdKst(now), -query.months);
+    const until = since === undefined ? undefined : ymdKst(now);
+
+    if (query.memory && query.filter) {
+      // 새 조건이 있으면 공개 대상 행 전체를 메모리에서 거른다 (리포트의 숫자와 같은 함수)
+      const rows = await this.store.listPublicRows();
+      const signals = rows.map(rowToReportSignal);
+      const newCases = newCaseContext(minCreatedAtMs(signals), now);
+      const ctx: FilterContext = { period: since && until ? { periodStart: since, periodEnd: until } : null, newCases, q: query.q?.toLowerCase() };
+      const matched = sortForList(applyFilter(signals, { ...query.filter, ...(byIds ? { ids: query.ids } : {}) }, { ...ctx, period: byIds ? null : ctx.period }));
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const pageItems = matched.slice((query.page - 1) * query.limit, query.page * query.limit);
+      return { items: pageItems.map((s) => toListItem(byId.get(s.id)!, newCases)), total: matched.length, page: query.page, limit: query.limit };
+    }
+
     const filter: SignalListFilter = {
       states: DEMAND_PUBLIC_STATES,
       formFactor: query.formFactor,
@@ -199,14 +296,16 @@ export class DemandInsightService {
       signalType: query.signalType,
       region: query.region,
       // 흐름의 근거 보기(ids)는 기간 밖의 사례(먼저 있었던 실증 등)도 보여야 하므로 기간 조건을 걸지 않는다
-      sinceYmd: byIds || query.months === 'all' ? undefined : addMonthsYmd(ymdKst(this.now()), -query.months),
+      sinceYmd: since,
+      untilYmd: until,
       q: query.q,
       ids: query.ids,
       page: query.page,
       limit: query.limit,
     };
-    const { rows, total } = await this.store.listSignals(filter);
-    return { items: rows.map(toPublicView), total, page: query.page, limit: query.limit };
+    const [{ rows, total }, minCreated] = await Promise.all([this.store.listSignals(filter), this.store.minPublicCreatedAt()]);
+    const newCases = newCaseContext(minCreated ? minCreated.getTime() : null, now);
+    return { items: rows.map((r) => toListItem(r, newCases)), total, page: query.page, limit: query.limit };
   }
 
   // ── 관리자 ──────────────────────────────────────────────────────

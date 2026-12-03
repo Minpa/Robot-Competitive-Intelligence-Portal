@@ -129,8 +129,15 @@ export interface DemandSignalView {
   reviewState: 'auto_accepted' | 'approved';
 }
 
+/** GET /api/demand/signals 의 항목: 공개 형식 + 최근 30일 안에 처음 수집됐는지, 처음 수집된 시각 */
+export interface DemandSignalListItem extends DemandSignalView {
+  isNew: boolean;
+  /** 처음 수집된 시각 (ISO) */
+  firstSeenAt: string;
+}
+
 export interface DemandSignalListResponse {
-  items: DemandSignalView[];
+  items: DemandSignalListItem[];
   total: number;
   page: number;
   limit: number;

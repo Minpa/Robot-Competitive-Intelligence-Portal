@@ -229,8 +229,8 @@ describe('CLI wrapper (update-actuator-data.ts)', () => {
 // ============================================================
 
 describe('LOGIC_VERSION / key with the new files', () => {
-  it('LOGIC_VERSION is 2 and there are five sections', () => {
-    expect(LOGIC_VERSION).toBe(2);
+  it('LOGIC_VERSION is 3 and there are five sections', () => {
+    expect(LOGIC_VERSION).toBe(3);
     expect(ALL_SECTIONS).toHaveLength(5);
   });
 

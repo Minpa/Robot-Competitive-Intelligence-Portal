@@ -29,6 +29,8 @@ import { getDataCoverageService } from './data-coverage.service.js';
 import { DATA_COVERAGE_SNAPSHOT_TASK_NAME, DEFAULT_DATA_COVERAGE_SNAPSHOT_CRON } from './data-coverage-snapshot.js';
 import { runDemandSignalsTask } from './demand-signal-extraction.service.js';
 import { DEMAND_SIGNALS_TASK_LABEL, DEMAND_SIGNALS_TASK_NAME, resolveDemandCron } from './demand-signals-config.js';
+import { runDemandAnalysisTask } from './demand-analysis.service.js';
+import { DEMAND_ANALYSIS_TASK_LABEL, DEMAND_ANALYSIS_TASK_NAME, resolveDemandAnalysisCron } from './demand-analysis-config.js';
 
 // ── Types ──
 
@@ -81,6 +83,7 @@ const SCHEDULE_ARGOS_I_EXPORT = process.env.CRON_ARGOS_I_EXPORT || DEFAULT_ARGOS
 const SCHEDULE_ARGOS_I_REQUESTS = resolveArgosIRequestsCron(); // 매분 (ARGOS_I 요청 폴러, CRON_ARGOS_I_REQUESTS 로 변경)
 const SCHEDULE_DATA_COVERAGE_SNAPSHOT = process.env.CRON_DATA_COVERAGE_SNAPSHOT || DEFAULT_DATA_COVERAGE_SNAPSHOT_CRON; // 매일 06:30 KST (데이터 커버리지 일일 스냅샷)
 const SCHEDULE_DEMAND_SIGNALS = resolveDemandCron(); // 매일 05:50 KST (수요 사례 추출, CRON_DEMAND_SIGNALS 로 변경)
+const SCHEDULE_DEMAND_ANALYSIS = resolveDemandAnalysisCron(); // 매일 06:15 KST (수요 분석 문장 생성, CRON_DEMAND_ANALYSIS 로 변경)
 
 class SchedulerService {
   private tasks: Map<string, ScheduledTask> = new Map();
@@ -126,7 +129,12 @@ class SchedulerService {
       await runDemandSignalsTask();
     });
 
-    console.log('[Scheduler] Initialized with 10 tasks');
+    // 수요 분석 문장 생성(리포트의 기술 제안 문장과 해석 초안 → robot_demand_analyses). DISABLE_DEMAND_ANALYSIS=true 면 태스크는 등록되나 실행 시 아무것도 하지 않는다
+    this.registerTask(DEMAND_ANALYSIS_TASK_NAME, DEMAND_ANALYSIS_TASK_LABEL, SCHEDULE_DEMAND_ANALYSIS, async () => {
+      await runDemandAnalysisTask();
+    });
+
+    console.log('[Scheduler] Initialized with 11 tasks');
   }
 
   private registerTask(name: string, label: string, cronExpr: string, handler: () => Promise<void>, quiet = false) {
@@ -185,6 +193,7 @@ class SchedulerService {
           case DATA_COVERAGE_SNAPSHOT_TASK_NAME: await this.runDataCoverageSnapshot(); break;
           case ARGOS_I_REQUESTS_TASK_NAME: await runArgosIRequestsTask(); break;
           case DEMAND_SIGNALS_TASK_NAME: await runDemandSignalsTask(); break;
+          case DEMAND_ANALYSIS_TASK_NAME: await runDemandAnalysisTask(); break;
         }
         task.lastRun = new Date();
       } catch (err) {

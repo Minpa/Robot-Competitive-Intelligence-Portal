@@ -170,15 +170,15 @@ describe('wiring', () => {
     for (const m of adminRoutes) expect(m[3]).toBe('adminOnly');
     expect((admin.match(/fastify\.(get|post|patch|put|delete)/g) ?? []).length).toBe(6);
     const read_ = src.slice(src.indexOf('export async function demandRoutes'), src.indexOf('export async function demandSignalsAdminRoutes'));
-    expect((read_.match(/\{ preHandler: authMiddleware \}/g) ?? []).length).toBe(2);
-    expect((read_.match(/fastify\.(get|post|patch|put|delete)/g) ?? []).length).toBe(2);
+    expect((read_.match(/\{ preHandler: authMiddleware \}/g) ?? []).length).toBe(3); // overview, report, signals
+    expect((read_.match(/fastify\.(get|post|patch|put|delete)/g) ?? []).length).toBe(3);
   });
 
-  it('scheduler registers the demand-signals task (10 tasks) with the kill switch handled by the task entry point', () => {
+  it('scheduler registers the demand-signals task (11 tasks) with the kill switch handled by the task entry point', () => {
     const src = read('services/scheduler.service.ts');
     expect(src).toContain('this.registerTask(DEMAND_SIGNALS_TASK_NAME, DEMAND_SIGNALS_TASK_LABEL, SCHEDULE_DEMAND_SIGNALS');
     expect(src).toContain('case DEMAND_SIGNALS_TASK_NAME: await runDemandSignalsTask(); break;');
-    expect(src).toContain('Initialized with 10 tasks');
+    expect(src).toContain('Initialized with 11 tasks');
     expect(code(read('services/demand-signal-extraction.service.ts'))).toMatch(/export async function runDemandSignalsTask\(\)[^\n]*\{\n\s*if \(isDemandSignalsDisabled\(\)\)/);
   });
 

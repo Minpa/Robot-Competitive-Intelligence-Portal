@@ -30,6 +30,7 @@ import type {
   DemandSignalListResponse,
   DemandSignalQuery,
 } from '@/types/demand';
+import type { DemandAnalysisDetail, DemandAnalysisStatus, DemandAnalysisSummary, DemandReport } from '@/types/demand-report';
 import { buildSignalQueryString } from '@/lib/demand-view';
 const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
@@ -494,6 +495,11 @@ class ApiClient {
     return this.request<DemandOverview>(`/demand/overview?months=${months}`);
   }
 
+  /** 폼팩터별 수요 리포트 — 화면 전체를 한 번에 (로그인 사용자). months 는 6·12·24 */
+  async getDemandReport(months: DemandMonths = 12) {
+    return this.request<DemandReport>(`/demand/report?months=${months}`);
+  }
+
   /** 수요 사례 목록 (로그인 사용자, 공개 대상만). 쿼리 조립은 demand-view 의 순수 함수가 맡는다 */
   async getDemandSignals(params: DemandSignalQuery = {}) {
     return this.request<DemandSignalListResponse>(`/demand/signals?${buildSignalQueryString(params)}`);
@@ -521,6 +527,47 @@ class ApiClient {
 
   async rejectDemandSignal(id: string) {
     return this.request<DemandAdminSignal>(`/admin/demand-signals/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({}) });
+  }
+
+  // 수요 분석 문장 검토·발행 (관리자)
+
+  async getDemandAnalysisStatus() {
+    return this.request<DemandAnalysisStatus>('/admin/demand-analysis/status');
+  }
+
+  async getDemandAnalysisDrafts(months: 6 | 12 | 24 = 12) {
+    return this.request<{ items: DemandAnalysisSummary[] }>(`/admin/demand-analysis/drafts?months=${months}`);
+  }
+
+  async getDemandAnalysis(id: string) {
+    return this.request<DemandAnalysisDetail>(`/admin/demand-analysis/${encodeURIComponent(id)}`);
+  }
+
+  /** 문장 편집 — 값이 null 이면 편집을 되돌리고, 빈 문자열이면 그 항목을 숨긴다. rev 가 다르면 409 */
+  async editDemandAnalysis(id: string, body: { rev: number; edits: Record<string, string | null> }) {
+    return this.request<{ rev: number; editedAt: string; warnings: Record<string, string[]> }>(`/admin/demand-analysis/${encodeURIComponent(id)}/edits`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async publishDemandAnalysis(id: string, body: { rev: number }) {
+    return this.request<{ publishState: 'published'; publishedAt: string }>(`/admin/demand-analysis/${encodeURIComponent(id)}/publish`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async unpublishDemandAnalysis(id: string) {
+    return this.request<{ publishState: 'draft' }>(`/admin/demand-analysis/${encodeURIComponent(id)}/unpublish`, { method: 'POST', body: JSON.stringify({}) });
+  }
+
+  /** 지금 생성 — 202 시작, 200 건너뜀(skipped 사유), 409 이미 실행 중 */
+  async generateDemandAnalysis(body: { force?: boolean; discardEdits?: boolean } = {}) {
+    return this.request<{ started: boolean; skipped?: 'unchanged' | 'disabled' | 'no_api_key' | 'has_edits' | 'daily_cap' }>('/admin/demand-analysis/generate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   }
 
   /** 핸드 기술 시계열 트렌드 (수집 시작 이후 전체 기간, days 무관) */

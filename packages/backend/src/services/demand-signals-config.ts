@@ -54,6 +54,11 @@ export function resolveDemandLookbackDays(env: Env = process.env): number {
 
 export const demandOverviewCacheKey = (months: number) => `${DEMAND_OVERVIEW_CACHE_PREFIX}${months}`;
 
+/** 리포트 캐시 키: demand-report:<스키마 버전>:<규칙 버전>:<기간>. 규칙을 새로 배포하면 키가 바뀌어 자동으로 갱신된다 */
+export const DEMAND_REPORT_CACHE_PREFIX = 'demand-report:';
+export const DEMAND_REPORT_SCHEMA_VERSION_FOR_CACHE = 1;
+export const demandReportCacheKey = (rulesVersion: string, months: number) => `${DEMAND_REPORT_CACHE_PREFIX}${DEMAND_REPORT_SCHEMA_VERSION_FOR_CACHE}:${rulesVersion}:${months}`;
+
 // ── 배포 직후 따라잡기 ────────────────────────────────────────────
 
 export const DEMAND_BOOT_CATCHUP_ROUNDS_DEFAULT = 5;

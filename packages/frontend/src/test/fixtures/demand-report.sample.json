@@ -1,0 +1,3620 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03T00:20:00.000Z",
+  "months": 12,
+  "periodStart": "2025-12-04",
+  "periodEnd": "2026-12-03",
+  "empty": false,
+  "periodEmpty": false,
+  "head": {
+    "eyebrow": "Production watch",
+    "title": "바퀴형 휴머노이드의 물류 분야 사례가 증가하는 것으로 나타났습니다",
+    "titleKind": "growth",
+    "meta": [
+      "최근 12개월",
+      "2026-12-03 갱신",
+      "근거 자료 48건"
+    ],
+    "newCases": {
+      "windowDays": 30,
+      "label": "최근 30일 동안 새로 확인된 사례 3건",
+      "jump": {
+        "count": 3,
+        "label": "최근 30일 신규",
+        "filter": {
+          "isNew": true
+        }
+      }
+    },
+    "toc": [
+      {
+        "id": "demand-summary",
+        "label": "요약"
+      },
+      {
+        "id": "demand-proposals",
+        "label": "검토 제안"
+      },
+      {
+        "id": "demand-form",
+        "label": "형태별"
+      },
+      {
+        "id": "demand-quarter",
+        "label": "분기별"
+      },
+      {
+        "id": "demand-industry",
+        "label": "산업별"
+      },
+      {
+        "id": "demand-requirement",
+        "label": "요구 수준"
+      },
+      {
+        "id": "demand-scale",
+        "label": "규모"
+      },
+      {
+        "id": "demand-counter",
+        "label": "반대되는 움직임"
+      },
+      {
+        "id": "demand-list",
+        "label": "사례 목록"
+      }
+    ]
+  },
+  "kpis": [
+    {
+      "key": "cases",
+      "label": "확인된 사례",
+      "valueText": "40",
+      "unit": "건",
+      "note": "최근 30일 동안 3건 증가",
+      "info": "공개된 기사와 영상에서 확인한 도입 사례의 수입니다. 같은 일을 다룬 자료가 여러 건이어도 한 건으로 셉니다.",
+      "jump": {
+        "count": 40,
+        "label": "확인된 사례",
+        "filter": {}
+      }
+    },
+    {
+      "key": "fieldShare",
+      "label": "현장 사용 비중",
+      "valueText": "58",
+      "unit": "%",
+      "note": "실증 13건, 현장 사용 18건",
+      "info": "실증과 현장 사용을 합친 사례 가운데 현장 배치와 구매 계약이 차지하는 비중입니다.",
+      "jump": {
+        "count": 31,
+        "label": "실증과 현장 사용 사례",
+        "filter": {
+          "signalType": [
+            "pilot",
+            "deployment",
+            "order"
+          ]
+        }
+      }
+    },
+    {
+      "key": "customers",
+      "label": "서로 다른 고객사",
+      "valueText": "21",
+      "unit": "곳",
+      "note": "이름이 공개된 회사 기준",
+      "info": "로봇을 들인 회사 가운데 이름이 공개된 곳을 중복 없이 센 수입니다.",
+      "jump": null
+    },
+    {
+      "key": "units",
+      "label": "공개된 대수",
+      "valueText": "972",
+      "unit": "대",
+      "note": "대수를 밝힌 6건의 합",
+      "info": "배치됐거나 계약된 대수를 밝힌 자료만 더했습니다. 밝히지 않은 사례가 더 많아 실제보다 작습니다.",
+      "jump": {
+        "count": 6,
+        "label": "대수를 밝힌 사례",
+        "filter": {
+          "unitsDisclosed": true
+        }
+      }
+    }
+  ],
+  "takeaways": [
+    {
+      "rank": 1,
+      "kind": "growth",
+      "text": "물류 분야에서 바퀴형 휴머노이드 사례가 증가하고 있습니다.",
+      "basis": "최근 2개 분기 4건, 그 앞 2개 분기 2건",
+      "weight": {
+        "level": 3,
+        "levelLabel": "근거 충분",
+        "total": 6,
+        "official": 4,
+        "sentence": "근거 충분 · 6건 가운데 공식 발표 4건",
+        "jump": {
+          "count": 6,
+          "label": "근거 사례",
+          "filter": {
+            "formFactor": [
+              "wheeled_humanoid"
+            ],
+            "industry": [
+              "logistics"
+            ]
+          }
+        }
+      },
+      "thumb": {
+        "id": "sig-22",
+        "title": "청운오토메이션의 바퀴형 휴머노이드가 대성물류의 물류 현장에서 시범 운영에 들어갔습니다.",
+        "sourceLabel": "공식 발표 · youtube.com",
+        "date": "2026-11-19",
+        "dateIsPublished": false,
+        "isVideo": true,
+        "thumbnailUrl": "https://i.ytimg.com/vi/aBcD3fGhIjK/hqdefault.jpg",
+        "sourceUrl": "https://www.youtube.com/watch?v=aBcD3fGhIjK",
+        "isNew": true,
+        "chips": [
+          "실증·시범 운영",
+          "바퀴형 휴머노이드",
+          "물류"
+        ]
+      }
+    },
+    {
+      "rank": 2,
+      "kind": "conversion",
+      "text": "이족 휴머노이드는 자동차 분야에서 실증 이후 현장 배치로 이어진 것으로 확인됩니다.",
+      "basis": "실증 2025-12-05, 현장 배치 2026-09-11",
+      "weight": {
+        "level": 1,
+        "levelLabel": "근거 부족",
+        "total": 2,
+        "official": 2,
+        "sentence": "근거 부족 · 2건 가운데 공식 발표 2건",
+        "jump": {
+          "count": 2,
+          "label": "근거 사례",
+          "filter": {
+            "ids": [
+              "sig-01",
+              "sig-06"
+            ]
+          }
+        }
+      },
+      "thumb": {
+        "id": "sig-06",
+        "title": "노바다이내믹스의 이족 휴머노이드가 푸른에너지의 자동차 현장에 40대 배치되어 운영되고 있습니다.",
+        "sourceLabel": "공식 발표 · youtube.com",
+        "date": "2026-09-11",
+        "dateIsPublished": false,
+        "isVideo": true,
+        "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+        "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+        "isNew": false,
+        "chips": [
+          "현장 배치·상용 운영",
+          "이족 휴머노이드",
+          "자동차"
+        ]
+      }
+    },
+    {
+      "rank": 3,
+      "kind": "scale",
+      "text": "다온로보틱스가 500대 규모의 구매 계약을 공개했습니다.",
+      "basis": "계약 대수 500대, 2026-09-02 자료",
+      "weight": {
+        "level": 1,
+        "levelLabel": "근거 부족",
+        "total": 1,
+        "official": 1,
+        "sentence": "근거 부족 · 1건 가운데 공식 발표 1건",
+        "jump": {
+          "count": 1,
+          "label": "근거 사례",
+          "filter": {
+            "ids": [
+              "sig-27"
+            ]
+          }
+        }
+      },
+      "thumb": {
+        "id": "sig-27",
+        "title": "푸른에너지가 다온로보틱스의 모바일 매니퓰레이터 500대를 구매하는 계약을 맺었습니다.",
+        "sourceLabel": "공식 발표 · youtube.com",
+        "date": "2026-09-02",
+        "dateIsPublished": false,
+        "isVideo": true,
+        "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+        "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+        "isNew": false,
+        "chips": [
+          "수주·구매 계약",
+          "모바일 매니퓰레이터",
+          "전자·가전"
+        ]
+      }
+    }
+  ],
+  "proposals": {
+    "title": "검토 제안",
+    "info": "외부에 공개된 흐름에 근거하여, 경쟁사보다 앞서거나 따라가기 위해 검토가 필요한 사항을 정리한 것입니다. 연구소 내부 여건을 반영한 판단은 포함하지 않았습니다.",
+    "sub": "검토가 필요한 사항을 산업, 기술, 액추에이터 사양으로 나누어 제안합니다. 경쟁사가 이미 갖춘 수준에 맞춰야 하는 사항과 아직 비어 있어 먼저 차지할 수 있는 사항을 구분해 표시하였습니다.",
+    "columns": [
+      {
+        "category": "industry",
+        "title": "산업",
+        "cards": [
+          {
+            "id": "industry:wheeled_humanoid:logistics",
+            "category": "industry",
+            "stance": "respond",
+            "stanceLabel": "경쟁사 대응",
+            "text": "물류 분야의 바퀴형 휴머노이드용 구동부 공급 기회를 우선 검토할 필요가 있습니다.",
+            "why": "물류 분야의 바퀴형 휴머노이드 사례가 증가하고 있으며, 현장 사용 단계는 3건이며, 공급사는 2곳입니다.",
+            "textSource": "rule",
+            "topicLabel": null,
+            "factLine": null,
+            "chips": [],
+            "weight": {
+              "level": 3,
+              "levelLabel": "근거 충분",
+              "total": 6,
+              "official": 4,
+              "sentence": "근거 충분 · 6건 가운데 공식 발표 4건",
+              "jump": {
+                "count": 6,
+                "label": "근거 사례",
+                "filter": {
+                  "formFactor": [
+                    "wheeled_humanoid"
+                  ],
+                  "industry": [
+                    "logistics"
+                  ]
+                }
+              }
+            },
+            "sheetId": null
+          },
+          {
+            "id": "industry:mobile_manipulator:semiconductor",
+            "category": "industry",
+            "stance": "lead",
+            "stanceLabel": "선점 가능",
+            "text": "반도체 분야의 모바일 매니퓰레이터는 참여 회사가 적어 선점 여지가 있는 것으로 판단됩니다.",
+            "why": "확인된 공급사가 2곳에 그치며, 현장 사용 단계의 사례는 2건입니다. 실증 이후 현장 사용으로 이어진 사례가 있습니다.",
+            "textSource": "rule",
+            "topicLabel": null,
+            "factLine": null,
+            "chips": [],
+            "weight": {
+              "level": 2,
+              "levelLabel": "근거 보통",
+              "total": 3,
+              "official": 1,
+              "sentence": "근거 보통 · 3건 가운데 공식 발표 1건",
+              "jump": {
+                "count": 3,
+                "label": "근거 사례",
+                "filter": {
+                  "formFactor": [
+                    "mobile_manipulator"
+                  ],
+                  "industry": [
+                    "semiconductor"
+                  ]
+                }
+              }
+            },
+            "sheetId": null
+          }
+        ],
+        "emptyText": null,
+        "notice": null
+      },
+      {
+        "category": "tech",
+        "title": "기술",
+        "cards": [
+          {
+            "id": "tech:backdrivable_direct:biped_humanoid",
+            "category": "tech",
+            "stance": "respond",
+            "stanceLabel": "경쟁사 대응",
+            "text": "이족 휴머노이드의 보행 관절에는 역구동이 쉬운 저감속비 구동부를 확보할 필요가 있습니다.",
+            "why": "현장 사용 단계의 사례가 실증 사례와 같은 수준까지 늘어나면서 충격을 흡수하는 관절 구동이 공통 과제로 나타납니다.",
+            "textSource": "published",
+            "topicLabel": null,
+            "factLine": null,
+            "chips": [],
+            "weight": {
+              "level": 3,
+              "levelLabel": "근거 충분",
+              "total": 16,
+              "official": 8,
+              "sentence": "근거 충분 · 16건 가운데 공식 발표 8건",
+              "jump": {
+                "count": 16,
+                "label": "근거 사례",
+                "filter": {
+                  "formFactor": [
+                    "biped_humanoid"
+                  ]
+                }
+              }
+            },
+            "sheetId": null
+          },
+          {
+            "id": "tech:linear_lift_axis:wheeled_humanoid",
+            "category": "tech",
+            "stance": "lead",
+            "stanceLabel": "선점 가능",
+            "text": "바퀴형 하체의 승강 축은 공개된 전용 구동부가 드물어 차별화가 가능한 영역으로 판단됩니다.",
+            "why": "바퀴형 사례가 증가하는 데 비해 승강 축 구동부를 따로 공개한 공급사는 확인되지 않습니다.",
+            "textSource": "published",
+            "topicLabel": null,
+            "factLine": null,
+            "chips": [],
+            "weight": {
+              "level": 3,
+              "levelLabel": "근거 충분",
+              "total": 9,
+              "official": 5,
+              "sentence": "근거 충분 · 9건 가운데 공식 발표 5건",
+              "jump": {
+                "count": 9,
+                "label": "근거 사례",
+                "filter": {
+                  "formFactor": [
+                    "wheeled_humanoid"
+                  ]
+                }
+              }
+            },
+            "sheetId": null
+          }
+        ],
+        "emptyText": null,
+        "notice": null
+      },
+      {
+        "category": "spec",
+        "title": "액추에이터 사양",
+        "cards": [
+          {
+            "id": "spec:tote_transport",
+            "category": "spec",
+            "stance": "respond",
+            "stanceLabel": "경쟁사 대응",
+            "text": "물류 토트 이송용 어깨 관절은 운반 중량 15 kg 기준으로 경쟁 제품 수준을 맞출 필요가 있습니다.",
+            "why": "공개된 같은 급 경쟁 제품 9종의 토크 밀도는 55~80 Nm/kg이며, 요구 수준은 이 범위 안에 있습니다.",
+            "textSource": "rule",
+            "topicLabel": null,
+            "factLine": null,
+            "chips": [
+              {
+                "label": "피크 토크 130 Nm 이상",
+                "estimate": false
+              },
+              {
+                "label": "무게 1.8 kg 이하",
+                "estimate": false
+              },
+              {
+                "label": "토크 밀도 71 Nm/kg 이상",
+                "estimate": false
+              },
+              {
+                "label": "추정",
+                "estimate": true
+              }
+            ],
+            "weight": {
+              "level": 3,
+              "levelLabel": "근거 충분",
+              "total": 11,
+              "official": 7,
+              "sentence": "근거 충분 · 11건 가운데 공식 발표 7건",
+              "jump": {
+                "count": 11,
+                "label": "근거 사례",
+                "filter": {
+                  "formFactor": [
+                    "wheeled_humanoid",
+                    "biped_humanoid"
+                  ],
+                  "industry": [
+                    "logistics",
+                    "retail"
+                  ]
+                }
+              }
+            },
+            "sheetId": "tote_transport"
+          },
+          {
+            "id": "spec:biped_walking",
+            "category": "spec",
+            "stance": "lead",
+            "stanceLabel": "선점 가능",
+            "text": "공장 내 연속 보행용 무릎 관절은 경량화에서 앞설 여지가 있는 것으로 판단됩니다.",
+            "why": "공개된 같은 급 경쟁 제품 9종의 무게는 최소 2.7 kg에 머물러 있습니다.",
+            "textSource": "rule",
+            "topicLabel": null,
+            "factLine": null,
+            "chips": [
+              {
+                "label": "피크 토크 240 Nm 이상",
+                "estimate": false
+              },
+              {
+                "label": "무게 2.6 kg 이하",
+                "estimate": false
+              },
+              {
+                "label": "토크 밀도 96 Nm/kg 이상",
+                "estimate": false
+              },
+              {
+                "label": "추정",
+                "estimate": true
+              }
+            ],
+            "weight": {
+              "level": 3,
+              "levelLabel": "근거 충분",
+              "total": 16,
+              "official": 8,
+              "sentence": "근거 충분 · 16건 가운데 공식 발표 8건",
+              "jump": {
+                "count": 16,
+                "label": "근거 사례",
+                "filter": {
+                  "formFactor": [
+                    "biped_humanoid"
+                  ]
+                }
+              }
+            },
+            "sheetId": "biped_walking"
+          }
+        ],
+        "emptyText": null,
+        "notice": null
+      }
+    ],
+    "analysis": {
+      "state": "published",
+      "publishedAt": "2026-12-02T21:10:00.000Z"
+    }
+  },
+  "sections": {
+    "form": {
+      "id": "demand-form",
+      "navLabel": "형태별",
+      "title": "사례는 이족 휴머노이드가 가장 많으며, 바퀴형 휴머노이드가 증가하는 추세입니다",
+      "info": "사례 수는 최근 12개월 기준입니다. 흐름은 최근 2개 분기와 그 앞 2개 분기를 비교하여 30% 이상 차이가 날 때만 표시하며, 두 구간의 합이 6건보다 적으면 판단을 보류합니다.",
+      "how": "막대가 길수록 사례가 많으며, 진한 색은 현장 사용 단계를 나타냅니다.",
+      "vendors": {
+        "label": "주요 공급사",
+        "items": [
+          {
+            "name": "한빛로보틱스",
+            "jump": {
+              "count": 6,
+              "label": "한빛로보틱스",
+              "filter": {
+                "vendor": "한빛로보틱스"
+              }
+            }
+          },
+          {
+            "name": "솔빛로보틱스",
+            "jump": {
+              "count": 6,
+              "label": "솔빛로보틱스",
+              "filter": {
+                "vendor": "솔빛로보틱스"
+              }
+            }
+          },
+          {
+            "name": "세종휴머닉스",
+            "jump": {
+              "count": 5,
+              "label": "세종휴머닉스",
+              "filter": {
+                "vendor": "세종휴머닉스"
+              }
+            }
+          },
+          {
+            "name": "노바다이내믹스",
+            "jump": {
+              "count": 5,
+              "label": "노바다이내믹스",
+              "filter": {
+                "vendor": "노바다이내믹스"
+              }
+            }
+          }
+        ]
+      },
+      "interpretation": null,
+      "media": {
+        "label": "이 내용을 보여 주는 대표 자료 3건",
+        "reps": [
+          {
+            "id": "sig-30",
+            "title": "가람시스템의 모바일 매니퓰레이터가 솔잎에너지의 반도체 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-11-23",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/yZ4a5B6c7D8/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=yZ4a5B6c7D8",
+            "isNew": true,
+            "chips": [
+              "현장 배치·상용 운영",
+              "모바일 매니퓰레이터",
+              "반도체"
+            ]
+          },
+          {
+            "id": "sig-22",
+            "title": "청운오토메이션의 바퀴형 휴머노이드가 대성물류의 물류 현장에서 시범 운영에 들어갔습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-11-19",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/aBcD3fGhIjK/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=aBcD3fGhIjK",
+            "isNew": true,
+            "chips": [
+              "실증·시범 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-15",
+            "title": "노바다이내믹스의 이족 휴머노이드가 은하전자의 전자·가전 현장에 20대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-10-22",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/jK2lM3nO4pQ/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=jK2lM3nO4pQ",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "전자·가전"
+            ]
+          }
+        ],
+        "more": [
+          {
+            "id": "sig-11",
+            "title": "세종휴머닉스의 이족 휴머노이드가 백두로지스의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-10-20",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/mN2oP3qR4sT/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=mN2oP3qR4sT",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-21",
+            "title": "미래로보의 바퀴형 휴머노이드가 우주정밀의 물류 현장에 100대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-10-12",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/pQ4rS5tU6vW/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=pQ4rS5tU6vW",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-35",
+            "title": "솔빛로보틱스가 새봄전자와 에너지·시설 분야 도입 협약을 체결했습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-10-06",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/bC9dE0fG1hI/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=bC9dE0fG1hI",
+            "isNew": false,
+            "chips": [
+              "도입 계획·협약",
+              "사족 보행 로봇",
+              "에너지·시설"
+            ]
+          },
+          {
+            "id": "sig-06",
+            "title": "노바다이내믹스의 이족 휴머노이드가 푸른에너지의 자동차 현장에 40대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-09-11",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "자동차"
+            ]
+          },
+          {
+            "id": "sig-27",
+            "title": "푸른에너지가 다온로보틱스의 모바일 매니퓰레이터 500대를 구매하는 계약을 맺었습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-09-02",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+            "isNew": false,
+            "chips": [
+              "수주·구매 계약",
+              "모바일 매니퓰레이터",
+              "전자·가전"
+            ]
+          },
+          {
+            "id": "sig-14",
+            "title": "세종휴머닉스의 이족 휴머노이드가 새봄전자의 전자·가전 현장에서 시범 운영에 들어갔습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-08-15",
+            "dateIsPublished": true,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/bC9dE0fG1hI/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=bC9dE0fG1hI",
+            "isNew": false,
+            "chips": [
+              "실증·시범 운영",
+              "이족 휴머노이드",
+              "전자·가전"
+            ]
+          }
+        ],
+        "poolTotal": 40,
+        "allJump": {
+          "count": 40,
+          "label": "관련 사례 40건",
+          "filter": {}
+        }
+      },
+      "columns": [
+        "로봇 형태",
+        "사례",
+        "실증 · 현장 사용",
+        "흐름"
+      ],
+      "legend": {
+        "cases": "사례 수",
+        "pilot": "실증",
+        "field": "현장 사용"
+      },
+      "rows": [
+        {
+          "formFactor": "biped_humanoid",
+          "label": "이족 휴머노이드",
+          "definition": "두 다리로 걷고 두 팔과 손을 가진 사람 형태의 로봇입니다.",
+          "cases": {
+            "count": 16,
+            "label": "이족 휴머노이드",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid"
+              ]
+            }
+          },
+          "newCount": 0,
+          "pilot": {
+            "count": 6,
+            "label": "이족 휴머노이드 · 실증",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 6,
+            "label": "이족 휴머노이드 · 현장 사용",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "flow": {
+            "id": "steady",
+            "label": "비슷한 수준",
+            "glyph": ""
+          }
+        },
+        {
+          "formFactor": "wheeled_humanoid",
+          "label": "바퀴형 휴머노이드",
+          "definition": "사람 형태의 상체(두 팔과 손)를 바퀴 달린 하체 위에 올린 로봇입니다.",
+          "cases": {
+            "count": 9,
+            "label": "바퀴형 휴머노이드",
+            "filter": {
+              "formFactor": [
+                "wheeled_humanoid"
+              ]
+            }
+          },
+          "newCount": 2,
+          "pilot": {
+            "count": 4,
+            "label": "바퀴형 휴머노이드 · 실증",
+            "filter": {
+              "formFactor": [
+                "wheeled_humanoid"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 4,
+            "label": "바퀴형 휴머노이드 · 현장 사용",
+            "filter": {
+              "formFactor": [
+                "wheeled_humanoid"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "flow": {
+            "id": "rising",
+            "label": "증가 추세",
+            "glyph": "▲"
+          }
+        },
+        {
+          "formFactor": "mobile_manipulator",
+          "label": "모바일 매니퓰레이터",
+          "definition": "자율주행 대차 위에 로봇 팔 하나를 올려 이동하면서 작업하는 로봇입니다.",
+          "cases": {
+            "count": 6,
+            "label": "모바일 매니퓰레이터",
+            "filter": {
+              "formFactor": [
+                "mobile_manipulator"
+              ]
+            }
+          },
+          "newCount": 1,
+          "pilot": {
+            "count": 2,
+            "label": "모바일 매니퓰레이터 · 실증",
+            "filter": {
+              "formFactor": [
+                "mobile_manipulator"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 3,
+            "label": "모바일 매니퓰레이터 · 현장 사용",
+            "filter": {
+              "formFactor": [
+                "mobile_manipulator"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "flow": {
+            "id": "steady",
+            "label": "비슷한 수준",
+            "glyph": ""
+          }
+        },
+        {
+          "formFactor": "quadruped",
+          "label": "사족 보행 로봇",
+          "definition": "네 다리로 걷는 로봇으로, 주로 순찰과 시설 점검에 쓰입니다.",
+          "cases": {
+            "count": 6,
+            "label": "사족 보행 로봇",
+            "filter": {
+              "formFactor": [
+                "quadruped"
+              ]
+            }
+          },
+          "newCount": 0,
+          "pilot": {
+            "count": 1,
+            "label": "사족 보행 로봇 · 실증",
+            "filter": {
+              "formFactor": [
+                "quadruped"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 3,
+            "label": "사족 보행 로봇 · 현장 사용",
+            "filter": {
+              "formFactor": [
+                "quadruped"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "flow": {
+            "id": "steady",
+            "label": "비슷한 수준",
+            "glyph": ""
+          }
+        },
+        {
+          "formFactor": "amr",
+          "label": "자율이동로봇",
+          "definition": "팔 없이 물건을 싣고 스스로 이동하는 운반 로봇입니다.",
+          "cases": {
+            "count": 3,
+            "label": "자율이동로봇",
+            "filter": {
+              "formFactor": [
+                "amr"
+              ]
+            }
+          },
+          "newCount": 0,
+          "pilot": {
+            "count": 0,
+            "label": "자율이동로봇 · 실증",
+            "filter": {
+              "formFactor": [
+                "amr"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 2,
+            "label": "자율이동로봇 · 현장 사용",
+            "filter": {
+              "formFactor": [
+                "amr"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "flow": {
+            "id": "insufficient",
+            "label": "판단 보류",
+            "glyph": ""
+          }
+        }
+      ]
+    },
+    "quarter": {
+      "id": "demand-quarter",
+      "navLabel": "분기별",
+      "title": "현장 사용 단계의 사례가 분기마다 늘어나는 것으로 나타났습니다",
+      "info": "사례가 일어난 날짜를 기준으로 분기에 넣었습니다. 도입 협약처럼 실증과 현장 사용에 들지 않는 사례는 이 그림에서 제외하였습니다.",
+      "how": "막대 하나는 한 분기의 사례 수이며, 마지막 분기는 아직 끝나지 않았습니다.",
+      "vendors": {
+        "label": "주요 공급사",
+        "items": [
+          {
+            "name": "솔빛로보틱스",
+            "jump": {
+              "count": 3,
+              "label": "솔빛로보틱스",
+              "filter": {
+                "signalType": [
+                  "deployment",
+                  "order"
+                ],
+                "vendor": "솔빛로보틱스"
+              }
+            }
+          },
+          {
+            "name": "한빛로보틱스",
+            "jump": {
+              "count": 2,
+              "label": "한빛로보틱스",
+              "filter": {
+                "signalType": [
+                  "deployment",
+                  "order"
+                ],
+                "vendor": "한빛로보틱스"
+              }
+            }
+          },
+          {
+            "name": "세종휴머닉스",
+            "jump": {
+              "count": 2,
+              "label": "세종휴머닉스",
+              "filter": {
+                "signalType": [
+                  "deployment",
+                  "order"
+                ],
+                "vendor": "세종휴머닉스"
+              }
+            }
+          },
+          {
+            "name": "노바다이내믹스",
+            "jump": {
+              "count": 2,
+              "label": "노바다이내믹스",
+              "filter": {
+                "signalType": [
+                  "deployment",
+                  "order"
+                ],
+                "vendor": "노바다이내믹스"
+              }
+            }
+          }
+        ]
+      },
+      "interpretation": {
+        "state": "published",
+        "text": "실증을 마친 고객사가 같은 현장에서 대수를 늘리는 경우가 이어지면서 현장 사용 비중이 커지는 것으로 해석됩니다.",
+        "notice": "확인된 사실이 아니라 추정이 포함된 설명입니다."
+      },
+      "media": {
+        "label": "이 내용을 보여 주는 대표 자료 3건",
+        "reps": [
+          {
+            "id": "sig-30",
+            "title": "가람시스템의 모바일 매니퓰레이터가 솔잎에너지의 반도체 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-11-23",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/yZ4a5B6c7D8/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=yZ4a5B6c7D8",
+            "isNew": true,
+            "chips": [
+              "현장 배치·상용 운영",
+              "모바일 매니퓰레이터",
+              "반도체"
+            ]
+          },
+          {
+            "id": "sig-15",
+            "title": "노바다이내믹스의 이족 휴머노이드가 은하전자의 전자·가전 현장에 20대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-10-22",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/jK2lM3nO4pQ/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=jK2lM3nO4pQ",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "전자·가전"
+            ]
+          },
+          {
+            "id": "sig-11",
+            "title": "세종휴머닉스의 이족 휴머노이드가 백두로지스의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-10-20",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/mN2oP3qR4sT/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=mN2oP3qR4sT",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "물류"
+            ]
+          }
+        ],
+        "more": [
+          {
+            "id": "sig-21",
+            "title": "미래로보의 바퀴형 휴머노이드가 우주정밀의 물류 현장에 100대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-10-12",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/pQ4rS5tU6vW/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=pQ4rS5tU6vW",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-06",
+            "title": "노바다이내믹스의 이족 휴머노이드가 푸른에너지의 자동차 현장에 40대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-09-11",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "자동차"
+            ]
+          },
+          {
+            "id": "sig-27",
+            "title": "푸른에너지가 다온로보틱스의 모바일 매니퓰레이터 500대를 구매하는 계약을 맺었습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-09-02",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+            "isNew": false,
+            "chips": [
+              "수주·구매 계약",
+              "모바일 매니퓰레이터",
+              "전자·가전"
+            ]
+          },
+          {
+            "id": "sig-05",
+            "title": "세종휴머닉스의 이족 휴머노이드가 가온전자의 자동차 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-08-04",
+            "dateIsPublished": true,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/c3D4e5F6g7H/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=c3D4e5F6g7H",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "자동차"
+            ]
+          },
+          {
+            "id": "sig-19",
+            "title": "미래로보의 바퀴형 휴머노이드가 금강모터스의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-07-24",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/hI1jK2lM3nO/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=hI1jK2lM3nO",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-10",
+            "title": "한빛로보틱스의 이족 휴머노이드가 동해반도체의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-07-13",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/eF9gH0iJ1kL/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=eF9gH0iJ1kL",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "물류"
+            ]
+          }
+        ],
+        "poolTotal": 18,
+        "allJump": {
+          "count": 18,
+          "label": "관련 사례 18건",
+          "filter": {
+            "signalType": [
+              "deployment",
+              "order"
+            ]
+          }
+        }
+      },
+      "legend": {
+        "pilot": "실증",
+        "field": "현장 사용",
+        "current": "옅은 막대는 진행 중인 분기"
+      },
+      "bars": [
+        {
+          "quarter": "2025-Q4",
+          "label": "25년 4분기",
+          "fullLabel": "2025년 4분기",
+          "isCurrent": false,
+          "pilot": {
+            "count": 3,
+            "label": "2025년 4분기 · 실증",
+            "filter": {
+              "quarter": [
+                "2025-Q4"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 1,
+            "label": "2025년 4분기 · 현장 사용",
+            "filter": {
+              "quarter": [
+                "2025-Q4"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "total": {
+            "count": 4,
+            "label": "2025년 4분기",
+            "filter": {
+              "quarter": [
+                "2025-Q4"
+              ],
+              "signalType": [
+                "pilot",
+                "deployment",
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "quarter": "2026-Q1",
+          "label": "26년 1분기",
+          "fullLabel": "2026년 1분기",
+          "isCurrent": false,
+          "pilot": {
+            "count": 3,
+            "label": "2026년 1분기 · 실증",
+            "filter": {
+              "quarter": [
+                "2026-Q1"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 2,
+            "label": "2026년 1분기 · 현장 사용",
+            "filter": {
+              "quarter": [
+                "2026-Q1"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "total": {
+            "count": 5,
+            "label": "2026년 1분기",
+            "filter": {
+              "quarter": [
+                "2026-Q1"
+              ],
+              "signalType": [
+                "pilot",
+                "deployment",
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "quarter": "2026-Q2",
+          "label": "26년 2분기",
+          "fullLabel": "2026년 2분기",
+          "isCurrent": false,
+          "pilot": {
+            "count": 3,
+            "label": "2026년 2분기 · 실증",
+            "filter": {
+              "quarter": [
+                "2026-Q2"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 4,
+            "label": "2026년 2분기 · 현장 사용",
+            "filter": {
+              "quarter": [
+                "2026-Q2"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "total": {
+            "count": 7,
+            "label": "2026년 2분기",
+            "filter": {
+              "quarter": [
+                "2026-Q2"
+              ],
+              "signalType": [
+                "pilot",
+                "deployment",
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "quarter": "2026-Q3",
+          "label": "26년 3분기",
+          "fullLabel": "2026년 3분기",
+          "isCurrent": false,
+          "pilot": {
+            "count": 3,
+            "label": "2026년 3분기 · 실증",
+            "filter": {
+              "quarter": [
+                "2026-Q3"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 6,
+            "label": "2026년 3분기 · 현장 사용",
+            "filter": {
+              "quarter": [
+                "2026-Q3"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "total": {
+            "count": 9,
+            "label": "2026년 3분기",
+            "filter": {
+              "quarter": [
+                "2026-Q3"
+              ],
+              "signalType": [
+                "pilot",
+                "deployment",
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "quarter": "2026-Q4",
+          "label": "26년 4분기",
+          "fullLabel": "2026년 4분기",
+          "isCurrent": true,
+          "pilot": {
+            "count": 1,
+            "label": "2026년 4분기 · 실증",
+            "filter": {
+              "quarter": [
+                "2026-Q4"
+              ],
+              "signalType": [
+                "pilot"
+              ]
+            }
+          },
+          "field": {
+            "count": 5,
+            "label": "2026년 4분기 · 현장 사용",
+            "filter": {
+              "quarter": [
+                "2026-Q4"
+              ],
+              "signalType": [
+                "deployment",
+                "order"
+              ]
+            }
+          },
+          "total": {
+            "count": 6,
+            "label": "2026년 4분기",
+            "filter": {
+              "quarter": [
+                "2026-Q4"
+              ],
+              "signalType": [
+                "pilot",
+                "deployment",
+                "order"
+              ]
+            }
+          }
+        }
+      ],
+      "tableSummary": "같은 숫자를 표로 보기"
+    },
+    "industry": {
+      "id": "demand-industry",
+      "navLabel": "산업별",
+      "title": "사례는 물류와 자동차 위주로 파악되고 있습니다",
+      "info": "칸의 숫자는 그 형태와 산업의 조합에서 확인된 사례 수이며, 색이 진할수록 많습니다.",
+      "how": "빈칸은 아직 확인된 사례가 없음을 뜻합니다.",
+      "vendors": {
+        "label": "주요 공급사",
+        "items": [
+          {
+            "name": "한빛로보틱스",
+            "jump": {
+              "count": 5,
+              "label": "한빛로보틱스",
+              "filter": {
+                "industry": [
+                  "logistics",
+                  "automotive"
+                ],
+                "vendor": "한빛로보틱스"
+              }
+            }
+          },
+          {
+            "name": "세종휴머닉스",
+            "jump": {
+              "count": 4,
+              "label": "세종휴머닉스",
+              "filter": {
+                "industry": [
+                  "logistics",
+                  "automotive"
+                ],
+                "vendor": "세종휴머닉스"
+              }
+            }
+          },
+          {
+            "name": "노바다이내믹스",
+            "jump": {
+              "count": 4,
+              "label": "노바다이내믹스",
+              "filter": {
+                "industry": [
+                  "logistics",
+                  "automotive"
+                ],
+                "vendor": "노바다이내믹스"
+              }
+            }
+          },
+          {
+            "name": "미래로보",
+            "jump": {
+              "count": 4,
+              "label": "미래로보",
+              "filter": {
+                "industry": [
+                  "logistics",
+                  "automotive"
+                ],
+                "vendor": "미래로보"
+              }
+            }
+          }
+        ]
+      },
+      "interpretation": {
+        "state": "published",
+        "text": "물류 현장은 바닥이 평탄하고 반복 작업이 많아 바퀴형이 먼저 도입되고, 자동차 공장은 사람에 맞춰진 설비가 많아 이족이 먼저 도입되는 것으로 해석됩니다.",
+        "notice": "확인된 사실이 아니라 추정이 포함된 설명입니다."
+      },
+      "media": {
+        "label": "이 내용을 보여 주는 대표 자료 3건",
+        "reps": [
+          {
+            "id": "sig-22",
+            "title": "청운오토메이션의 바퀴형 휴머노이드가 대성물류의 물류 현장에서 시범 운영에 들어갔습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-11-19",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/aBcD3fGhIjK/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=aBcD3fGhIjK",
+            "isNew": true,
+            "chips": [
+              "실증·시범 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-11",
+            "title": "세종휴머닉스의 이족 휴머노이드가 백두로지스의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-10-20",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/mN2oP3qR4sT/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=mN2oP3qR4sT",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-21",
+            "title": "미래로보의 바퀴형 휴머노이드가 우주정밀의 물류 현장에 100대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-10-12",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/pQ4rS5tU6vW/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=pQ4rS5tU6vW",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          }
+        ],
+        "more": [
+          {
+            "id": "sig-06",
+            "title": "노바다이내믹스의 이족 휴머노이드가 푸른에너지의 자동차 현장에 40대 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-09-11",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/iJ8kL9mN0oP/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "자동차"
+            ]
+          },
+          {
+            "id": "sig-05",
+            "title": "세종휴머닉스의 이족 휴머노이드가 가온전자의 자동차 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "언론 보도 · youtube.com",
+            "date": "2026-08-04",
+            "dateIsPublished": true,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/c3D4e5F6g7H/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=c3D4e5F6g7H",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "자동차"
+            ]
+          },
+          {
+            "id": "sig-19",
+            "title": "미래로보의 바퀴형 휴머노이드가 금강모터스의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-07-24",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/hI1jK2lM3nO/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=hI1jK2lM3nO",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-10",
+            "title": "한빛로보틱스의 이족 휴머노이드가 동해반도체의 물류 현장에 배치되어 운영되고 있습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-07-13",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/eF9gH0iJ1kL/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=eF9gH0iJ1kL",
+            "isNew": false,
+            "chips": [
+              "현장 배치·상용 운영",
+              "이족 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-18",
+            "title": "청운오토메이션의 바퀴형 휴머노이드가 한울자동차의 물류 현장에서 시범 운영에 들어갔습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-06-17",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/zA8bC9dE0fG/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=zA8bC9dE0fG",
+            "isNew": false,
+            "chips": [
+              "실증·시범 운영",
+              "바퀴형 휴머노이드",
+              "물류"
+            ]
+          },
+          {
+            "id": "sig-39",
+            "title": "한울자동차가 아라이동로봇의 자율이동로봇 300대를 구매하는 계약을 맺었습니다.",
+            "sourceLabel": "공식 발표 · youtube.com",
+            "date": "2026-06-08",
+            "dateIsPublished": false,
+            "isVideo": true,
+            "thumbnailUrl": "https://i.ytimg.com/vi/zA8bC9dE0fG/hqdefault.jpg",
+            "sourceUrl": "https://www.youtube.com/watch?v=zA8bC9dE0fG",
+            "isNew": false,
+            "chips": [
+              "수주·구매 계약",
+              "자율이동로봇",
+              "물류"
+            ]
+          }
+        ],
+        "poolTotal": 25,
+        "allJump": {
+          "count": 25,
+          "label": "관련 사례 25건",
+          "filter": {
+            "industry": [
+              "logistics",
+              "automotive"
+            ]
+          }
+        }
+      },
+      "industries": [
+        {
+          "id": "logistics",
+          "label": "물류"
+        },
+        {
+          "id": "automotive",
+          "label": "자동차"
+        },
+        {
+          "id": "electronics",
+          "label": "전자·가전"
+        },
+        {
+          "id": "energy_facility",
+          "label": "에너지·시설"
+        },
+        {
+          "id": "semiconductor",
+          "label": "반도체"
+        }
+      ],
+      "rows": [
+        {
+          "formFactor": "biped_humanoid",
+          "label": "이족 휴머노이드",
+          "cells": [
+            {
+              "jump": {
+                "count": 5,
+                "label": "이족 휴머노이드 · 물류",
+                "filter": {
+                  "formFactor": [
+                    "biped_humanoid"
+                  ],
+                  "industry": [
+                    "logistics"
+                  ]
+                }
+              },
+              "level": 4
+            },
+            {
+              "jump": {
+                "count": 8,
+                "label": "이족 휴머노이드 · 자동차",
+                "filter": {
+                  "formFactor": [
+                    "biped_humanoid"
+                  ],
+                  "industry": [
+                    "automotive"
+                  ]
+                }
+              },
+              "level": 5
+            },
+            {
+              "jump": {
+                "count": 3,
+                "label": "이족 휴머노이드 · 전자·가전",
+                "filter": {
+                  "formFactor": [
+                    "biped_humanoid"
+                  ],
+                  "industry": [
+                    "electronics"
+                  ]
+                }
+              },
+              "level": 2
+            },
+            null,
+            null
+          ]
+        },
+        {
+          "formFactor": "wheeled_humanoid",
+          "label": "바퀴형 휴머노이드",
+          "cells": [
+            {
+              "jump": {
+                "count": 6,
+                "label": "바퀴형 휴머노이드 · 물류",
+                "filter": {
+                  "formFactor": [
+                    "wheeled_humanoid"
+                  ],
+                  "industry": [
+                    "logistics"
+                  ]
+                }
+              },
+              "level": 4
+            },
+            {
+              "jump": {
+                "count": 2,
+                "label": "바퀴형 휴머노이드 · 자동차",
+                "filter": {
+                  "formFactor": [
+                    "wheeled_humanoid"
+                  ],
+                  "industry": [
+                    "automotive"
+                  ]
+                }
+              },
+              "level": 2
+            },
+            {
+              "jump": {
+                "count": 1,
+                "label": "바퀴형 휴머노이드 · 전자·가전",
+                "filter": {
+                  "formFactor": [
+                    "wheeled_humanoid"
+                  ],
+                  "industry": [
+                    "electronics"
+                  ]
+                }
+              },
+              "level": 1
+            },
+            null,
+            null
+          ]
+        },
+        {
+          "formFactor": "mobile_manipulator",
+          "label": "모바일 매니퓰레이터",
+          "cells": [
+            {
+              "jump": {
+                "count": 1,
+                "label": "모바일 매니퓰레이터 · 물류",
+                "filter": {
+                  "formFactor": [
+                    "mobile_manipulator"
+                  ],
+                  "industry": [
+                    "logistics"
+                  ]
+                }
+              },
+              "level": 1
+            },
+            null,
+            {
+              "jump": {
+                "count": 2,
+                "label": "모바일 매니퓰레이터 · 전자·가전",
+                "filter": {
+                  "formFactor": [
+                    "mobile_manipulator"
+                  ],
+                  "industry": [
+                    "electronics"
+                  ]
+                }
+              },
+              "level": 2
+            },
+            null,
+            {
+              "jump": {
+                "count": 3,
+                "label": "모바일 매니퓰레이터 · 반도체",
+                "filter": {
+                  "formFactor": [
+                    "mobile_manipulator"
+                  ],
+                  "industry": [
+                    "semiconductor"
+                  ]
+                }
+              },
+              "level": 2
+            }
+          ]
+        },
+        {
+          "formFactor": "quadruped",
+          "label": "사족 보행 로봇",
+          "cells": [
+            null,
+            null,
+            null,
+            {
+              "jump": {
+                "count": 5,
+                "label": "사족 보행 로봇 · 에너지·시설",
+                "filter": {
+                  "formFactor": [
+                    "quadruped"
+                  ],
+                  "industry": [
+                    "energy_facility"
+                  ]
+                }
+              },
+              "level": 4
+            },
+            {
+              "jump": {
+                "count": 1,
+                "label": "사족 보행 로봇 · 반도체",
+                "filter": {
+                  "formFactor": [
+                    "quadruped"
+                  ],
+                  "industry": [
+                    "semiconductor"
+                  ]
+                }
+              },
+              "level": 1
+            }
+          ]
+        },
+        {
+          "formFactor": "amr",
+          "label": "자율이동로봇",
+          "cells": [
+            {
+              "jump": {
+                "count": 3,
+                "label": "자율이동로봇 · 물류",
+                "filter": {
+                  "formFactor": [
+                    "amr"
+                  ],
+                  "industry": [
+                    "logistics"
+                  ]
+                }
+              },
+              "level": 2
+            },
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "requirement": {
+      "id": "demand-requirement",
+      "navLabel": "요구 수준",
+      "title": "활용 사례에 따라 관절 구동기에 요구되는 수준이 다르게 나타납니다",
+      "info": "요구 수준은 공개된 작업 조건(가반 하중, 작업 높이, 연속 가동 시간)에서 환산한 추정값입니다. 경쟁 제품의 수준은 제조사가 공개한 사양에 근거합니다.",
+      "how": "활용 사례를 고르면 작업 조건, 환산 근거, 항목별 요구 수준과 경쟁 제품의 공개 범위를 볼 수 있습니다. 요구 수준은 모두 추정값입니다.",
+      "vendors": null,
+      "interpretation": null,
+      "media": null,
+      "rulesVersion": "v1",
+      "rulesLabel": "환산 규칙 v1 · 연구소 검토 전 추정값",
+      "uses": [
+        {
+          "sheetId": "biped_walking",
+          "useLabel": "공장 내 연속 보행",
+          "who": "이족 휴머노이드",
+          "joint": "무릎 관절",
+          "headline": "피크 토크 240 Nm · 무게 2.6 kg",
+          "stance": "lead",
+          "stanceLabel": "선점 가능",
+          "caseCount": 16
+        },
+        {
+          "sheetId": "fastening_assembly",
+          "useLabel": "자동차 부품 체결",
+          "who": "휴머노이드(이족, 바퀴형)",
+          "joint": "팔꿈치 관절",
+          "headline": "피크 토크 60 Nm · 무게 1 kg",
+          "stance": null,
+          "stanceLabel": null,
+          "caseCount": 14
+        },
+        {
+          "sheetId": "tote_transport",
+          "useLabel": "물류 토트 이송",
+          "who": "휴머노이드(이족, 바퀴형)",
+          "joint": "어깨 관절",
+          "headline": "피크 토크 130 Nm · 무게 1.8 kg",
+          "stance": "respond",
+          "stanceLabel": "경쟁사 대응",
+          "caseCount": 11
+        },
+        {
+          "sheetId": "quadruped_patrol",
+          "useLabel": "시설 점검 순찰",
+          "who": "사족 보행 로봇",
+          "joint": "무릎 관절",
+          "headline": "피크 토크 45 Nm · 무게 0.6 kg",
+          "stance": "lead",
+          "stanceLabel": "선점 가능",
+          "caseCount": 5
+        },
+        {
+          "sheetId": "mobile_manipulator_tending",
+          "useLabel": "설비 반입·반출",
+          "who": "모바일 매니퓰레이터",
+          "joint": "어깨 관절(2축)",
+          "headline": "피크 토크 215 Nm · 무게 4 kg",
+          "stance": "respond",
+          "stanceLabel": "경쟁사 대응",
+          "caseCount": 5
+        }
+      ],
+      "sheets": [
+        {
+          "id": "biped_walking",
+          "useLabel": "공장 내 연속 보행",
+          "who": "이족 휴머노이드",
+          "joint": "무릎 관절",
+          "stance": "lead",
+          "stanceLabel": "선점 가능",
+          "cases": {
+            "count": 16,
+            "label": "공장 내 연속 보행 관련 사례",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid"
+              ]
+            }
+          },
+          "keyItems": [
+            "무게",
+            "토크 밀도",
+            "정격 연속 가동"
+          ],
+          "conditions": [
+            {
+              "text": "로봇 무게 62 kg",
+              "kind": "public",
+              "kindLabel": "공개",
+              "source": {
+                "label": "공개 사양 28종 중앙값",
+                "url": null
+              },
+              "rationale": "공개 사양 28종의 중앙값입니다."
+            },
+            {
+              "text": "운반 하중 10 kg (공개 가반 하중의 절반)",
+              "kind": "public",
+              "kindLabel": "공개",
+              "source": {
+                "label": "공개 사양 19종 중앙값",
+                "url": null
+              },
+              "rationale": "보행 안정성을 위해 가반 하중의 절반 이내만 운반한다고 보았습니다."
+            },
+            {
+              "text": "한 다리로 지지하는 구간이 있음",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "보행 중 전체 하중이 한 무릎에 걸리는 순간이 있습니다."
+            },
+            {
+              "text": "무릎을 굽혔을 때 하중선까지의 거리 0.17 m",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "대퇴 길이 약 0.40 m에서 무릎을 25° 굽힌 자세입니다."
+            },
+            {
+              "text": "충전 없이 8시간 연속 가동",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "1교대 근무 시간입니다."
+            }
+          ],
+          "calc": [
+            {
+              "label": "정적 토크",
+              "text": "= (로봇 62 kg + 운반 10 kg) × 9.81 × 0.17 m ≈ 120 Nm (한 다리 지지)"
+            },
+            {
+              "label": "피크 토크",
+              "text": "= 120 Nm × 착지 충격 계수 2.0 ≈ 240 Nm"
+            },
+            {
+              "label": "정격 토크",
+              "text": "≈ 지지기 정적 토크 120 Nm × 평균 비율 0.65 ≈ 80 Nm"
+            },
+            {
+              "label": "최대 속도",
+              "text": "= 무릎 최대 12 rad/s ≈ 110 rpm"
+            }
+          ],
+          "items": [
+            {
+              "id": "peak",
+              "label": "피크 토크",
+              "isKey": false,
+              "value": 240,
+              "valueText": "240",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 9,
+                "lo": 180,
+                "hi": 300,
+                "rangeText": "180~300 Nm",
+                "basisText": "같은 급 제품 9종, 무게 1.6~4.4 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated",
+              "label": "정격 토크",
+              "isKey": false,
+              "value": 80,
+              "valueText": "80",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 55,
+                "hi": 100,
+                "rangeText": "55~100 Nm",
+                "basisText": "같은 급 제품 8종, 무게 1.6~4.4 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "max_rpm",
+              "label": "최대 속도",
+              "isKey": false,
+              "value": 110,
+              "valueText": "110",
+              "unit": "rpm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 7,
+                "lo": 90,
+                "hi": 190,
+                "rangeText": "90~190 rpm",
+                "basisText": "같은 급 제품 7종, 피크 토크 144~408 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "weight",
+              "label": "무게",
+              "isKey": true,
+              "value": 2.6,
+              "valueText": "2.6",
+              "unit": "kg",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "ok",
+                "n": 9,
+                "lo": 2.7,
+                "hi": 3.8,
+                "rangeText": "2.7~3.8 kg",
+                "basisText": "같은 급 제품 9종, 피크 토크 144~408 Nm 기준"
+              },
+              "verdict": {
+                "id": "harder",
+                "label": "경쟁 제품보다 높은 수준",
+                "isTop": true
+              }
+            },
+            {
+              "id": "density",
+              "label": "토크 밀도",
+              "isKey": true,
+              "value": 96,
+              "valueText": "96",
+              "unit": "Nm/kg",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 9,
+                "lo": 62,
+                "hi": 88,
+                "rangeText": "62~88 Nm/kg",
+                "basisText": "같은 급 제품 9종, 피크 토크 144~408 Nm 기준"
+              },
+              "verdict": {
+                "id": "harder",
+                "label": "경쟁 제품보다 높은 수준",
+                "isTop": true
+              }
+            },
+            {
+              "id": "efficiency",
+              "label": "효율",
+              "isKey": false,
+              "value": 85,
+              "valueText": "85",
+              "unit": "%",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "friction",
+              "label": "역구동 마찰 토크",
+              "isKey": false,
+              "value": 3,
+              "valueText": "3",
+              "unit": "Nm",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "duty",
+              "label": "정격 연속 가동",
+              "isKey": true,
+              "value": 8,
+              "valueText": "8",
+              "unit": "시간",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 6,
+                "lo": 2,
+                "hi": 4,
+                "rangeText": "2~4 시간",
+                "basisText": "같은 급 제품 6종, 같은 이동 방식 로봇 기준"
+              },
+              "verdict": {
+                "id": "harder",
+                "label": "경쟁 제품보다 높은 수준",
+                "isTop": true
+              }
+            }
+          ],
+          "textItems": [
+            {
+              "id": "감속 방식",
+              "label": "감속 방식",
+              "requirement": "저감속비 유성(6~10) 준직접 구동, 또는 롤러 스크류 직선 구동",
+              "competitor": "두 방식이 나뉘어 있습니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "냉각",
+              "label": "냉각",
+              "requirement": "능동 냉각 검토 (정격 토크에서 외함 65 °C 이하)",
+              "competitor": "온도 센서를 포함한 제품 35종 가운데 11종입니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "충격 하중",
+              "label": "충격 하중",
+              "requirement": "피크 토크의 1.5배를 0.1초 견딤",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "보호 등급",
+              "label": "보호 등급",
+              "requirement": "IP54 이상",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            }
+          ],
+          "competitorNote": "경쟁 제품의 공개 범위는 DB에 등록된 제조사 공개 사양 가운데 같은 급인 제품으로 계산합니다. 같은 급은 요구 수준의 0.6~1.7배 범위(피크 토크 요구는 무게, 그 밖의 항목은 피크 토크 기준)이며, 표본이 3종보다 적으면 공개 자료 부족으로 표시합니다. LG 계열 제품은 경쟁 제품에서 제외했습니다."
+        },
+        {
+          "id": "fastening_assembly",
+          "useLabel": "자동차 부품 체결",
+          "who": "휴머노이드(이족, 바퀴형)",
+          "joint": "팔꿈치 관절",
+          "stance": null,
+          "stanceLabel": null,
+          "cases": {
+            "count": 14,
+            "label": "자동차 부품 체결 관련 사례",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid",
+                "wheeled_humanoid"
+              ],
+              "industry": [
+                "automotive",
+                "battery",
+                "electronics"
+              ]
+            }
+          },
+          "keyItems": [
+            "백래시",
+            "반복 위치 정밀도",
+            "토크 측정 오차"
+          ],
+          "conditions": [
+            {
+              "text": "공구와 부품 5 kg, 팔꿈치에서 공구 끝까지 0.35 m",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "전동 체결 공구(약 1.5 kg)와 부품, 엔드이펙터를 합친 값입니다."
+            },
+            {
+              "text": "로봇 무게 65 kg",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "전완 무게와 구동기 무게 한도의 기준입니다."
+            },
+            {
+              "text": "전완 무게중심은 공구까지 길이의 43%",
+              "kind": "public",
+              "kindLabel": "공개",
+              "source": {
+                "label": "Dempster/Winter 분절 계수",
+                "url": null
+              },
+              "rationale": "인체 분절 계수에서 전완 무게중심이 팔꿈치에서 약 43% 지점에 있습니다."
+            },
+            {
+              "text": "체결 토크 10 Nm (M6 볼트)",
+              "kind": "public",
+              "kindLabel": "공개",
+              "source": {
+                "label": "VDI 2230 계열 체결 토크 표",
+                "url": null
+              },
+              "rationale": "M6 강도 구분 8.8 볼트의 일반 체결 토크 표값입니다."
+            },
+            {
+              "text": "반복 위치 허용 오차 0.1 mm",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "볼트 머리와 공구 소켓을 맞추는 데 필요한 오차입니다."
+            }
+          ],
+          "calc": [
+            {
+              "label": "정적 토크",
+              "text": "= (공구 5 kg × 0.35 m + 전완 2.0 kg × 0.15 m) × 9.81 ≈ 20 Nm"
+            },
+            {
+              "label": "작업 토크",
+              "text": "= 20 Nm + 체결 반력 10 Nm × 1.2 ≈ 32 Nm"
+            },
+            {
+              "label": "피크 토크",
+              "text": "= 32 Nm × 가속·안전 계수 1.8 ≈ 60 Nm"
+            },
+            {
+              "label": "각도 정밀도",
+              "text": "= 0.1 mm ÷ 350 mm ≈ 0.016° → 출력단 ±0.02° 이하"
+            },
+            {
+              "label": "토크 측정 오차",
+              "text": "= 체결 허용 ±10% ÷ 3 ≈ 3%"
+            }
+          ],
+          "items": [
+            {
+              "id": "peak",
+              "label": "피크 토크",
+              "isKey": false,
+              "value": 60,
+              "valueText": "60",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 40,
+                "hi": 85,
+                "rangeText": "40~85 Nm",
+                "basisText": "같은 급 제품 8종, 무게 0.6~1.7 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated",
+              "label": "정격 토크",
+              "isKey": false,
+              "value": 30,
+              "valueText": "30",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 7,
+                "lo": 22,
+                "hi": 50,
+                "rangeText": "22~50 Nm",
+                "basisText": "같은 급 제품 7종, 무게 0.6~1.7 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated_speed",
+              "label": "정격 속도",
+              "isKey": false,
+              "value": 60,
+              "valueText": "60",
+              "unit": "rpm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 6,
+                "lo": 40,
+                "hi": 90,
+                "rangeText": "40~90 rpm",
+                "basisText": "같은 급 제품 6종, 피크 토크 36~102 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "weight",
+              "label": "무게",
+              "isKey": false,
+              "value": 1,
+              "valueText": "1",
+              "unit": "kg",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 0.9,
+                "hi": 1.6,
+                "rangeText": "0.9~1.6 kg",
+                "basisText": "같은 급 제품 8종, 피크 토크 36~102 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "density",
+              "label": "토크 밀도",
+              "isKey": false,
+              "value": 55,
+              "valueText": "55",
+              "unit": "Nm/kg",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 45,
+                "hi": 65,
+                "rangeText": "45~65 Nm/kg",
+                "basisText": "같은 급 제품 8종, 피크 토크 36~102 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "backlash",
+              "label": "백래시",
+              "isKey": true,
+              "value": 1,
+              "valueText": "1",
+              "unit": "arcmin",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "repeat_accuracy",
+              "label": "반복 위치 정밀도",
+              "isKey": true,
+              "value": 0.02,
+              "valueText": "0.02",
+              "unit": "°",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "torque_meas_err",
+              "label": "토크 측정 오차",
+              "isKey": true,
+              "value": 3,
+              "valueText": "3",
+              "unit": "%",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            }
+          ],
+          "textItems": [
+            {
+              "id": "감속 방식",
+              "label": "감속 방식",
+              "requirement": "하모닉 (백래시가 거의 없는 방식)",
+              "competitor": "하모닉과 유성이 섞여 있습니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "토크 측정",
+              "label": "토크 측정",
+              "requirement": "관절 토크 센서 내장",
+              "competitor": "센서를 공개한 제품 35종 가운데 1종이 토크 센서를 포함합니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "위치 센서",
+              "label": "위치 센서",
+              "requirement": "출력단 19비트 이상",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "전원·통신",
+              "label": "전원·통신",
+              "requirement": "48 V, EtherCAT 1 kHz 이상",
+              "competitor": "48 V가 다수입니다",
+              "competitorStatus": "ok"
+            }
+          ],
+          "competitorNote": "경쟁 제품의 공개 범위는 DB에 등록된 제조사 공개 사양 가운데 같은 급인 제품으로 계산합니다. 같은 급은 요구 수준의 0.6~1.7배 범위(피크 토크 요구는 무게, 그 밖의 항목은 피크 토크 기준)이며, 표본이 3종보다 적으면 공개 자료 부족으로 표시합니다. LG 계열 제품은 경쟁 제품에서 제외했습니다."
+        },
+        {
+          "id": "tote_transport",
+          "useLabel": "물류 토트 이송",
+          "who": "휴머노이드(이족, 바퀴형)",
+          "joint": "어깨 관절",
+          "stance": "respond",
+          "stanceLabel": "경쟁사 대응",
+          "cases": {
+            "count": 11,
+            "label": "물류 토트 이송 관련 사례",
+            "filter": {
+              "formFactor": [
+                "wheeled_humanoid",
+                "biped_humanoid"
+              ],
+              "industry": [
+                "logistics",
+                "retail"
+              ]
+            }
+          },
+          "keyItems": [
+            "무게",
+            "토크 밀도",
+            "정격 연속 가동"
+          ],
+          "conditions": [
+            {
+              "text": "운반 중량 15 kg (두 팔로 나눠 이송)",
+              "kind": "public",
+              "kindLabel": "공개",
+              "source": {
+                "label": "NIOSH 개정 들기 공식의 부하 상수",
+                "url": null
+              },
+              "rationale": "공개 가반 하중 중앙값을 쓰되 NIOSH 들기 권고 기준 23 kg을 넘지 않게 제한했습니다."
+            },
+            {
+              "text": "어깨에서 손까지 0.65 m",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "성인 체형 휴머노이드의 어깨와 손 사이 길이(약 0.6~0.7 m)입니다."
+            },
+            {
+              "text": "로봇 무게 65 kg",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "팔과 구동기 무게 한도를 로봇 전체 무게 비율로 잡기 위해 사용했습니다."
+            },
+            {
+              "text": "들어 올리는 속도 0.5 m/s",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "표준 토트를 선반 높이로 올리는 데 1~2초가 걸리는 일반 물류 작업 속도입니다."
+            },
+            {
+              "text": "교대 근무 8시간 연속 가동",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "1교대 근무 시간입니다."
+            }
+          ],
+          "calc": [
+            {
+              "label": "정적 토크",
+              "text": "= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.33 m) × 9.81 ≈ 64 Nm"
+            },
+            {
+              "label": "피크 토크",
+              "text": "= 64 Nm × 가속·안전 계수 2.0 ≈ 130 Nm"
+            },
+            {
+              "label": "정격 토크",
+              "text": "≈ 정적 토크 65 Nm (하중을 든 채 유지)"
+            },
+            {
+              "label": "관절 속도",
+              "text": "= 0.5 m/s ÷ 0.65 m ≈ 7 rpm, 속도 여유 4배 → 30 rpm"
+            },
+            {
+              "label": "무게 한도",
+              "text": "= 로봇 65 kg × 팔 0.08 × 어깨 몫 0.35 ≈ 1.8 kg"
+            }
+          ],
+          "items": [
+            {
+              "id": "peak",
+              "label": "피크 토크",
+              "isKey": false,
+              "value": 130,
+              "valueText": "130",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 9,
+                "lo": 110,
+                "hi": 160,
+                "rangeText": "110~160 Nm",
+                "basisText": "같은 급 제품 9종, 무게 1.1~3.1 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated",
+              "label": "정격 토크",
+              "isKey": false,
+              "value": 65,
+              "valueText": "65",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 45,
+                "hi": 90,
+                "rangeText": "45~90 Nm",
+                "basisText": "같은 급 제품 8종, 무게 1.1~3.1 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated_speed",
+              "label": "정격 속도",
+              "isKey": false,
+              "value": 30,
+              "valueText": "30",
+              "unit": "rpm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 7,
+                "lo": 25,
+                "hi": 60,
+                "rangeText": "25~60 rpm",
+                "basisText": "같은 급 제품 7종, 피크 토크 78~221 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "weight",
+              "label": "무게",
+              "isKey": true,
+              "value": 1.8,
+              "valueText": "1.8",
+              "unit": "kg",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "ok",
+                "n": 10,
+                "lo": 1.6,
+                "hi": 2.6,
+                "rangeText": "1.6~2.6 kg",
+                "basisText": "같은 급 제품 10종, 피크 토크 78~221 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "density",
+              "label": "토크 밀도",
+              "isKey": true,
+              "value": 71,
+              "valueText": "71",
+              "unit": "Nm/kg",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 9,
+                "lo": 55,
+                "hi": 80,
+                "rangeText": "55~80 Nm/kg",
+                "basisText": "같은 급 제품 9종, 피크 토크 78~221 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "diameter",
+              "label": "외경",
+              "isKey": false,
+              "value": 100,
+              "valueText": "100",
+              "unit": "mm",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "ok",
+                "n": 4,
+                "lo": 85,
+                "hi": 118,
+                "rangeText": "85~118 mm",
+                "basisText": "같은 급 제품 4종, 피크 토크 78~221 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "backlash",
+              "label": "백래시",
+              "isKey": false,
+              "value": 3.5,
+              "valueText": "3.5",
+              "unit": "arcmin",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "duty",
+              "label": "정격 연속 가동",
+              "isKey": true,
+              "value": 8,
+              "valueText": "8",
+              "unit": "시간",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 5,
+                "lo": 4,
+                "hi": 10,
+                "rangeText": "4~10 시간",
+                "basisText": "같은 급 제품 5종, 같은 이동 방식 로봇 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            }
+          ],
+          "textItems": [
+            {
+              "id": "감속 방식",
+              "label": "감속 방식",
+              "requirement": "하모닉 또는 2단 유성, 감속비 50~100",
+              "competitor": "하모닉이 다수입니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "위치 센서",
+              "label": "위치 센서",
+              "requirement": "입력단과 출력단 이중 엔코더, 출력단 17비트 이상",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "유지 브레이크",
+              "label": "유지 브레이크",
+              "requirement": "필요 (정전 시 하중 유지)",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "보호 등급",
+              "label": "보호 등급",
+              "requirement": "IP54 이상 (물류 현장 분진)",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "전원·통신",
+              "label": "전원·통신",
+              "requirement": "48 V, EtherCAT 또는 CAN FD",
+              "competitor": "48 V가 다수입니다",
+              "competitorStatus": "ok"
+            }
+          ],
+          "competitorNote": "경쟁 제품의 공개 범위는 DB에 등록된 제조사 공개 사양 가운데 같은 급인 제품으로 계산합니다. 같은 급은 요구 수준의 0.6~1.7배 범위(피크 토크 요구는 무게, 그 밖의 항목은 피크 토크 기준)이며, 표본이 3종보다 적으면 공개 자료 부족으로 표시합니다. LG 계열 제품은 경쟁 제품에서 제외했습니다."
+        },
+        {
+          "id": "quadruped_patrol",
+          "useLabel": "시설 점검 순찰",
+          "who": "사족 보행 로봇",
+          "joint": "무릎 관절",
+          "stance": "lead",
+          "stanceLabel": "선점 가능",
+          "cases": {
+            "count": 5,
+            "label": "시설 점검 순찰 관련 사례",
+            "filter": {
+              "formFactor": [
+                "quadruped"
+              ],
+              "industry": [
+                "energy_facility"
+              ]
+            }
+          },
+          "keyItems": [
+            "무게",
+            "토크 밀도"
+          ],
+          "conditions": [
+            {
+              "text": "로봇 무게 30 kg과 탑재 장비 5 kg",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "순찰용 사족 로봇의 일반 무게 범위(약 15~60 kg)의 중간 근처입니다."
+            },
+            {
+              "text": "대각선 두 다리로 지지",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "트로트 보행에서 대각선 두 다리가 번갈아 지지합니다."
+            },
+            {
+              "text": "무릎에서 하중까지의 거리 0.13 m",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "무릎을 굽힌 자세에서 하중선까지의 수평 거리입니다."
+            },
+            {
+              "text": "옥외 순찰, 비와 먼지에 노출",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "변전소 등 옥외 시설은 우천과 분진에 노출됩니다."
+            },
+            {
+              "text": "계단과 경사로 이동",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "시설 점검 경로의 일반 조건입니다."
+            }
+          ],
+          "calc": [
+            {
+              "label": "정적 토크",
+              "text": "= 17.5 kg × 9.81 × 0.13 m ≈ 22 Nm (대각선 두 다리 지지)"
+            },
+            {
+              "label": "피크 토크",
+              "text": "= 22 Nm × 착지 충격 계수 2.0 ≈ 45 Nm"
+            },
+            {
+              "label": "정격 토크",
+              "text": "≈ 정적 토크 × 평균 비율 0.67 ≈ 15 Nm"
+            },
+            {
+              "label": "최대 속도",
+              "text": "= 무릎 20 rad/s ≈ 190 rpm"
+            }
+          ],
+          "items": [
+            {
+              "id": "peak",
+              "label": "피크 토크",
+              "isKey": false,
+              "value": 45,
+              "valueText": "45",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 6,
+                "lo": 35,
+                "hi": 60,
+                "rangeText": "35~60 Nm",
+                "basisText": "같은 급 제품 6종, 무게 0.4~1.0 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated",
+              "label": "정격 토크",
+              "isKey": false,
+              "value": 15,
+              "valueText": "15",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 5,
+                "lo": 12,
+                "hi": 24,
+                "rangeText": "12~24 Nm",
+                "basisText": "같은 급 제품 5종, 무게 0.4~1.0 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "max_rpm",
+              "label": "최대 속도",
+              "isKey": false,
+              "value": 190,
+              "valueText": "190",
+              "unit": "rpm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 5,
+                "lo": 150,
+                "hi": 300,
+                "rangeText": "150~300 rpm",
+                "basisText": "같은 급 제품 5종, 피크 토크 27~77 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "weight",
+              "label": "무게",
+              "isKey": true,
+              "value": 0.6,
+              "valueText": "0.6",
+              "unit": "kg",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "ok",
+                "n": 7,
+                "lo": 0.7,
+                "hi": 1.2,
+                "rangeText": "0.7~1.2 kg",
+                "basisText": "같은 급 제품 7종, 피크 토크 27~77 Nm 기준"
+              },
+              "verdict": {
+                "id": "harder",
+                "label": "경쟁 제품보다 높은 수준",
+                "isTop": true
+              }
+            },
+            {
+              "id": "density",
+              "label": "토크 밀도",
+              "isKey": true,
+              "value": 74,
+              "valueText": "74",
+              "unit": "Nm/kg",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 7,
+                "lo": 45,
+                "hi": 62,
+                "rangeText": "45~62 Nm/kg",
+                "basisText": "같은 급 제품 7종, 피크 토크 27~77 Nm 기준"
+              },
+              "verdict": {
+                "id": "harder",
+                "label": "경쟁 제품보다 높은 수준",
+                "isTop": true
+              }
+            },
+            {
+              "id": "friction",
+              "label": "역구동 마찰 토크",
+              "isKey": false,
+              "value": 0.5,
+              "valueText": "0.5",
+              "unit": "Nm",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            }
+          ],
+          "textItems": [
+            {
+              "id": "보호 등급",
+              "label": "보호 등급",
+              "requirement": "IP67 (비와 먼지)",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "사용 온도",
+              "label": "사용 온도",
+              "requirement": "−20~45 °C",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "감속 방식",
+              "label": "감속 방식",
+              "requirement": "저감속비 유성(6~9) 준직접 구동",
+              "competitor": "같은 방식이 다수입니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "위치 센서",
+              "label": "위치 센서",
+              "requirement": "출력단 절대 위치 14비트 이상",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            }
+          ],
+          "competitorNote": "경쟁 제품의 공개 범위는 DB에 등록된 제조사 공개 사양 가운데 같은 급인 제품으로 계산합니다. 같은 급은 요구 수준의 0.6~1.7배 범위(피크 토크 요구는 무게, 그 밖의 항목은 피크 토크 기준)이며, 표본이 3종보다 적으면 공개 자료 부족으로 표시합니다. LG 계열 제품은 경쟁 제품에서 제외했습니다."
+        },
+        {
+          "id": "mobile_manipulator_tending",
+          "useLabel": "설비 반입·반출",
+          "who": "모바일 매니퓰레이터",
+          "joint": "어깨 관절(2축)",
+          "stance": "respond",
+          "stanceLabel": "경쟁사 대응",
+          "cases": {
+            "count": 5,
+            "label": "설비 반입·반출 관련 사례",
+            "filter": {
+              "formFactor": [
+                "mobile_manipulator"
+              ],
+              "industry": [
+                "semiconductor",
+                "electronics"
+              ]
+            }
+          },
+          "keyItems": [
+            "무게",
+            "반복 위치 정밀도",
+            "백래시"
+          ],
+          "conditions": [
+            {
+              "text": "가반 하중 5 kg",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "트레이나 카세트 한 개를 옮기는 소형 협동 로봇 팔 등급입니다."
+            },
+            {
+              "text": "팔 도달 거리 0.85 m, 팔 본체 20 kg",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "가반 5 kg급 6축 협동 로봇 팔의 일반적인 값입니다."
+            },
+            {
+              "text": "손끝 속도 1.0 m/s",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "설비 사이 이동 시 일반 작업 속도입니다."
+            },
+            {
+              "text": "위치 허용 오차 0.1 mm",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "설비 포트에 트레이를 끼우는 데 필요한 오차입니다."
+            },
+            {
+              "text": "팔 연속 가동 16시간",
+              "kind": "assumed",
+              "kindLabel": "가정",
+              "source": null,
+              "rationale": "2교대 가동 설비입니다."
+            }
+          ],
+          "calc": [
+            {
+              "label": "정적 토크",
+              "text": "= (가반 5 kg × 0.85 m + 팔 20 kg × 0.40 m) × 9.81 ≈ 120 Nm"
+            },
+            {
+              "label": "피크 토크",
+              "text": "= 120 Nm × 가속·안전 계수 1.8 ≈ 215 Nm"
+            },
+            {
+              "label": "정격 토크",
+              "text": "≈ 정적 토크 × 평균 작업 자세 0.6 ≈ 70 Nm"
+            },
+            {
+              "label": "관절 속도",
+              "text": "= 1.0 m/s ÷ 0.85 m ≈ 11 rpm, 속도 여유 3배 → 35 rpm"
+            },
+            {
+              "label": "각도 정밀도",
+              "text": "= 0.1 mm ÷ 850 mm ≈ 0.01° → 백래시 0.5 arcmin 이하"
+            }
+          ],
+          "items": [
+            {
+              "id": "peak",
+              "label": "피크 토크",
+              "isKey": false,
+              "value": 215,
+              "valueText": "215",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 160,
+                "hi": 330,
+                "rangeText": "160~330 Nm",
+                "basisText": "같은 급 제품 8종, 무게 2.4~6.8 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated",
+              "label": "정격 토크",
+              "isKey": false,
+              "value": 70,
+              "valueText": "70",
+              "unit": "Nm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 7,
+                "lo": 50,
+                "hi": 110,
+                "rangeText": "50~110 Nm",
+                "basisText": "같은 급 제품 7종, 무게 2.4~6.8 kg 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "rated_speed",
+              "label": "정격 속도",
+              "isKey": false,
+              "value": 35,
+              "valueText": "35",
+              "unit": "rpm",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 6,
+                "lo": 25,
+                "hi": 60,
+                "rangeText": "25~60 rpm",
+                "basisText": "같은 급 제품 6종, 피크 토크 129~366 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "weight",
+              "label": "무게",
+              "isKey": true,
+              "value": 4,
+              "valueText": "4",
+              "unit": "kg",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 3.4,
+                "hi": 5.9,
+                "rangeText": "3.4~5.9 kg",
+                "basisText": "같은 급 제품 8종, 피크 토크 129~366 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "density",
+              "label": "토크 밀도",
+              "isKey": false,
+              "value": 54,
+              "valueText": "54",
+              "unit": "Nm/kg",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "ok",
+                "n": 8,
+                "lo": 42,
+                "hi": 70,
+                "rangeText": "42~70 Nm/kg",
+                "basisText": "같은 급 제품 8종, 피크 토크 129~366 Nm 기준"
+              },
+              "verdict": {
+                "id": "inside",
+                "label": "경쟁 범위 안",
+                "isTop": false
+              }
+            },
+            {
+              "id": "repeat_accuracy",
+              "label": "반복 위치 정밀도",
+              "isKey": true,
+              "value": 0.01,
+              "valueText": "0.01",
+              "unit": "°",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "backlash",
+              "label": "백래시",
+              "isKey": true,
+              "value": 0.5,
+              "valueText": "0.5",
+              "unit": "arcmin",
+              "dir": "max",
+              "dirLabel": "이하",
+              "competitor": {
+                "status": "insufficient",
+                "n": 0,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "구조화된 공개 자료가 없습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            },
+            {
+              "id": "duty",
+              "label": "정격 연속 가동",
+              "isKey": false,
+              "value": 16,
+              "valueText": "16",
+              "unit": "시간",
+              "dir": "min",
+              "dirLabel": "이상",
+              "competitor": {
+                "status": "insufficient",
+                "n": 2,
+                "lo": null,
+                "hi": null,
+                "rangeText": "",
+                "basisText": "같은 급 제품이 2종뿐이어서 범위를 그리지 않습니다"
+              },
+              "verdict": {
+                "id": "unknown",
+                "label": "공개 자료 부족",
+                "isTop": false
+              }
+            }
+          ],
+          "textItems": [
+            {
+              "id": "유지 브레이크",
+              "label": "유지 브레이크",
+              "requirement": "전원 차단 시 유지 브레이크 내장",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            },
+            {
+              "id": "충돌 감지",
+              "label": "충돌 감지",
+              "requirement": "관절 토크 센서 또는 전류 기반 충돌 감지",
+              "competitor": "토크 센서를 포함한 제품은 35종 가운데 1종입니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "전원·통신",
+              "label": "전원·통신",
+              "requirement": "48 V, EtherCAT",
+              "competitor": "48 V가 다수입니다",
+              "competitorStatus": "ok"
+            },
+            {
+              "id": "보호 등급",
+              "label": "보호 등급",
+              "requirement": "IP54 이상, 발진이 적은 윤활 (청정 환경)",
+              "competitor": "공개 자료 부족",
+              "competitorStatus": "insufficient"
+            }
+          ],
+          "competitorNote": "경쟁 제품의 공개 범위는 DB에 등록된 제조사 공개 사양 가운데 같은 급인 제품으로 계산합니다. 같은 급은 요구 수준의 0.6~1.7배 범위(피크 토크 요구는 무게, 그 밖의 항목은 피크 토크 기준)이며, 표본이 3종보다 적으면 공개 자료 부족으로 표시합니다. LG 계열 제품은 경쟁 제품에서 제외했습니다."
+        }
+      ],
+      "emptyText": null
+    },
+    "scale": {
+      "id": "demand-scale",
+      "navLabel": "규모",
+      "title": "공개된 계약 가운데 가장 큰 규모는 500대로 확인됩니다",
+      "info": "배치됐거나 계약된 대수를 자료에서 밝힌 사례만 모았습니다. 사례 건수는 시장 규모를 뜻하지 않으며, 대수를 밝히지 않은 사례가 더 많습니다.",
+      "how": "막대는 한 사례에서 공개된 대수입니다.",
+      "vendors": null,
+      "interpretation": null,
+      "media": null,
+      "rows": [
+        {
+          "id": "sig-27",
+          "label": "다온로보틱스 → 푸른에너지",
+          "industryLabel": "전자·가전",
+          "units": 500,
+          "unitsText": "500대",
+          "kindLabel": "계약 대수",
+          "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP"
+        },
+        {
+          "id": "sig-39",
+          "label": "아라이동로봇 → 한울자동차",
+          "industryLabel": "물류",
+          "units": 300,
+          "unitsText": "300대",
+          "kindLabel": "계약 대수",
+          "sourceUrl": "https://www.youtube.com/watch?v=zA8bC9dE0fG"
+        },
+        {
+          "id": "sig-21",
+          "label": "미래로보 → 우주정밀",
+          "industryLabel": "물류",
+          "units": 100,
+          "unitsText": "100대",
+          "kindLabel": "배치된 대수",
+          "sourceUrl": "https://www.youtube.com/watch?v=pQ4rS5tU6vW"
+        },
+        {
+          "id": "sig-06",
+          "label": "노바다이내믹스 → 푸른에너지",
+          "industryLabel": "자동차",
+          "units": 40,
+          "unitsText": "40대",
+          "kindLabel": "배치된 대수",
+          "sourceUrl": "https://www.youtube.com/watch?v=iJ8kL9mN0oP"
+        },
+        {
+          "id": "sig-15",
+          "label": "노바다이내믹스 → 은하전자",
+          "industryLabel": "전자·가전",
+          "units": 20,
+          "unitsText": "20대",
+          "kindLabel": "배치된 대수",
+          "sourceUrl": "https://www.youtube.com/watch?v=jK2lM3nO4pQ"
+        }
+      ],
+      "hint": [
+        {
+          "text": "대수를 밝힌 사례는 "
+        },
+        {
+          "jump": {
+            "count": 6,
+            "label": "대수를 밝힌 사례",
+            "filter": {
+              "unitsDisclosed": true
+            }
+          }
+        },
+        {
+          "text": "건이며, 나머지 34건은 대수를 밝히지 않았습니다."
+        }
+      ],
+      "emptyText": null
+    }
+  },
+  "counter": {
+    "id": "demand-counter",
+    "navLabel": "반대되는 움직임",
+    "title": [
+      {
+        "text": "운영을 중단하거나 축소한 사례도 "
+      },
+      {
+        "jump": {
+          "count": 2,
+          "label": "운영을 중단하거나 축소한 사례",
+          "filter": {
+            "signalType": [
+              "discontinued"
+            ]
+          }
+        }
+      },
+      {
+        "text": "건 확인됩니다"
+      }
+    ],
+    "how": "위의 흐름과 반대되는 움직임을 함께 싣습니다.",
+    "rows": [
+      {
+        "id": "sig-36",
+        "title": "솔빛로보틱스의 사족 보행 로봇이 은하전자의 에너지·시설 현장에서 운영을 축소한 것으로 확인됩니다.",
+        "sourceLabel": "언론 보도 · news.sample-press.example",
+        "date": "2026-09-13",
+        "dateIsPublished": false,
+        "isVideo": false,
+        "thumbnailUrl": null,
+        "sourceUrl": "https://news.sample-press.example/robot/36",
+        "isNew": false,
+        "chips": [
+          "중단·축소",
+          "사족 보행 로봇",
+          "에너지·시설"
+        ]
+      },
+      {
+        "id": "sig-13",
+        "title": "한빛로보틱스의 이족 휴머노이드가 마루산업의 물류 현장에서 운영을 축소한 것으로 확인됩니다.",
+        "sourceLabel": "공식 발표 · youtube.com",
+        "date": "2026-04-08",
+        "dateIsPublished": false,
+        "isVideo": true,
+        "thumbnailUrl": "https://i.ytimg.com/vi/uV5wX6yZ7a8/hqdefault.jpg",
+        "sourceUrl": "https://www.youtube.com/watch?v=uV5wX6yZ7a8",
+        "isNew": false,
+        "chips": [
+          "중단·축소",
+          "이족 휴머노이드",
+          "물류"
+        ]
+      }
+    ],
+    "noneText": null
+  },
+  "method": {
+    "title": "집계 방법과 한계",
+    "items": [
+      "사례는 공개된 기사와 영상에서만 추출하며, 모든 사례에 원문 링크가 있습니다.",
+      "같은 공급사와 같은 고객사, 같은 단계와 산업의 일을 같은 달에 다룬 자료는 한 건으로 합쳐 셉니다.",
+      "수집 자료가 휴머노이드 중심이어서 다른 형태는 실제보다 적게 집계됩니다.",
+      "대수는 자료에 숫자가 적힌 사례만 더한 값이며, 배치된 대수와 계약 대수만 더합니다.",
+      "현장 사용 비중은 실증과 현장 사용을 합친 사례가 4건 이상일 때만 판단합니다.",
+      "흐름은 최근 2개 분기와 그 앞 2개 분기를 비교하여 30% 이상 차이가 날 때만 증가 추세 또는 감소 추세로 표시합니다.",
+      "새로 확인된 사례는 처음 수집된 시각이 최근 30일 이내인 사례입니다.",
+      "근거의 무게는 사례가 3건 미만이면 근거 부족, 3건 이상이면 근거 보통, 6건 이상이고 당사자 공식 발표가 2건 이상이면 근거 충분입니다.",
+      "경쟁사 대응은 이미 여러 회사가 들어왔거나 현장 사용이 자리 잡아 맞춰야 하는 경우이고, 선점 가능은 참여 회사가 적고 현장 사용이 아직 크지 않거나 경쟁 제품의 공개 수준을 넘는 요구가 있는 경우입니다.",
+      "요구 수준은 환산 규칙 v1으로 계산한 연구소 검토 전 추정값이며, 경쟁 제품의 범위는 제조사가 공개한 사양에만 근거합니다.",
+      "기술 제안과 해석 문장은 AI가 규칙으로 계산한 사실만 바탕으로 쓰고 관리자가 검토한 뒤 게시합니다.",
+      "검토 제안은 외부에 공개된 흐름에만 근거하며, 연구소 내부 여건은 반영하지 않았습니다."
+    ],
+    "stages": [
+      {
+        "label": "도입 계획·협약",
+        "definition": "도입 계획이나 업무 협약을 발표한 단계입니다. 아직 현장에 로봇이 들어가지 않았습니다."
+      },
+      {
+        "label": "실증·시범 운영",
+        "definition": "고객 현장에서 기간을 정해 시험 운영하는 단계입니다."
+      },
+      {
+        "label": "현장 배치·상용 운영",
+        "definition": "시험을 마치고 실제 업무에 투입해 운영하는 단계입니다."
+      },
+      {
+        "label": "수주·구매 계약",
+        "definition": "대수나 금액이 걸린 구매·공급 계약을 맺은 단계입니다."
+      },
+      {
+        "label": "양산·증설",
+        "definition": "로봇 제조사가 양산을 시작하거나 생산 능력을 늘린다고 밝힌 것으로, 공급 쪽 움직임입니다."
+      },
+      {
+        "label": "중단·축소",
+        "definition": "운영을 중단하거나 규모를 줄인 단계입니다."
+      }
+    ],
+    "lastRunSentence": "마지막 수집은 2026-12-03 05:50(한국 시간)에 실행되었습니다. 이때 자료 212건을 살펴 사례 6건을 찾았고, 그중 5건이 바로 반영되었으며 1건은 관리자 검토를 기다리고 있습니다."
+  }
+}

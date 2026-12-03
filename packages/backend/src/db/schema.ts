@@ -14,6 +14,8 @@ import {
   serial,
   bigint,
   customType,
+  smallint,
+  char,
   primaryKey,
 } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
@@ -2783,6 +2785,44 @@ export const weeklyBriefDrafts = pgTable('weekly_brief_drafts', {
   error:        text('error'),
   createdAt:    timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 수요 분석 문장 (AI 가 쓴 기술 제안 문장과 해석의 초안·편집본·발행본)
+// 정식 생성 경로는 런타임 ensureDemandAnalysisTables() (src/db/demand-analysis.ddl.ts, CREATE TABLE IF NOT EXISTS).
+// drizzle/0034 는 수동 migrate 호환용 (동일 DDL). 기간(months)당 활성 초안 1개, 발행본 1개(부분 유니크 인덱스).
+// 미발행 초안과 편집자 식별자가 있어 ARGOS_I 전체 DB 덤프에서 제외된다.
+// ─────────────────────────────────────────────────────────────────────────────
+export const robotDemandAnalyses = pgTable('robot_demand_analyses', {
+  id:               uuid('id').primaryKey().defaultRandom(),
+  months:           smallint('months').notNull(), // 6 | 12 | 24
+  rulesVersion:     varchar('rules_version', { length: 20 }).notNull(),
+  factsHash:        char('facts_hash', { length: 64 }).notNull(),
+  generatedAt:      timestamp('generated_at', { withTimezone: true }).notNull(),
+  status:           varchar('status', { length: 10 }).notNull(), // ok | partial | failed
+  facts:            jsonb('facts').$type<Record<string, unknown>>().notNull(),
+  aiPayload:        jsonb('ai_payload').$type<Record<string, unknown>>().notNull(),
+  edits:            jsonb('edits').$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
+  editRev:          integer('edit_rev').notNull().default(0),
+  editedBy:         varchar('edited_by', { length: 100 }),
+  editedAt:         timestamp('edited_at', { withTimezone: true }),
+  history:          jsonb('history').$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
+  publishState:     varchar('publish_state', { length: 10 }).notNull().default('draft'), // draft | published | retired
+  publishedAt:      timestamp('published_at', { withTimezone: true }),
+  publishedBy:      varchar('published_by', { length: 100 }),
+  publishedRev:     integer('published_rev'),
+  publishedPayload: jsonb('published_payload').$type<Record<string, unknown>>(),
+  stats:            jsonb('stats').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  model:            varchar('model', { length: 100 }),
+  inputTokens:      integer('input_tokens').notNull().default(0),
+  outputTokens:     integer('output_tokens').notNull().default(0),
+  costUsd:          decimal('cost_usd', { precision: 10, scale: 6 }).notNull().default('0'),
+  error:            text('error'),
+  createdAt:        timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  monthsGeneratedIdx: index('robot_demand_analyses_months_generated_idx').on(table.months, table.generatedAt),
+  onePublishedIdx:    uniqueIndex('robot_demand_analyses_one_published_idx').on(table.months).where(sql`publish_state = 'published'`),
+  oneDraftIdx:        uniqueIndex('robot_demand_analyses_one_draft_idx').on(table.months).where(sql`publish_state = 'draft'`),
+}));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ARGOS_I 일일 스냅샷 내보내기 (번들 메타 날짜당 1행 + 파일 본문 BYTEA)

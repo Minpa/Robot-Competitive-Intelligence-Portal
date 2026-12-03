@@ -140,7 +140,7 @@ describe('percentages in sentences never contradict the label (floored to one de
 
   it('the direction sentence states counts and the threshold only (no computed rate that could be rounded the wrong way)', () => {
     const period = resolvePeriod(12, NOW);
-    for (const [r, p] of [[129, 100], [13, 10], [71, 100], [7, 10], [4, 0]] as const) {
+    for (const [r, p] of [[129, 100], [13, 10], [71, 100], [7, 10], [6, 0]] as const) {
       const percents = [...computeDirection(r, p, period).explainKo.matchAll(/([\d.]+)%/g)].map((m) => m[1]);
       expect(percents, `${r} vs ${p}`).toEqual(['30']);
     }
@@ -150,11 +150,12 @@ describe('percentages in sentences never contradict the label (floored to one de
 describe('direction (recent two quarters vs the two before)', () => {
   const period = resolvePeriod(12, NOW);
   it('fewer than the minimum in total -> insufficient', () => {
-    expect(DEMAND_RULES.directionMinBase).toBe(4);
-    expect(computeDirection(3, 0, period).label).toBe('insufficient');
+    expect(DEMAND_RULES.directionMinBase).toBe(6);
+    expect(computeDirection(5, 0, period).label).toBe('insufficient');
     expect(computeDirection(1, 2, period).label).toBe('insufficient');
+    expect(computeDirection(3, 2, period).label).toBe('insufficient'); // 5건
     expect(computeDirection(0, 0, period).label).toBe('insufficient');
-    expect(computeDirection(2, 2, period).label).toBe('steady'); // 정확히 4건이면 판단한다
+    expect(computeDirection(3, 3, period).label).toBe('steady'); // 정확히 6건이면 판단한다
   });
   it('change boundaries: +30% rising, +29% steady, -30% falling, -29% steady', () => {
     expect(computeDirection(13, 10, period).label).toBe('rising'); // +30%
@@ -164,12 +165,12 @@ describe('direction (recent two quarters vs the two before)', () => {
     expect(computeDirection(10, 10, period).label).toBe('steady');
   });
   it('previous = 0 uses a denominator of 1', () => {
-    expect(computeDirection(4, 0, period)).toMatchObject({ label: 'rising', recent: 4, previous: 0 });
-    expect(computeDirection(0, 4, period).label).toBe('falling');
+    expect(computeDirection(6, 0, period)).toMatchObject({ label: 'rising', recent: 6, previous: 0 });
+    expect(computeDirection(0, 6, period).label).toBe('falling');
   });
   it('the explanation names the quarters, the counts, the threshold and says the current quarter is not over', () => {
     expect(computeDirection(5, 2, period).explainKo).toBe(
-      '최근 2개 분기(2026-Q3, 2026-Q4)에 5건, 그 앞 2개 분기(2026-Q1, 2026-Q2)에 2건입니다. 최근이 30% 이상 많으면 늘어나는 중으로 봅니다. 이번 분기는 아직 끝나지 않았습니다.',
+      '최근 2개 분기(2026-Q3, 2026-Q4)에 5건, 그 앞 2개 분기(2026-Q1, 2026-Q2)에 2건입니다. 최근이 30% 이상 많으면 증가 추세로 봅니다. 이번 분기는 아직 끝나지 않았습니다.',
     );
     for (const [r, p] of [[0, 0], [5, 2], [2, 5], [5, 5]] as const) {
       const e = computeDirection(r, p, period).explainKo;

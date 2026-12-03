@@ -146,7 +146,7 @@ describe('content', () => {
 });
 
 describe('collector SQL', () => {
-  it('reads only public rows and drops reviewer, reason and key columns in SQL', async () => {
+  it('reads only public rows and drops reviewer, reason and key columns in SQL; the published analysis is one snapshot column only', async () => {
     const queries: string[] = [];
     const deps: CollectDeps = {
       query: async (q: SQL) => {
@@ -156,14 +156,91 @@ describe('collector SQL', () => {
       getActuatorMap: vi.fn(async () => ({}) as any),
       getMarker: vi.fn(async () => null),
     };
-    expect(await createCollector(deps).collect('demand-signals')).toEqual({ signals: [] });
-    expect(queries).toHaveLength(1);
+    expect(await createCollector(deps).collect('demand-signals')).toEqual({ signals: [], analysis: null });
+    expect(queries).toHaveLength(2);
     const sql = queries[0]!;
     expect(sql).toMatch(/^\s*SELECT/);
     expect(sql).toContain('FROM robot_demand_signals');
     expect(sql).toContain("review_state IN ('auto_accepted','approved')");
     for (const dropped of ['reviewed_by', 'reviewed_at', 'review_reasons', 'dedupe_key']) expect(sql, dropped).toContain(`- '${dropped}'`);
     expect(sql).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/i);
+    const a = queries[1]!;
+    expect(a).toMatch(/^\s*SELECT published_payload AS payload FROM robot_demand_analyses/);
+    expect(a).toContain("publish_state = 'published'");
+    expect(a).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/i);
+    for (const hidden of ['ai_payload', 'edits', 'edited_by', 'history', 'facts']) expect(a, hidden).not.toContain(hidden);
+  });
+
+  it('takes the first published snapshot and survives a missing table', async () => {
+    const payload = { publishedAt: '2026-12-01T00:00:00.000Z' };
+    const ok = createCollector({ query: async (q: SQL) => ({ rows: dialect.sqlToQuery(q).sql.includes('robot_demand_analyses') ? [{ payload }] : [] }), getActuatorMap: vi.fn(), getMarker: vi.fn() } as any);
+    expect(await ok.collect('demand-signals')).toEqual({ signals: [], analysis: payload });
+    const missing = createCollector({ query: async (q: SQL) => { if (dialect.sqlToQuery(q).sql.includes('robot_demand_analyses')) throw new Error('relation does not exist'); return { rows: [] }; }, getActuatorMap: vi.fn(), getMarker: vi.fn() } as any);
+    expect(await missing.collect('demand-signals')).toEqual({ signals: [], analysis: null });
+  });
+});
+
+describe('published analysis (additive)', () => {
+  const PUBLISHED = {
+    publishedAt: '2026-12-01T00:00:00.000Z',
+    months: 12,
+    rulesVersion: 'v1',
+    rulesLabel: '환산 규칙 v1 · 연구소 검토 전 추정값',
+    proposals: {
+      industry: [{ id: 'industry:biped_humanoid:automotive', stance: 'respond', stanceLabel: '경쟁사 대응', text: '자동차 분야의 이족 휴머노이드용 구동부 공급 기회를 우선 검토할 필요가 있습니다.', why: '현장 사용 단계는 4건입니다.', topicLabel: null, weight: '근거 충분 · 6건 가운데 공식 발표 3건' }],
+      tech: [{ id: 'tech:backdrivable_direct:biped_humanoid', stance: 'lead', stanceLabel: '선점 가능', text: '역구동이 쉬운 구동부는 아직 비어 있어 선점할 여지가 있는 것으로 판단됩니다.', why: '공개된 제품의 보유 비중이 낮습니다.', topicLabel: '역구동이 쉬운 저감속비 구동', weight: '근거 보통 · 4건 가운데 공식 발표 0건' }],
+      spec: [],
+    },
+    interpretations: [{ section: 'quarter', text: '현장 사용 단계로 옮겨 가는 흐름이 이어지는 것으로 해석됩니다.' }],
+    requirementSheets: [{ id: 'tote_transport', useLabel: '물류 토트 이송', conditions: [{ text: '로봇 무게 65 kg', source: { label: '제조사 공개 사양 중앙값', url: null } }] }],
+    basis: { tech: [{ key: 'backdrivable_direct:biped_humanoid', stance: 'lead' }], interp: [{ section: 'quarter', basisKey: 'flat' }] },
+    // 섞여 들어와도 나가면 안 되는 값
+    edits: { 'tech.0.text': SENTINEL },
+    history: [{ by: EMAIL }],
+    editedBy: EMAIL,
+    aiPayload: { x: SENTINEL },
+    facts: { y: SENTINEL },
+  };
+  const base = () => rawByArea()['demand-signals'];
+
+  it('without a published analysis data.analysis is null and the markdown has no proposal section', () => {
+    const r = renderArea(DEMAND_SIGNALS_AREA, base(), CTX);
+    expect(JSON.parse(text(r.json)).data.analysis).toBeNull();
+    expect(text(r.md)).not.toContain('검토 제안');
+  });
+
+  it('with one it carries proposals, interpretations, sheets and one markdown section, and nothing internal', () => {
+    const r = renderArea(DEMAND_SIGNALS_AREA, { ...base(), analysis: PUBLISHED }, CTX);
+    const j = JSON.parse(text(r.json));
+    const md = text(r.md);
+    expect(Object.keys(j.data.analysis).sort()).toEqual(['basis', 'interpretations', 'months', 'proposals', 'publishedAt', 'requirementSheets', 'rulesLabel', 'rulesVersion']);
+    expect(j.data.analysis.proposals.tech[0]).toMatchObject({ stance: 'lead', stanceLabel: '선점 가능', text: expect.stringContaining('선점할 여지') });
+    expect(j.data.analysis.interpretations).toEqual([{ section: 'quarter', text: expect.stringContaining('해석됩니다') }]);
+    expect(j.data.analysis.requirementSheets[0].id).toBe('tote_transport');
+    expect(md).toContain('### 검토 제안 (발행 2026-12-01)');
+    expect(md).toContain('검토 제안 · 산업');
+    expect(md).toContain('해석 · 분기별');
+    const all = text(r.json) + md;
+    for (const hidden of [SENTINEL, EMAIL, 'editedBy', 'aiPayload', '"history"', '"edits"']) expect(all, hidden).not.toContain(hidden);
+    expect(j.recordCount).toBe(4);
+    expect(AREA_DEFS).toHaveLength(31);
+    expect(DEMAND_SIGNALS_AREA.areaSchemaVersion).toBe(1);
+  });
+
+  it('every published sentence in the area follows the wording rules', () => {
+    const r = renderArea(DEMAND_SIGNALS_AREA, { ...base(), analysis: PUBLISHED }, CTX);
+    const a = JSON.parse(text(r.json)).data.analysis;
+    const sentences = [...Object.values(a.proposals).flat().flatMap((c: any) => [c.text, c.why]), ...a.interpretations.map((i: any) => i.text)].filter(Boolean);
+    expect(sentences.length).toBe(5);
+    for (const s of sentences) expect(wordingProblems(s), s).toEqual([]);
+    for (const w of DEMAND_BANNED_WORDS) expect(text(r.md), w).not.toContain(w);
+  });
+
+  it('an analysis without a publish time or with the wrong shape is ignored', () => {
+    for (const bad of [{ proposals: {} }, 'x' as any, [] as any, null]) {
+      const j = JSON.parse(text(renderArea(DEMAND_SIGNALS_AREA, { ...base(), analysis: bad }, CTX).json));
+      expect(j.data.analysis).toBeNull();
+    }
   });
 });
 

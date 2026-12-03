@@ -66,6 +66,7 @@ export const EXCLUDED_TABLES: readonly ExcludedTableRule[] = [
   { name: 'argos_i_exports', reason: 'daily_bundle_store' },
   { name: 'argos_i_export_files', reason: 'daily_bundle_store_bytea' },
   { name: 'weekly_brief_drafts', reason: 'unpublished_drafts_and_editor_identity' },
+  { name: 'robot_demand_analyses', reason: 'unpublished_drafts_and_editor_identity' },
   { name: 'argos_i_requests', reason: 'request_queue_and_internal_free_text_note' },
   { name: 'argos_i_request_rejects', reason: 'guard_reject_statistics' },
 ];

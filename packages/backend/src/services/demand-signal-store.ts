@@ -5,7 +5,7 @@
  * 기사 원문(articles.content)은 어디에서도 읽지 않는다. 제목·요약·설명·영상 요약 같은 메타데이터만 읽는다.
  */
 
-import { and, asc, desc, eq, gte, ilike, inArray, like, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, like, lte, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { applicationCases, articles, companies, humanoidRobots, robotDemandSignals } from '../db/schema.js';
 import { DEMAND_PUBLIC_STATES, type DemandReviewState } from '../types/demand-signals.js';
@@ -61,6 +61,8 @@ export interface SignalListFilter {
   region?: string;
   /** 사례 날짜가 이 날짜(YYYY-MM-DD) 이후 */
   sinceYmd?: string;
+  /** 사례 날짜가 이 날짜(YYYY-MM-DD) 이전 (기간을 건 조회에서 오늘까지) */
+  untilYmd?: string;
   /** 로봇·공급사·고객 부분 일치 */
   q?: string;
   ids?: readonly string[];
@@ -79,6 +81,10 @@ export interface DemandSignalStore {
   applyMergePatch(id: string, patch: MergePatch): Promise<void>;
   listApplicationCases(): Promise<AppCaseForSync[]>;
   listPublicAggSignals(): Promise<AggSignal[]>;
+  /** 공개 대상 사례 전체 행 (리포트와 신규 조건 목록용) */
+  listPublicRows(): Promise<DemandSignalRow[]>;
+  /** 공개 대상 사례가 처음 수집된 가장 이른 시각. 없으면 null */
+  minPublicCreatedAt(): Promise<Date | null>;
   listSignals(filter: SignalListFilter): Promise<{ rows: DemandSignalRow[]; total: number }>;
   getSignal(id: string): Promise<DemandSignalRow | null>;
   /** 바뀐 행. 없으면 null. dedupe_key 충돌이면 'duplicate' */
@@ -127,6 +133,7 @@ function listWhere(f: SignalListFilter): SQL {
   if (f.signalType) conds.push(eq(robotDemandSignals.signalType, f.signalType));
   if (f.region) conds.push(eq(robotDemandSignals.region, f.region));
   if (f.sinceYmd) conds.push(gte(robotDemandSignals.eventDate, f.sinceYmd));
+  if (f.untilYmd) conds.push(lte(robotDemandSignals.eventDate, f.untilYmd));
   if (f.ids && f.ids.length > 0) conds.push(inArray(robotDemandSignals.id, [...f.ids]));
   if (f.q) {
     const pat = `%${escapeLike(f.q)}%`;
@@ -272,6 +279,18 @@ export const demandSignalStore: DemandSignalStore = {
       .from(robotDemandSignals)
       .where(inArray(robotDemandSignals.reviewState, [...DEMAND_PUBLIC_STATES]));
     return rows.map(({ extraCount, ...r }) => ({ ...r, sourceCount: 1 + Number(extraCount ?? 0) })) as AggSignal[];
+  },
+
+  async listPublicRows() {
+    return db.select().from(robotDemandSignals).where(inArray(robotDemandSignals.reviewState, [...DEMAND_PUBLIC_STATES]));
+  },
+
+  async minPublicCreatedAt() {
+    const [row] = await db
+      .select({ at: sql<Date | string | null>`min(${robotDemandSignals.createdAt})` })
+      .from(robotDemandSignals)
+      .where(inArray(robotDemandSignals.reviewState, [...DEMAND_PUBLIC_STATES]));
+    return utcTimestampToDate(row?.at ?? null);
   },
 
   async listSignals(filter) {

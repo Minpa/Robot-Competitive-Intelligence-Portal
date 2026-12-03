@@ -53,6 +53,11 @@ function fakeStore(rows: DemandSignalRow[] = []) {
         .filter((d) => d.reviewState === 'auto_accepted' || d.reviewState === 'approved')
         .map((d) => ({ id: d.id, signalType: d.signalType, formFactor: d.formFactor, vendorName: d.vendorName, robotName: d.robotName, customerName: d.customerName, industry: d.industry, task: d.task, units: d.units, unitsKind: d.unitsKind, eventDate: d.eventDate, sourceCount: 1 }) as AggSignal),
     ),
+    listPublicRows: vi.fn(async () => data.filter((d) => d.reviewState === 'auto_accepted' || d.reviewState === 'approved')),
+    minPublicCreatedAt: vi.fn(async () => {
+      const t = data.filter((d) => d.reviewState === 'auto_accepted' || d.reviewState === 'approved').map((d) => new Date(d.createdAt).getTime());
+      return t.length ? new Date(Math.min(...t)) : null;
+    }),
     listSignals: vi.fn(async (f: SignalListFilter) => {
       filters.push(f);
       const hit = data.filter((d) => (f.states as readonly string[]).includes(d.reviewState));
