@@ -335,6 +335,11 @@ export function createCollector(deps: CollectDeps = defaultCollectDeps): Collect
       cases: await json(`SELECT to_jsonb(ac) || jsonb_build_object('robot_name', r.name, 'company_id', r.company_id, 'company_name', c.name) AS r FROM application_cases ac LEFT JOIN humanoid_robots r ON r.id = ac.robot_id LEFT JOIN companies c ON c.id = r.company_id ORDER BY ac.id`),
     }),
 
+    // 폼팩터별 수요 사례 — 공개 대상(자동 반영·승인)만. 검토자·대기 이유·중복 키 같은 운영 컬럼은 SQL 단계에서 뺀다
+    'demand-signals': async () => ({
+      signals: await json(`SELECT to_jsonb(s) - 'reviewed_by' - 'reviewed_at' - 'review_reasons' - 'dedupe_key' - 'source_article_id' - 'created_at' - 'updated_at' AS r FROM robot_demand_signals s WHERE s.review_state IN ('auto_accepted','approved') ORDER BY s.event_date DESC, s.id`),
+    }),
+
     scores: async () => {
       const withRobot = (tbl: string, drop: string[]) =>
         json(`SELECT to_jsonb(s)${drop.map((c) => ` - '${c}'`).join('')} || jsonb_build_object('robot_name', r.name) AS r FROM ${tbl} s LEFT JOIN humanoid_robots r ON r.id = s.robot_id ORDER BY s.id::text`);
@@ -449,6 +454,6 @@ export function createCollector(deps: CollectDeps = defaultCollectDeps): Collect
 /** 수집기가 다루는 영역 id (레지스트리와 일치해야 한다 — 테스트로 확인) */
 export const COLLECTABLE_AREA_IDS: readonly string[] = [
   'overview', 'companies', 'robots', 'components', 'actuator-map', 'actuator-sourcing', 'robot-benchmark', 'hand-benchmark', 'ci-matrix', 'ci-changes',
-  'videos', 'papers', 'news', 'tech-trends', 'weekly-briefs', 'keywords', 'application-cases', 'scores', 'vision-cost', 'products', 'competitive-alerts',
+  'videos', 'papers', 'news', 'tech-trends', 'weekly-briefs', 'keywords', 'application-cases', 'demand-signals', 'scores', 'vision-cost', 'products', 'competitive-alerts',
   'aggregations', 'strategy-warroom', 'lg-humanoid-models', 'coverage-field-events', 'regulations', 'event-briefs', 'external-sources', 'data-quality', 'requests',
 ];

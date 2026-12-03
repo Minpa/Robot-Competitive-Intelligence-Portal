@@ -34,8 +34,9 @@ import { parseJsonStrict, sanitizeObject, type FieldRule, SPEC_RANGES } from './
 import { composeSystemPrompt, JSON_ONLY_NOTICE, NO_URL_NOTICE } from './llm-guard-prompts.js';
 import { createRejectCollector, recordInputGuard, recordOutputReject } from './llm-guard-metrics.js';
 import { aiUsageService } from './ai-usage.service.js';
+import { DEFAULT_EXTRACTION_MODEL } from './llm-default-models.js';
 
-const MODEL = process.env.SPEC_ENRICH_MODEL || 'claude-haiku-4-5-20251001';
+const MODEL = process.env.SPEC_ENRICH_MODEL || DEFAULT_EXTRACTION_MODEL;
 const POINT = 'spec_enrichment';
 /** ci_staging.update_type 값 (varchar(20)) */
 export const SPEC_ENRICHMENT_UPDATE_TYPE = 'spec_enrichment';

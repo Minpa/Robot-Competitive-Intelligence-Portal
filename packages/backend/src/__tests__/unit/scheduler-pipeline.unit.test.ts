@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   runArgosIExport: vi.fn(),
   runCoverageSnapshot: vi.fn(),
   runRequestsTask: vi.fn(),
+  runDemandSignals: vi.fn(),
   setUpstreamBusyProvider: vi.fn(),
   chainRunning: vi.fn(),
 }));
@@ -43,6 +44,7 @@ vi.mock('../../services/argos-i-export.service.js', () => ({
   setUpstreamBusyProvider: h.setUpstreamBusyProvider,
 }));
 vi.mock('../../services/argos-i-requests-runtime.js', () => ({ runArgosIRequestsTask: h.runRequestsTask }));
+vi.mock('../../services/demand-signal-extraction.service.js', () => ({ runDemandSignalsTask: h.runDemandSignals }));
 vi.mock('../../services/data-coverage.service.js', () => ({
   getDataCoverageService: () => ({ runSnapshotTask: h.runCoverageSnapshot }),
 }));
@@ -62,6 +64,7 @@ beforeEach(() => {
   h.runArgosIExport.mockReset().mockResolvedValue({ outcome: 'created' });
   h.runCoverageSnapshot.mockReset().mockResolvedValue({ outcome: 'saved' });
   h.runRequestsTask.mockReset().mockResolvedValue({ outcome: 'ok', processed: 0 });
+  h.runDemandSignals.mockReset().mockResolvedValue({ outcome: 'disabled' });
   h.setUpstreamBusyProvider.mockReset();
   h.chainRunning.mockReset().mockReturnValue(false);
   delete process.env.CRON_TECH_TREND_PIPELINE;
@@ -69,22 +72,23 @@ beforeEach(() => {
   delete process.env.CRON_ARGOS_I_EXPORT;
   delete process.env.CRON_DATA_COVERAGE_SNAPSHOT;
   delete process.env.CRON_ARGOS_I_REQUESTS;
+  delete process.env.CRON_DEMAND_SIGNALS;
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe('scheduler: tech-trend-pipeline', () => {
-  it('registers 9 tasks; pipeline defaults to 30 5 * * * in KST; weekly brief 0 8 * * 1; argos-i-export 0 7 * * *; data-coverage-snapshot 30 6 * * *; argos-i-requests every minute; existing 4 unchanged', async () => {
+  it('registers 10 tasks; pipeline defaults to 30 5 * * * in KST; weekly brief 0 8 * * 1; argos-i-export 0 7 * * *; data-coverage-snapshot 30 6 * * *; argos-i-requests every minute; demand-signals 50 5 * * *; existing 4 unchanged', async () => {
     const log = vi.spyOn(console, 'log');
     const s = await load();
     s.init();
     const status = s.getStatus().tasks;
-    expect(status.map((t) => t.name)).toEqual(['scoring', 'audit', 'briefing', 'video-tagging', 'tech-trend-pipeline', 'weekly-brief', 'argos-i-export', 'data-coverage-snapshot', 'argos-i-requests']);
+    expect(status.map((t) => t.name)).toEqual(['scoring', 'audit', 'briefing', 'video-tagging', 'tech-trend-pipeline', 'weekly-brief', 'argos-i-export', 'data-coverage-snapshot', 'argos-i-requests', 'demand-signals']);
     expect(Object.fromEntries(status.map((t) => [t.name, t.cron]))).toEqual({
       scoring: '0 2 * * 1', audit: '0 3 * * 1', briefing: '0 4 * * 1', 'video-tagging': '0 4 * * *', 'tech-trend-pipeline': '30 5 * * *',
-      'weekly-brief': '0 8 * * 1', 'argos-i-export': '0 7 * * *', 'data-coverage-snapshot': '30 6 * * *', 'argos-i-requests': '* * * * *',
+      'weekly-brief': '0 8 * * 1', 'argos-i-export': '0 7 * * *', 'data-coverage-snapshot': '30 6 * * *', 'argos-i-requests': '* * * * *', 'demand-signals': '50 5 * * *',
     });
-    expect(log).toHaveBeenCalledWith('[Scheduler] Initialized with 9 tasks');
+    expect(log).toHaveBeenCalledWith('[Scheduler] Initialized with 10 tasks');
     for (const c of cronCalls()) expect(c.opts).toMatchObject({ timezone: 'Asia/Seoul' });
   });
 
@@ -99,6 +103,28 @@ describe('scheduler: tech-trend-pipeline', () => {
     expect(s.isTaskRunning('argos-i-requests')).toBe(false);
     expect(await s.trigger('argos-i-requests')).toMatchObject({ success: true });
     await vi.waitFor(() => expect(h.runRequestsTask).toHaveBeenCalledTimes(2));
+  });
+
+  it('demand-signals: label, cron handler and trigger() run the task; CRON_DEMAND_SIGNALS overrides the schedule; no second run while one is in progress', async () => {
+    process.env.CRON_DEMAND_SIGNALS = '10 3 * * *';
+    const s = await load();
+    s.init();
+    const task = s.getStatus().tasks.find((t) => t.name === 'demand-signals')!;
+    expect(task).toMatchObject({ label: '수요 사례 추출', cron: '10 3 * * *' });
+    const c = cronCalls().find((x) => x.expr === '10 3 * * *')!;
+    expect(c.opts).toMatchObject({ timezone: 'Asia/Seoul' });
+    await c.fn();
+    expect(h.runDemandSignals).toHaveBeenCalledTimes(1);
+    expect(s.isTaskRunning('demand-signals')).toBe(false);
+    let release!: () => void;
+    h.runDemandSignals.mockImplementation(() => new Promise<void>((r) => { release = r; }));
+    expect(await s.trigger('demand-signals')).toMatchObject({ success: true });
+    await vi.waitFor(() => expect(h.runDemandSignals).toHaveBeenCalledTimes(2));
+    expect(await s.trigger('demand-signals')).toEqual({ success: false, message: 'Task demand-signals is already running' });
+    await c.fn();
+    expect(h.runDemandSignals).toHaveBeenCalledTimes(2);
+    release();
+    await vi.waitFor(() => expect(s.isTaskRunning('demand-signals')).toBe(false));
   });
 
   it('CRON_TECH_TREND_PIPELINE overrides the schedule', async () => {

@@ -20,6 +20,17 @@ import type {
 import type { ArgosIExportGenerateResponse, ArgosIExportRunStatus } from '@/types/argos-i-export';
 import type { ArgosIAdminRequestItem, ArgosIAdminRequestsResponse, ArgosIRequestsStats } from '@/types/argos-i-requests';
 import type { DataCoverageResponse } from '@/types/data-coverage';
+import type {
+  DemandAdminListResponse,
+  DemandAdminSignal,
+  DemandAdminStateFilter,
+  DemandAdminStatus,
+  DemandMonths,
+  DemandOverview,
+  DemandSignalListResponse,
+  DemandSignalQuery,
+} from '@/types/demand';
+import { buildSignalQueryString } from '@/lib/demand-view';
 const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
@@ -474,6 +485,42 @@ class ApiClient {
   /** 서킷 브레이커 해제 */
   async resumeArgosIRequests() {
     return this.request<{ suspended: boolean }>('/admin/argos-i/requests/resume', { method: 'POST', body: JSON.stringify({}) });
+  }
+
+  // ───────── 폼팩터별 수요 ─────────
+
+  /** 폼팩터별 수요 집계 (로그인 사용자). months 는 6·12·24 */
+  async getDemandOverview(months: DemandMonths = 12) {
+    return this.request<DemandOverview>(`/demand/overview?months=${months}`);
+  }
+
+  /** 수요 사례 목록 (로그인 사용자, 공개 대상만). 쿼리 조립은 demand-view 의 순수 함수가 맡는다 */
+  async getDemandSignals(params: DemandSignalQuery = {}) {
+    return this.request<DemandSignalListResponse>(`/demand/signals?${buildSignalQueryString(params)}`);
+  }
+
+  /** 수요 사례 추출 상태 (관리자) */
+  async getDemandAdminStatus() {
+    return this.request<DemandAdminStatus>('/admin/demand-signals/status');
+  }
+
+  /** 관리자용 수요 사례 목록 — 검토 상태별 */
+  async getDemandAdminSignals(state: DemandAdminStateFilter = 'pending', page = 1, limit = 20) {
+    const qs = new URLSearchParams({ state, page: String(page), limit: String(limit) });
+    return this.request<DemandAdminListResponse>(`/admin/demand-signals?${qs.toString()}`);
+  }
+
+  /** 수요 사례 추출을 지금 실행 (관리자). 202 시작, 409 이미 실행 중 은 throw */
+  async runDemandSignals() {
+    return this.request<{ started: boolean }>('/admin/demand-signals/run', { method: 'POST', body: JSON.stringify({}) });
+  }
+
+  async approveDemandSignal(id: string) {
+    return this.request<DemandAdminSignal>(`/admin/demand-signals/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify({}) });
+  }
+
+  async rejectDemandSignal(id: string) {
+    return this.request<DemandAdminSignal>(`/admin/demand-signals/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({}) });
   }
 
   /** 핸드 기술 시계열 트렌드 (수집 시작 이후 전체 기간, days 무관) */

@@ -19,7 +19,7 @@ describe('argos-i-interface.md', () => {
     expect(iface).toMatch(/^## 15\. 요청 인터페이스/m);
     expect(iface).toContain('15. [요청 인터페이스 (ARGOS_I → ARGOS)](#15-요청-인터페이스-argos_i--argos)');
     expect(iface).toMatch(/^### 8\.30 `requests`/m);
-    expect(iface).toContain('아래 30개 영역');
+    expect(iface).toContain('아래 31개 영역');
     expect(iface).toMatch(/^\| 30 \| `requests` \|/m);
   });
 

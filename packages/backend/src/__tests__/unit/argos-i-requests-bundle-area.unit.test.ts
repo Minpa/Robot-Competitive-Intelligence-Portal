@@ -21,8 +21,8 @@ const dialect = new PgDialect();
 const text = (f: { content: Buffer }) => f.content.toString('utf-8');
 
 describe('requests area registration', () => {
-  it('is the 30th area (P2), kebab-case id, collectable, and the bundle schema version stays 1 (additive)', () => {
-    expect(AREA_DEFS).toHaveLength(30);
+  it('is the last of the 31 areas (P2), kebab-case id, collectable, and the bundle schema version stays 1 (additive)', () => {
+    expect(AREA_DEFS).toHaveLength(31);
     expect(AREA_DEFS[AREA_DEFS.length - 1]).toBe(REQUESTS_AREA);
     expect(getAreaDef('requests')).toMatchObject({ id: 'requests', priority: 'P2', areaSchemaVersion: 1, sourceTables: ['argos_i_requests'] });
     expect(COLLECTABLE_AREA_IDS).toContain('requests');

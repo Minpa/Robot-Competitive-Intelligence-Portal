@@ -17,6 +17,7 @@ import { ensureActuatorSourcingTables } from './db/actuator-sourcing.ddl.js';
 import { ensureWeeklyBriefTables } from './db/weekly-brief.ddl.js';
 import { ensureArgosIExportTables } from './db/argos-i-export.ddl.js';
 import { ensureArgosIRequestTables } from './db/argos-i-requests.ddl.js';
+import { ensureDemandSignalTables } from './db/demand-signals.ddl.js';
 import {
   isArgosIRequestsEnabled,
   isRequestTokenConfigured,
@@ -125,6 +126,10 @@ const start = async () => {
     // ARGOS_I 요청 인터페이스 테이블 (실패해도 기동은 계속한다 — 요청 API 만 영향)
     await ensureArgosIRequestTables().catch((err) => {
       console.warn('[ArgosIRequests] ensureTables 실패:', err?.message ?? err);
+    });
+    // 폼팩터별 수요 사례 테이블 (humanoid_robots·companies·articles 이후). 실패해도 기동은 계속한다 — 수요 화면·추출만 영향
+    await ensureDemandSignalTables().catch((err) => {
+      console.warn('[DemandSignals] ensureTables 실패:', err?.message ?? err);
     });
     // 요청 인터페이스 설정 점검 (값은 출력하지 않는다)
     if (isRequestTokenTooShort()) console.warn('[ArgosIRequest] warn=token_too_short minLength=32');

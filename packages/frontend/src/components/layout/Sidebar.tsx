@@ -32,6 +32,7 @@ import {
   Brain,
   Cog,
   Settings2,
+  Shapes,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -136,6 +137,7 @@ const navigationGroups: NavGroup[] = [
     title: '양산 적용',
     subtitle: 'Production Watch',
     items: [
+      { name: '폼팩터별 수요', href: '/demand', icon: Shapes },
       { name: '기사 트렌드', href: '/tech/production', icon: Factory },
       { name: '영상 트렌드', href: '/tech/production/videos', icon: PlayCircle },
       { name: '도입/적용 사례', href: '/application-cases', icon: Factory },

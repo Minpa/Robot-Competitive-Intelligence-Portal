@@ -44,6 +44,10 @@ export const VIEW_CACHE_CONFIGS: Record<string, ViewCacheConfig> = {
   'insight-hub':             { ttlMs: 21_600_000,  staleBadge: true,  fallbackType: 'cache' },
   'top-events':              { ttlMs: 3_600_000,   staleBadge: true,  fallbackType: 'cache' },
   'data-coverage':           { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  // 폼팩터별 수요 집계 (기간 6·12·24개월별) — 10분. 추출 실행·관리자 변경 뒤에는 바로 무효화한다
+  'demand-overview:6':       { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  'demand-overview:12':      { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  'demand-overview:24':      { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
 };
 
 export class ViewCacheService {

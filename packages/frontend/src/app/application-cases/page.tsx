@@ -261,6 +261,15 @@ export default function ApplicationCasesPage() {
           titleKo="적용 사례"
           titleEn="APPLICATION CASES"
           description="휴머노이드 로봇 실제 적용 사례 및 시연 이벤트"
+          actions={
+            <Link
+              href="/demand"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-[12px] font-semibold text-ink-700 hover:bg-ink-50"
+            >
+              폼팩터별 수요 보기
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          }
         />
 
         {/* 상단 인사이트 영역 */}

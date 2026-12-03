@@ -192,6 +192,8 @@ export interface ExtractedMetadata {
   domainTopicsAttempts?: {
     actuator?: number;
   };
+  // 수요 사례 추출을 마친 시각 (demand-signal-extraction.service.ts) — 있으면 다시 보내지 않는다
+  demandChecked?: string;
 }
 
 export interface DomainFocusJudgement {
@@ -2825,4 +2827,57 @@ export const argosIExportFiles = pgTable('argos_i_export_files', {
   recordCount: integer('record_count'),
 }, (table) => ({
   pk: primaryKey({ columns: [table.exportDate, table.path] }),
+}));
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 폼팩터별 수요 사례 (공개 자료 한 건 이상에 근거한 도입 계획·실증·현장 배치·수주·양산·중단 기록)
+// 정식 생성 경로는 런타임 ensureDemandSignalTables() (src/db/demand-signals.ddl.ts, CREATE TABLE IF NOT EXISTS).
+// drizzle/0033 은 수동 migrate 호환용 (동일 DDL). event_date 는 끝까지 문자열(string 모드)로 다룬다.
+// 조회 API·집계·내보내기는 review_state 가 auto_accepted 또는 approved 인 행만 쓴다.
+// ─────────────────────────────────────────────────────────────────────────────
+export interface DemandSignalExtraSourceJson {
+  url: string;
+  title: string;
+  publishedAt: string | null;
+  articleId: string | null;
+}
+
+export const robotDemandSignals = pgTable('robot_demand_signals', {
+  id:                uuid('id').primaryKey().defaultRandom(),
+  signalType:        varchar('signal_type', { length: 30 }).notNull(),
+  formFactor:        varchar('form_factor', { length: 30 }).notNull(),
+  formFactorBasis:   varchar('form_factor_basis', { length: 20 }).notNull(), // catalog | ai | manual
+  robotId:           uuid('robot_id').references(() => humanoidRobots.id, { onDelete: 'set null' }),
+  robotName:         varchar('robot_name', { length: 255 }),
+  vendorCompanyId:   uuid('vendor_company_id').references(() => companies.id, { onDelete: 'set null' }),
+  vendorName:        varchar('vendor_name', { length: 255 }),
+  customerName:      varchar('customer_name', { length: 255 }),
+  industry:          varchar('industry', { length: 30 }).notNull().default('other'),
+  task:              varchar('task', { length: 40 }).notNull().default('other'),
+  region:            varchar('region', { length: 20 }).notNull().default('unknown'),
+  units:             integer('units'),
+  unitsKind:         varchar('units_kind', { length: 20 }),
+  eventDate:         date('event_date', { mode: 'string' }).notNull(),
+  eventDateBasis:    varchar('event_date_basis', { length: 20 }).notNull(), // stated | published
+  summaryKo:         varchar('summary_ko', { length: 300 }).notNull(),
+  evidenceGrade:     varchar('evidence_grade', { length: 1 }).notNull(), // A | B | C
+  sourceArticleId:   uuid('source_article_id').references(() => articles.id, { onDelete: 'set null' }),
+  sourceUrl:         varchar('source_url', { length: 1000 }).notNull(),
+  sourceTitle:       varchar('source_title', { length: 500 }).notNull(),
+  sourcePublishedAt: timestamp('source_published_at'),
+  extraSources:      jsonb('extra_sources').$type<DemandSignalExtraSourceJson[]>().notNull().default(sql`'[]'::jsonb`),
+  reviewState:       varchar('review_state', { length: 20 }).notNull(), // auto_accepted | pending | approved | rejected
+  reviewReasons:     jsonb('review_reasons').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  reviewedBy:        varchar('reviewed_by', { length: 255 }),
+  reviewedAt:        timestamp('reviewed_at'),
+  origin:            varchar('origin', { length: 20 }).notNull(), // ai | manual | application_case
+  dedupeKey:         varchar('dedupe_key', { length: 300 }).notNull().unique(),
+  createdAt:         timestamp('created_at').defaultNow().notNull(),
+  updatedAt:         timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  reviewStateIdx:    index('robot_demand_signals_review_state_idx').on(table.reviewState),
+  formFactorDateIdx: index('robot_demand_signals_form_factor_date_idx').on(table.formFactor, table.eventDate),
+  industryIdx:       index('robot_demand_signals_industry_idx').on(table.industry),
+  signalTypeIdx:     index('robot_demand_signals_signal_type_idx').on(table.signalType),
+  sourceArticleIdx:  index('robot_demand_signals_source_article_idx').on(table.sourceArticleId),
 }));

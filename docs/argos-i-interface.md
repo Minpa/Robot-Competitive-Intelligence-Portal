@@ -361,7 +361,7 @@ argos-i/2026-10-29/
 
 ## 8. 영역별 스키마
 
-번들에는 아래 30개 영역이 항상 들어 있다 (데이터가 0건이어도 파일 쌍은 있고 `recordCount: 0`, 선택 영역이 실패하면 `status: "failed"` 로 파일이 빠진다). **P0** 는 핵심 영역이라 하나라도 실패하면 번들 자체가 만들어지지 않는다.
+번들에는 아래 31개 영역이 항상 들어 있다 (데이터가 0건이어도 파일 쌍은 있고 `recordCount: 0`, 선택 영역이 실패하면 `status: "failed"` 로 파일이 빠진다). **P0** 는 핵심 영역이라 하나라도 실패하면 번들 자체가 만들어지지 않는다.
 
 | # | 영역 id | 이름 | 우선순위 | `recordCount` 기준 (MD 첫 번째 표) | 출처 테이블 |
 |---|---|---|---|---|---|
@@ -395,6 +395,9 @@ argos-i/2026-10-29/
 | 28 | `external-sources` | 외부 출처(GitHub·SEC·특허) | P2 | 외부 출처 목록 (발행일 최신순) | `articles` |
 | 29 | `data-quality` | 데이터 품질 | P2 | 최신 데이터 감사 요약 | `data_audit_reports` |
 | 30 | `requests` | ARGOS_I 요청 결과 | P2 | 최근 7일 종결 요청 (최신순) | `argos_i_requests` |
+| 31 | `demand-signals` | 폼팩터별 수요 사례 | P1 | 수요 사례 목록 (최근 24개월, 사례 날짜 최신순) | `robot_demand_signals` |
+
+**표의 번호는 이 문서상의 번호(문서에 추가된 순서)이며, `manifest.json` 과 README 에 출력되는 영역 순서와 다를 수 있다.** 출력 순서는 우선순위 순(P0 → P1 → P2)이어서 `demand-signals`(P1)는 `application-cases` 다음에 오고, `requests` 는 항상 마지막이다. 수신 측은 번호나 순서가 아니라 영역 id 로 찾아야 한다.
 
 각 영역 표의 "타입" 은 JSON 타입이고 `T[]` 는 배열, "null 가능" 은 값이 `null` 일 수 있는지다. 필드 이름이 `<axisKey>` 처럼 꺾쇠로 표기된 곳은 키가 데이터에 따라 달라지는 객체다.
 
@@ -1734,6 +1737,86 @@ v2 의 `videos`(0~12건) 항목은 v1 필드에 `titleKo, durationSec, isTop, su
 | `items[].finishedAt` | string | ISO 8601 UTC | 아니오 | 종결 시각 |
 | `items[].result` | object | - | 예 | 결과 요약: `recordCount`, `inserted`, `skipped`, `rejected`, `stagedCount`, `articleId`, `domain`, `days`, `itemCount` 중 있는 스칼라만 |
 
+### 8.31 `demand-signals` — 폼팩터별 수요 사례 (P1)
+
+- 파일: `demand-signals.md`, `demand-signals.json`
+- `areaSchemaVersion`: 1
+- 출처 테이블: `robot_demand_signals`
+- 정렬: eventDate 내림차순·id
+- `recordCount` 기준: **수요 사례 목록 (최근 24개월, 사례 날짜 최신순)** (MD 의 첫 번째 표) 의 행 수
+- **추가 영역**이라 번들 `schemaVersion` 은 1 그대로다(11절).
+- 수요 사례 한 건은 "어떤 형태의 로봇이, 어느 산업의, 어떤 작업에, 어느 단계까지 쓰이고 있는가"를 **공개 자료 한 건 이상에 근거해** 기록한 것이다. 이미 수집된 기사·영상의 메타데이터에서 뽑으며, 요약 문장(`summaryKo`)은 규칙으로 조립한 것이고 원문을 옮긴 것이 아니다.
+- **공개 대상만** 싣는다: 자동 반영(`auto_accepted`) 또는 관리자 승인(`approved`). 검토 대기·반려된 사례, 검토자, 대기 이유, 내부 중복 키는 포함하지 않는다.
+- `items` 는 번들 기준일(KST)로부터 최근 24개월, `overview` 는 최근 12개월 집계다. `overview` 의 계산 기준 시각은 번들의 `asOf` 다.
+- 공개 대수(`disclosedUnits`)는 배치하거나 계약한 대수를 밝힌 자료만 더한 값이라 실제보다 작다.
+
+열거값:
+
+| 필드 | 값 |
+|---|---|
+| `signalType` (단계) | `announcement` 도입 계획·협약 \| `pilot` 실증·시범 운영 \| `deployment` 현장 배치·상용 운영 \| `order` 수주·구매 계약 \| `production_rampup` 양산·증설 \| `discontinued` 중단·축소 |
+| `formFactor` | `biped_humanoid` \| `wheeled_humanoid` \| `mobile_manipulator` \| `quadruped` \| `cobot_arm` \| `industrial_arm` \| `amr` \| `other` |
+| `formFactorBasis` | `catalog` 로봇 카탈로그의 이동 방식으로 정함 \| `ai` 자료에서 추출 \| `manual` 관리자가 지정 |
+| `industry` | `automotive` \| `battery` \| `logistics` \| `electronics` \| `semiconductor` \| `shipbuilding` \| `pharma` \| `food` \| `chemical` \| `apparel` \| `energy_facility` \| `construction` \| `retail` \| `healthcare` \| `hospitality` \| `home` \| `research` \| `other` |
+| `task` | `bin_picking` \| `kitting` \| `machine_tending` \| `visual_inspection` \| `fastening` \| `cable_routing` \| `tote_transport` \| `palletizing` \| `packing` \| `welding_painting` \| `facility_inspection` \| `assembly_general` \| `material_handling` \| `delivery` \| `cleaning` \| `customer_service` \| `household` \| `other` |
+| `region` | `us` \| `china` \| `korea` \| `japan` \| `europe` \| `other` \| `unknown` |
+| `unitsKind` | `deployed` 배치된 대수 \| `ordered` 계약 대수 \| `planned` 계획 대수 \| `capacity_per_year` 연간 생산 능력 |
+| `evidenceGrade` | `A` 당사자 공식 발표 \| `B` 언론 보도 \| `C` 그 밖의 공개 자료 |
+| `maturity.level` | `insufficient` 판단 보류 \| `early` 실증 위주 \| `transition` 배치로 넘어가는 중 \| `commercial` 현장 사용 위주 |
+| `direction.label` | `insufficient` 판단 보류 \| `rising` 늘어나는 중 \| `steady` 비슷한 수준 \| `falling` 줄어드는 중 |
+| `findings[].kind` | `growth` \| `conversion` \| `new_cell` \| `scale` \| `concentration` \| `slowdown` |
+
+`data` 의 필드 (경로는 `data` 기준, `[]` 는 배열 원소):
+
+| 필드 | 타입 | 단위 | null 가능 | 설명 |
+|---|---|---|---|---|
+| `items` | object[] | - | 아니오 | 레코드 배열 |
+| `items[].id` | string | - | 아니오 | UUID 문자열 (날짜 간 안정적) |
+| `items[].signalType` | string | - | 아니오 | 단계 (위 열거값) |
+| `items[].formFactor` | string | - | 아니오 | 로봇 형태 (위 열거값) |
+| `items[].formFactorBasis` | string | - | 아니오 | 형태를 정한 근거 (위 열거값) |
+| `items[].robot` | object | - | 아니오 | 로봇 {id, name}. `id` 는 카탈로그(`robots` 영역)에 매칭된 경우만 |
+| `items[].vendor` | object | - | 아니오 | 로봇을 만든(공급한) 회사 {companyId, name}. `companyId` 는 `companies` 영역에 매칭된 경우만 |
+| `items[].customerName` | string | - | 예 | 로봇을 들인 회사 (자료에 공개된 경우만) |
+| `items[].industry` | string | - | 아니오 | 산업 (위 열거값, 가릴 수 없으면 `other`) |
+| `items[].task` | string | - | 아니오 | 작업 (위 열거값, 가릴 수 없으면 `other`) |
+| `items[].region` | string | - | 아니오 | 현장의 지역 (위 열거값, 가릴 수 없으면 `unknown`) |
+| `items[].units` | number | 대 | 예 | 자료에 공개된 대수 (원문에서 그 숫자가 확인된 경우만) |
+| `items[].unitsKind` | string | - | 예 | `units` 가 무엇을 센 것인지 (위 열거값) |
+| `items[].eventDate` | string | YYYY-MM-DD | 아니오 | 사례 날짜 |
+| `items[].eventDateBasis` | string | - | 아니오 | `stated` 자료 본문에 적힌 날짜 \| `published` 자료 게시일 |
+| `items[].summaryKo` | string | - | 아니오 | 규칙으로 조립한 한 문장 (최대 300자) |
+| `items[].evidenceGrade` | string | - | 아니오 | 근거 등급 (위 열거값) |
+| `items[].sourceUrl` | string | - | 아니오 | 근거 자료의 https 링크 |
+| `items[].sourceTitle` | string | - | 예 | 근거 자료의 제목 |
+| `items[].sourcePublishedAt` | string | ISO 8601 UTC | 예 | 근거 자료의 게시 시각 |
+| `items[].extraSources` | object[] | - | 아니오 | 같은 사건을 다룬 다른 자료 {url, title} (최대 10건) |
+| `items[].sourceCount` | number | 건 | 아니오 | 근거 자료 수 (본 자료 1 + `extraSources` 수) |
+| `items[].reviewState` | string | - | 아니오 | `auto_accepted` 자동 반영 \| `approved` 관리자 승인 |
+| `items[].origin` | string | - | 아니오 | `ai` 수집 자료에서 추출 \| `manual` 관리자 등록 \| `application_case` 적용 사례에서 옮김 |
+| `overview` | object | - | 아니오 | 최근 12개월 집계 |
+| `overview.months` | number | 개월 | 아니오 | 집계 기간 (12) |
+| `overview.periodStart` / `overview.periodEnd` | string | YYYY-MM-DD | 아니오 | 집계 기간의 시작일과 끝일 (KST) |
+| `overview.quarters` | string[] | - | 아니오 | 기간에 걸친 달력 분기 (`2026-Q3` 형식, 오래된 것부터) |
+| `overview.currentQuarter` | string | - | 아니오 | 진행 중인 분기 |
+| `overview.totals` | object | - | 아니오 | 기간 합계: `signals`(건), `byType`(단계별 건), `disclosedUnits`(대), `customers`(서로 다른 고객사 수), `vendors`(서로 다른 공급사 수), `sources`(근거 자료 수) |
+| `overview.formFactors` | object[] | - | 아니오 | 로봇 형태 8종 전부 (사례가 없어도 포함) |
+| `overview.formFactors[].id` / `labelKo` | string | - | 아니오 | 형태 id 와 한국어 이름 |
+| `overview.formFactors[].signals` | number | 건 | 아니오 | 기간 안의 사례 수 |
+| `overview.formFactors[].byType` | object | 건 | 아니오 | 단계별 사례 수 |
+| `overview.formFactors[].disclosedUnits` | number | 대 | 아니오 | `unitsKind` 가 `deployed` 또는 `ordered` 인 `units` 의 합 |
+| `overview.formFactors[].customers` / `vendors` | number | 곳 | 아니오 | 서로 다른 고객사 수(공급사 자신의 현장은 제외)와 공급사 수 |
+| `overview.formFactors[].maturity` | object | - | 아니오 | 성숙도 {level, labelKo, fieldCount, baseCount, fieldShare, explainKo}. 분모(`baseCount`)는 실증 + 현장 배치 + 구매 계약, 분자(`fieldCount`)는 현장 배치 + 구매 계약. 분모 4건 미만이면 `insufficient`, 비중 30% 미만 `early`, 60% 이상 `commercial`, 그 사이 `transition` |
+| `overview.formFactors[].direction` | object | - | 아니오 | 방향 {label, labelKo, recent, previous, explainKo}. `recent` 는 진행 중인 분기를 포함한 최근 2개 분기, `previous` 는 그 앞 2개 분기의 사례 수. 합이 4건 미만이면 `insufficient`, 30% 이상 많으면 `rising`, 30% 이상 적으면 `falling` |
+| `overview.formFactors[].topIndustries` / `topTasks` | object[] | 건 | 아니오 | 사례가 많은 산업·작업 상위 5개 {id, signals} (`other` 는 맨 뒤) |
+| `overview.industryMatrix` | object[] | 건 | 아니오 | 형태 × 산업별 {formFactor, industry, signals, pilot, field, latestDate} (사례가 있는 조합만. `field` 는 현장 배치 + 구매 계약) |
+| `overview.findings` | object[] | - | 아니오 | 눈에 띄는 흐름 (규칙으로 찾고 문장은 템플릿, 최대 12개) |
+| `overview.findings[].id` / `kind` | string | - | 아니오 | 식별자와 종류 (위 열거값) |
+| `overview.findings[].formFactor` | string | - | 아니오 | 해당 로봇 형태 |
+| `overview.findings[].industry` | string | - | 예 | 해당 산업 (없거나 가릴 수 없으면 null) |
+| `overview.findings[].headlineKo` / `explainKo` | string | - | 아니오 | 머리 문장과, 건수·기준을 풀어 쓴 설명 문장 |
+| `overview.findings[].evidenceSignalIds` | string[] | - | 아니오 | 근거 사례의 `items[].id` (최대 5개. 24개월보다 오래된 사례의 id 는 `items` 에 없을 수 있다) |
+
 
 ---
 
@@ -1879,6 +1962,7 @@ scripts/argos-i-pull.sh          # latest.zip → 해제 → manifest.json 의 f
 | 2026-10-29 | 덤프 형식 v1 | **초기 적재용 전체 DB 덤프 추가**: 엔드포인트 2개(`full-db/manifest`, `full-db.zip`), 적재·pull 스크립트 3종(`argos-i-import-full-db.mjs`, `argos-i-pull-full-db.mjs`, `argos-i-pull-full-db.sh`). 일일 번들 스키마 변경 없음 (14절) |
 
 | 2026-11-12 | v1 (변경 없음) | **요청 인터페이스 추가 (15절)**: `POST/GET/GET {id}/DELETE /api/argos-i/requests` (별도 토큰 `ARGOS_I_REQUEST_TOKEN`), 사내 정보 이중 가드, 승인·예산·레이트 규칙. **번들에 `requests` 영역 추가 (30번째, P2, 8.30절)** — 추가 영역이라 `schemaVersion` 은 올리지 않는다(11절: 추가는 버전을 올리지 않는다, 수신 측은 모르는 영역을 무시해야 한다). 기존 29개 영역·엔드포인트·형식 변경 없음 |
+| 2026-12-03 | v1 (변경 없음) | **번들에 `demand-signals` 영역 추가 (31번째, P1, 8.31절)**: 공개 자료에 근거한 로봇 수요 사례(도입 계획·실증·현장 배치·구매 계약·양산·중단)와 로봇 형태별 12개월 집계·흐름. 추가 영역이라 `schemaVersion` 은 올리지 않는다(11절: 추가는 버전을 올리지 않는다, 수신 측은 모르는 영역을 무시해야 한다). manifest 의 영역 순서에서는 `application-cases` 다음에 온다(`requests` 는 계속 마지막). 기존 30개 영역·엔드포인트·형식 변경 없음. 전체 DB 덤프(14절)에는 `robot_demand_signals` 테이블이 새로 포함된다 |
 
 파괴적 변경은 적용일 14일 전에 이 표에 "예고" 행으로 먼저 올린다.
 

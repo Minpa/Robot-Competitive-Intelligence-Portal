@@ -42,6 +42,7 @@ import { weeklyBriefRoutes, weeklyBriefAdminRoutes } from './weekly-brief.js';
 import { argosIRoutes, argosIAdminRoutes } from './argos-i.js';
 import { argosIRequestsRoutes } from './argos-i-requests.js';
 import { dataCoverageAdminRoutes } from './data-coverage.js';
+import { demandRoutes, demandSignalsAdminRoutes } from './demand.js';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   fastify.register(companyRoutes, { prefix: '/api/companies' });
@@ -133,4 +134,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   fastify.register(argosIRequestsRoutes, { prefix: '/api/argos-i/requests' });
   // 데이터 커버리지 현황 — 읽기 전용 집계(adminOnly). ops/status 와 별개
   fastify.register(dataCoverageAdminRoutes, { prefix: '/api/admin/data-coverage' });
+  // 폼팩터별 수요 — 조회(로그인) / 상태·실행·검토(adminOnly)
+  fastify.register(demandRoutes, { prefix: '/api/demand' });
+  fastify.register(demandSignalsAdminRoutes, { prefix: '/api/admin/demand-signals' });
 }
