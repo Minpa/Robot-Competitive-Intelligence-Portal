@@ -54,6 +54,7 @@ import { buildMergePatch, chooseMergeTarget, dedupeKeyParts, joinDedupeKey, type
 import { groundSignal, prepareGroundingText, type GroundingText } from './demand-signal-grounding.js';
 import { decideEvidenceGrade, decideReviewState, isAutoAcceptEnabled } from './demand-signal-review.js';
 import { corroboratesSignalType } from './demand-signal-rules.js';
+import { runCatchupRounds, type CatchupResult } from './demand-signal-catchup.js';
 import { demandSignalStore, type DemandSignalStore, type PendingArticle } from './demand-signal-store.js';
 import { buildSummaryKo, type SummaryInput } from './demand-signal-summary.js';
 import {
@@ -257,29 +258,57 @@ export class DemandSignalExtractionService {
     if (this.running) return { outcome: 'already_running' };
     this.running = true;
     try {
-      const tally: RunTally = { summary: emptySummary(this.now().toISOString()), droppedReasons: {} };
-      const summary = tally.summary;
-      await this.syncApplicationCases(summary).catch((err) => {
-        console.error('[DemandSignals] application case sync failed:', (err as Error).message);
-      });
-      if (this.client) {
-        const limit = Math.min(DEMAND_MAX_PER_RUN_LIMIT, Math.max(1, Math.trunc(opts.limit ?? resolveDemandMaxPerRun())));
-        await this.extractFromArticles(tally, limit);
-      } else {
-        summary.skipped = 'no_api_key';
-      }
-      summary.backlog = await this.store.countBacklog(resolveDemandLookbackDays()).catch(() => 0);
-      await this.saveSummary(summary).catch((err) => {
-        console.error('[DemandSignals] saving run summary failed:', (err as Error).message);
-      });
-      await this.invalidateCache().catch(() => {});
-      console.log(
-        `[DemandSignals] scanned=${summary.scanned} extracted=${summary.extracted} autoAccepted=${summary.autoAccepted} pending=${summary.pending} merged=${summary.merged} dropped=${summary.dropped} appCasesSynced=${summary.appCasesSynced} backlog=${summary.backlog}${summary.skipped ? ` skipped=${summary.skipped}` : ''}${formatDropReasons(tally.droppedReasons)}`,
-      );
-      return { outcome: 'ok', summary, droppedReasons: tally.droppedReasons };
+      return await this.runOnce(opts);
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * 배포 직후 따라잡기: 일반 실행을 최대 rounds 번 반복한다 (중단 조건은 runCatchupRounds).
+   * 수동 실행·스케줄 실행과 같은 잠금을 쓴다 — 라운드 사이에 쉬는 동안에도 잠금을 쥐고 있어, 그동안 다른 실행은 already_running 이 된다.
+   * 라운드마다 실행 요약을 저장하고 집계 캐시를 무효화한다. 적용 사례 동기화는 첫 라운드에서만 한다.
+   */
+  async runCatchup(opts: { rounds: number; limit?: number; sleep?: (ms: number) => Promise<void>; pauseMs?: number; isDisabled?: () => boolean }): Promise<CatchupResult | { outcome: 'already_running' }> {
+    if (this.running) return { outcome: 'already_running' };
+    this.running = true;
+    try {
+      return await runCatchupRounds({
+        rounds: opts.rounds,
+        runRound: async (round) => (await this.runOnce({ limit: opts.limit, syncAppCases: round === 0 })).summary,
+        isDisabled: opts.isDisabled ?? (() => isDemandSignalsDisabled()),
+        sleep: opts.sleep,
+        pauseMs: opts.pauseMs,
+      });
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** 실행 한 번의 본체 (잠금은 호출자가 쥔다) */
+  private async runOnce(opts: { limit?: number; syncAppCases?: boolean } = {}): Promise<Extract<DemandRunResult, { outcome: 'ok' }>> {
+    const tally: RunTally = { summary: emptySummary(this.now().toISOString()), droppedReasons: {} };
+    const summary = tally.summary;
+    if (opts.syncAppCases !== false) {
+      await this.syncApplicationCases(summary).catch((err) => {
+        console.error('[DemandSignals] application case sync failed:', (err as Error).message);
+      });
+    }
+    if (this.client) {
+      const limit = Math.min(DEMAND_MAX_PER_RUN_LIMIT, Math.max(1, Math.trunc(opts.limit ?? resolveDemandMaxPerRun())));
+      await this.extractFromArticles(tally, limit);
+    } else {
+      summary.skipped = 'no_api_key';
+    }
+    summary.backlog = await this.store.countBacklog(resolveDemandLookbackDays()).catch(() => 0);
+    await this.saveSummary(summary).catch((err) => {
+      console.error('[DemandSignals] saving run summary failed:', (err as Error).message);
+    });
+    await this.invalidateCache().catch(() => {});
+    console.log(
+      `[DemandSignals] scanned=${summary.scanned} extracted=${summary.extracted} autoAccepted=${summary.autoAccepted} pending=${summary.pending} merged=${summary.merged} dropped=${summary.dropped} appCasesSynced=${summary.appCasesSynced} backlog=${summary.backlog}${summary.skipped ? ` skipped=${summary.skipped}` : ''}${formatDropReasons(tally.droppedReasons)}`,
+    );
+    return { outcome: 'ok', summary, droppedReasons: tally.droppedReasons };
   }
 
   /**

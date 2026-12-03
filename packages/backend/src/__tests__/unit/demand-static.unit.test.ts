@@ -45,6 +45,7 @@ const PURE = [
   'services/demand-findings.ts',
   'services/demand-overview.ts',
   'services/demand-app-case-map.ts',
+  'services/demand-signal-catchup.ts',
   'services/argos-i-export-areas-demand.ts',
 ];
 const WITH_ENV = ['services/demand-signal-review.ts', 'services/demand-signals-config.ts'];
@@ -53,6 +54,7 @@ const IMPURE = [
   'services/demand-signal-extraction.service.ts',
   'services/demand-insight.service.ts',
   'services/demand-overview-cache.ts',
+  'services/demand-signal-boot.ts',
   'routes/demand.ts',
   'db/demand-signals.ddl.ts',
 ];
@@ -70,7 +72,7 @@ describe('no model identifiers or secrets in the new files', () => {
     const doc = fs.readFileSync(path.join(DOCS, 'demand-signals.md'), 'utf-8');
     expect(doc).not.toMatch(MODEL_ID_RE);
     expect(doc).not.toMatch(/\b[A-Fa-f0-9]{40,}\b|Bearer\s+[A-Za-z0-9_-]{20,}/);
-    for (const name of ['DEMAND_SIGNAL_MODEL', 'DEMAND_SIGNAL_AUTO_ACCEPT', 'DEMAND_SIGNALS_MAX_PER_RUN', 'DEMAND_SIGNALS_LOOKBACK_DAYS', 'CRON_DEMAND_SIGNALS', 'DISABLE_DEMAND_SIGNALS']) {
+    for (const name of ['DEMAND_SIGNAL_MODEL', 'DEMAND_SIGNAL_AUTO_ACCEPT', 'DEMAND_SIGNALS_MAX_PER_RUN', 'DEMAND_SIGNALS_LOOKBACK_DAYS', 'CRON_DEMAND_SIGNALS', 'DISABLE_DEMAND_SIGNALS', 'DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS', 'DEMAND_SIGNALS_BOOT_DELAY_MS']) {
       expect(doc, name).toMatch(new RegExp(`^\\| \`${name}\` \\|`, 'm'));
     }
     for (const heading of ['## 1. 목적', '## 2. 분류 체계', '## 4. 추출 파이프라인', '## 5. 집계', '## 6. API', '## 8. 환경변수', '## 9. 한계']) expect(doc).toContain(heading);

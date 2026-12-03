@@ -42,7 +42,7 @@
 
 `packages/backend/src/services/demand-signal-extraction.service.ts`. 한 번 실행의 흐름:
 
-1. **기존 적용 사례 옮기기** — `application_cases` 중 영상 주소가 https 인 행만 옮긴다(§4.9).
+1. **기존 적용 사례 옮기기** — `application_cases` 중 영상 주소가 https 인 행만 옮긴다(§4.10).
 2. **대상 고르기** — `articles` 중 논문·코드·공시·특허가 아니고(`source NOT IN ('arxiv','github','sec_edgar','patent')`), 아직 처리하지 않았고(`extracted_metadata.demandChecked` 없음), 게시일(없으면 수집일)이 `DEMAND_SIGNALS_LOOKBACK_DAYS` 이내이고, 제목·요약·설명·영상 요약 중 하나가 **사전 필터**에 걸리는 자료. 최신순, 한 번에 `DEMAND_SIGNALS_MAX_PER_RUN` 건, 12건씩 한 배치.
 3. **AI 추출** — 배치마다 한 번 호출한다. 프롬프트 인젝션 방어 공통 가드를 쓴다: 지시문은 시스템 영역에만, 외부 텍스트는 정제해서 사용자 메시지의 데이터 블록에만 둔다. 출력은 스키마(enum·길이·범위)로 거른다. 자료 한 건에서 사례는 최대 2건.
 4. **근거 대조 → 카탈로그 매칭 → 형태 결정 → 근거 등급 → 자동 반영 판단 → 중복 병합 또는 새 행.**
@@ -139,7 +139,19 @@ AI 가 준 값이 AI 에게 보낸 텍스트(제목 + 요약 + 설명 + 영상 �
 - 킬 스위치 `DISABLE_DEMAND_SIGNALS=true`: 태스크는 등록되지만 실행 시 아무것도 하지 않는다(요약도 쓰지 않는다). 관리자가 수동 실행을 누르면 자료는 처리하지 않고 실행 요약에 `skipped: "disabled"` 만 남긴다.
 - 관리자 수동 실행: `POST /api/admin/demand-signals/run`.
 
-### 4.9 기존 적용 사례 옮기기 (`demand-app-case-map.ts`)
+### 4.9 배포 직후 첫 실행 (따라잡기)
+
+배포되면 관리자가 버튼을 누르지 않아도 서버가 스스로 밀린 자료를 처리한다(`demand-signal-boot.ts`, `demand-signal-catchup.ts`).
+
+- **언제**: 서버가 요청을 받기 시작한 뒤 `DEMAND_SIGNALS_BOOT_DELAY_MS`(기본 90초) 지나서, 백그라운드로 시작한다. 부팅을 기다리게 하지 않고, 실패해도 경고 로그(`[DemandSignals] boot catch-up failed: …`)만 남긴다. 스케줄러를 끈 인스턴스(`DISABLE_SCHEDULER=true`)와 테스트 실행 환경에서는 스케줄하지 않는다.
+- **시작 조건** (전부 만족): 킬 스위치가 꺼져 있고, `ANTHROPIC_API_KEY` 가 있고, `DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS` 가 1 이상이고, 처리 대기 자료가 1건 이상이며, **한 번도 실행한 적이 없거나**(`demand-signals:last` 가 없거나 건너뛴 기록뿐) **대기 자료가 한 번 실행분(`DEMAND_SIGNALS_MAX_PER_RUN`)보다 많다.** 한 번 실행분 이하로 밀린 것은 매일 도는 정기 실행이 처리한다.
+- **동작**: 일반 실행(한 번에 `DEMAND_SIGNALS_MAX_PER_RUN` 건)을 최대 `DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS`(기본 5) 라운드 반복한다. 라운드 사이에 2초 쉰다. 기본값이면 한 번 부팅에 최대 1,500건이다. 적용 사례 옮기기는 첫 라운드에서만 한다.
+- **중단 조건**: 대기 자료가 0 이 됨 / 한 라운드가 한 건도 처리하지 못함 / 한 라운드의 모든 배치가 실패함(AI 장애 — 같은 자료를 계속 다시 보내지 않는다) / 킬 스위치가 켜짐 / 라운드 상한.
+- **잠금**: 수동 실행·정기 실행과 같은 프로세스 안 잠금을 쓴다. 따라잡기가 도는 동안(라운드 사이에 쉬는 동안 포함) `POST /run` 은 `409 already_running` 이고 `/status` 의 `running` 은 `true` 다. 다른 실행이 이미 돌고 있으면 따라잡기는 시작하지 않는다.
+- **기록**: 라운드마다 실행 요약을 평소와 같은 형식으로 `demand-signals:last` 에 저장하고 집계 캐시를 무효화한다(화면에는 라운드가 끝날 때마다 사례가 늘어난다). 전체 합계는 로그 한 줄로 남긴다: `[DemandSignals] boot catch-up: rounds=…, scanned=…, extracted=…, autoAccepted=…, pending=…, backlog=…, stopped=…`. 시작하지 않았으면 `[DemandSignals] boot catch-up: skipped=<이유>`.
+- **비용**: 각 자료는 한 번만 처리된다(처리 표시 `demandChecked`). 그래서 따라잡기는 밀린 자료가 있을 때만 돌고, 다 처리한 뒤의 재배포에서는 AI 를 호출하지 않는다. 한 번 부팅에서 쓰는 호출 수의 상한은 `라운드 수 × ⌈MAX_PER_RUN ÷ 12⌉` 다(기본 5 × 25 = 125회). 끄려면 `DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS=0`.
+
+### 4.10 기존 적용 사례 옮기기 (`demand-app-case-map.ts`)
 
 `application_cases` 중 `video_url` 이 https 인 행만 옮긴다. 주소가 없는 행은 건너뛰고 건수(`appCasesSkippedNoUrl`)만 요약에 남긴다. 중복 키가 `appcase:<id>` 라서 매 실행에서 같은 행이 다시 생기지 않는다(이미 옮긴 행은 바꾸지 않으므로 관리자의 수정·반려가 유지된다).
 
@@ -229,6 +241,8 @@ AI 가 준 값이 AI 에게 보낸 텍스트(제목 + 요약 + 설명 + 영상 �
 | `DEMAND_SIGNALS_LOOKBACK_DAYS` | `365` | 며칠 전 자료까지 볼지 (1~3650) |
 | `CRON_DEMAND_SIGNALS` | `50 5 * * *` | 스케줄 (KST) |
 | `DISABLE_DEMAND_SIGNALS` | 꺼짐 | `true` 면 추출을 멈춘다 (킬 스위치) |
+| `DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS` | `5` | 배포 직후 따라잡기의 최대 라운드 수 (0~20). `0` 이면 따라잡기를 하지 않는다 (§4.9) |
+| `DEMAND_SIGNALS_BOOT_DELAY_MS` | `90000` | 부팅 뒤 따라잡기를 시작하기까지의 지연(ms, 0~3600000). 주로 테스트용 |
 
 추출에는 기존 `ANTHROPIC_API_KEY` 가 필요하다. 없으면 추출은 건너뛰고 적용 사례 옮기기만 한다.
 

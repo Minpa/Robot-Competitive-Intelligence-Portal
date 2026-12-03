@@ -7,6 +7,8 @@
  *  - DISABLE_DEMAND_SIGNALS=true  킬 스위치 (태스크는 등록되지만 실행 시 아무것도 하지 않는다)
  *  - DEMAND_SIGNAL_AUTO_ACCEPT    false 면 추출 결과를 모두 검토 대기로 둔다 (demand-signal-review.ts)
  *  - DEMAND_SIGNAL_MODEL          추출 모델 (demand-signal-extraction.service.ts)
+ *  - DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS 배포 직후 따라잡기의 최대 라운드 수 (기본 5, 0~20, 0 이면 비활성)
+ *  - DEMAND_SIGNALS_BOOT_DELAY_MS       부팅 뒤 따라잡기를 시작하기까지의 지연 (기본 90000ms)
  */
 
 type Env = Record<string, string | undefined>;
@@ -51,3 +53,24 @@ export function resolveDemandLookbackDays(env: Env = process.env): number {
 }
 
 export const demandOverviewCacheKey = (months: number) => `${DEMAND_OVERVIEW_CACHE_PREFIX}${months}`;
+
+// ── 배포 직후 따라잡기 ────────────────────────────────────────────
+
+export const DEMAND_BOOT_CATCHUP_ROUNDS_DEFAULT = 5;
+export const DEMAND_BOOT_CATCHUP_ROUNDS_LIMIT = 20;
+export const DEMAND_BOOT_DELAY_MS_DEFAULT = 90_000;
+
+/** 따라잡기 최대 라운드 수 — 기본 5, 0~20. 0 이면 따라잡기를 하지 않는다 */
+export function resolveDemandBootCatchupRounds(env: Env = process.env): number {
+  return intEnv(env.DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS, DEMAND_BOOT_CATCHUP_ROUNDS_DEFAULT, 0, DEMAND_BOOT_CATCHUP_ROUNDS_LIMIT);
+}
+
+/** 부팅 뒤 따라잡기를 시작하기까지의 지연(ms) — 기본 90초, 0~1시간 */
+export function resolveDemandBootDelayMs(env: Env = process.env): number {
+  return intEnv(env.DEMAND_SIGNALS_BOOT_DELAY_MS, DEMAND_BOOT_DELAY_MS_DEFAULT, 0, 3_600_000);
+}
+
+/** 테스트 실행 환경인지 (vitest) — 테스트에서는 부팅 따라잡기를 스케줄하지 않는다 */
+export function isTestRuntime(env: Env = process.env): boolean {
+  return env.NODE_ENV === 'test' || (env.VITEST ?? '') !== '';
+}

@@ -18,6 +18,7 @@ import { ensureWeeklyBriefTables } from './db/weekly-brief.ddl.js';
 import { ensureArgosIExportTables } from './db/argos-i-export.ddl.js';
 import { ensureArgosIRequestTables } from './db/argos-i-requests.ddl.js';
 import { ensureDemandSignalTables } from './db/demand-signals.ddl.js';
+import { scheduleDemandSignalBootCatchup } from './services/demand-signal-boot.js';
 import {
   isArgosIRequestsEnabled,
   isRequestTokenConfigured,
@@ -246,6 +247,10 @@ const start = async () => {
         }, delayMs);
         console.log(`[ArgosIExport] Startup catch-up scheduled in ${Math.round(delayMs / 1000)}s`);
       }
+
+      // 수요 사례 추출의 배포 직후 따라잡기 — 지연(기본 90초) 뒤 백그라운드로 시작한다 (기다리지 않는다, 실패는 경고 로그만).
+      // 밀린 자료가 있고 한 번도 돈 적이 없거나 하루치보다 많이 밀렸을 때만 돈다. DEMAND_SIGNALS_BOOT_CATCHUP_ROUNDS=0 이면 하지 않는다
+      scheduleDemandSignalBootCatchup();
     } else {
       console.log('[Scheduler] Disabled via DISABLE_SCHEDULER env');
     }
