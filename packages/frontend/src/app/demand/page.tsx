@@ -99,7 +99,7 @@ export default function DemandPage() {
                 <FormCompareFigure section={r.sections.form} />
                 <QuarterChartFigure section={r.sections.quarter} />
                 <IndustryHeatFigure section={r.sections.industry} />
-                <RequirementSection section={r.sections.requirement} />
+                {r.sections.requirement && <RequirementSection section={r.sections.requirement} />}
                 <ScaleSection section={r.sections.scale} />
                 <CounterSection counter={r.counter} />
                 <CaseListSection />

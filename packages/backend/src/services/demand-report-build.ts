@@ -66,7 +66,7 @@ import {
   type ReportSignal,
 } from './demand-report-defs.js';
 import * as T from './demand-report-text.js';
-import { anchorText, buildSheet, fmtNum, headlineOf, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
+import { anchorText, buildSheet, fmtNum, headlineOf, withUnit, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
 import type { RequirementRules } from './demand-requirement-rules.js';
 import { computeCellStats, pickIndustryCards, pickSpecCards, pickTechCards, sheetStance, specCardItemId, techPrimaryFact, type CellStat, type TechPick } from './demand-stance.js';
 import { addDaysYmd, formatCount, quarterOfYmd, withParticle, ymdKst } from './demand-shared.js';
@@ -256,7 +256,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     newCases: newCases.suppressed || newInPeriod.length === 0
       ? null
       : { windowDays: 30, label: `최근 ${DEMAND_RULES.newCaseWindowDays}일 동안 새로 확인된 사례 ${newInPeriod.length}건`, jump: jumpOf('최근 30일 동안 새로 확인된 사례', { isNew: true }) },
-    toc: T.TOC.map((t) => ({ ...t })),
+    toc: T.TOC.filter((t) => t.id !== 'demand-requirement' || rules.sheets.length > 0).map((t) => ({ ...t })),
   };
 
   // ── 핵심 숫자 ──
@@ -434,7 +434,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     b.sheet.stanceLabel = stance ? DEMAND_STANCE_LABEL_KO[stance] as '경쟁사 대응' | '선점 가능' : null;
     return { built: b, caseCount: s.count, filter: s.filter };
   });
-  const requirement: DemandRequirementSection = {
+  const requirement: DemandRequirementSection | null = rules.sheets.length === 0 ? null : {
     id: 'demand-requirement',
     navLabel: '요구 수준',
     title: T.REQUIREMENT_TITLE,
@@ -565,7 +565,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
       const phrase = lead.rule.leadPhrase ?? lead.item.label;
       text = `${sheet.useLabel}용 ${joint} ${phrase}에서 앞설 여지가 있는 것으로 판단됩니다.`;
       const c = lead.item.competitor;
-      const edge = lead.item.dir === 'min' ? `최대 ${fmtNum(c.hi ?? 0, 2)} ${lead.item.unit}` : `최소 ${fmtNum(c.lo ?? 0, 2)} ${lead.item.unit}`;
+      const edge = lead.item.dir === 'min' ? `최대 ${withUnit(fmtNum(c.hi ?? 0, 2), lead.item.unit)}` : `최소 ${withUnit(fmtNum(c.lo ?? 0, 2), lead.item.unit)}`;
       why = `공개된 같은 급 경쟁 제품 ${c.n}종의 ${withParticle(lead.item.label, '은/는')} ${edge}에 머물러 있습니다.`;
     } else {
       text = `${sheet.useLabel}용 ${joint} ${anchor} 기준으로 경쟁 제품 수준을 맞출 필요가 있습니다.`;
@@ -577,7 +577,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     }
     const itemChip = (id: string) => {
       const i = sheet.items.find((x) => x.id === id);
-      return i ? { label: `${i.label} ${i.valueText} ${i.unit} ${i.dirLabel}`, estimate: false } : null;
+      return i ? { label: `${i.label} ${withUnit(i.valueText, i.unit)} ${i.dirLabel}`, estimate: false } : null;
     };
     const third = sheet.items.find((i) => i.isKey && i.id !== 'peak' && i.id !== 'weight');
     const chips = [itemChip('peak'), itemChip('weight'), third ? itemChip(third.id) : null].filter((c): c is { label: string; estimate: boolean } => !!c);

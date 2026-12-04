@@ -14,7 +14,7 @@ import { buildDemandReport, buildDemandReportParts } from '../../services/demand
 import { buildAnalysisFacts } from '../../services/demand-analysis-facts.js';
 import { techPrimaryFact } from '../../services/demand-stance.js';
 import { techProbeFact } from '../../services/demand-report-text.js';
-import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
+import { EMPTY_REQUIREMENT_RULES, loadRequirementRules, loadRequirementRulesTolerant } from '../../services/demand-requirement-rules.js';
 import { EMPTY_SPEC_FACTS, type SpecFacts, type SpecProduct, type SpecRobot } from '../../services/demand-requirement.js';
 import { DEMAND_BANNED_WORDS, wordingProblems } from '../../services/demand-shared.js';
 import { parseSignalsQuery } from '../../routes/demand.js';
@@ -285,7 +285,7 @@ describe('wording', () => {
   it('the only stance labels are the two allowed ones', () => {
     const labels = new Set<string>();
     for (const c of r.proposals.columns) for (const card of c.cards) labels.add(card.stanceLabel);
-    for (const s of r.sections.requirement.sheets) if (s.stanceLabel) labels.add(s.stanceLabel);
+    for (const s of r.sections.requirement!.sheets) if (s.stanceLabel) labels.add(s.stanceLabel);
     for (const l of labels) expect(['경쟁사 대응', '선점 가능']).toContain(l);
   });
 });
@@ -363,7 +363,7 @@ describe('the same target shows the same stance everywhere on the screen', () =>
     for (const theme of rules.techThemes.filter((t) => t.linkedItem)) {
       for (const tech of techCards.filter((c) => c.id.startsWith(`tech:${theme.id}:`))) {
         const ff = tech.id.split(':')[2]!;
-        for (const sheet of r.sections.requirement.sheets) {
+        for (const sheet of r.sections.requirement!.sheets) {
           const rule = rules.sheets.find((x) => x.id === sheet.id)!;
           if (!(rule.match.formFactor as readonly string[]).includes(ff)) continue;
           const item = sheet.items.find((i) => i.id === theme.linkedItem);
@@ -384,7 +384,7 @@ describe('the same target shows the same stance everywhere on the screen', () =>
     const r = build(rows, 12, { products: [], robots: robots([3, 4, 5, 6, 6, 7]) });
     const tech = r.proposals.columns[1]!.cards.find((c) => c.id === 'tech:continuous_duty:biped_humanoid')!;
     expect(tech).toMatchObject({ stance: 'lead', stanceLabel: '선점 가능', topicLabel: '연속 가동에 견디는 고효율 구동' });
-    const tote = r.sections.requirement.sheets.find((s) => s.id === 'tote_transport')!;
+    const tote = r.sections.requirement!.sheets.find((s) => s.id === 'tote_transport')!;
     expect(tote.items.find((i) => i.id === 'duty')!.verdict.id).toBe('harder');
     const spec = r.proposals.columns[2]!.cards.find((c) => c.sheetId === 'tote_transport');
     if (spec) expect(spec).toMatchObject({ stance: 'lead', stanceLabel: '선점 가능' });
@@ -394,7 +394,7 @@ describe('the same target shows the same stance everywhere on the screen', () =>
     const r = build(rows, 12, { products: [], robots: robots([2, 2, 2, 2, 2, 16]) });
     const tech = r.proposals.columns[1]!.cards.find((c) => c.id === 'tech:continuous_duty:biped_humanoid')!;
     expect(tech).toMatchObject({ stance: 'respond', stanceLabel: '경쟁사 대응' });
-    expect(r.sections.requirement.sheets.find((s) => s.id === 'tote_transport')!.items.find((i) => i.id === 'duty')!.verdict.id).toBe('inside');
+    expect(r.sections.requirement!.sheets.find((s) => s.id === 'tote_transport')!.items.find((i) => i.id === 'duty')!.verdict.id).toBe('inside');
     expect(sameTargetProblems(r)).toEqual([]);
   });
   it('without comparable numbers the technical card keeps its own rule (share of products that qualify)', () => {
@@ -440,29 +440,41 @@ describe('the fact line of a linked technical card states the same evidence as i
   ];
   const parts = (runtimes: number[]) => buildDemandReportParts({ signals: sig(rows), now: REPORT_NOW, months: 12, specFacts: { products: [], robots: robots(runtimes) }, rules, analysis: null });
   const techCard = (r: DemandReport) => r.proposals.columns[1]!.cards.find((c) => c.id === 'tech:continuous_duty:biped_humanoid')!;
-  const sheetOf = (r: DemandReport, useLabel: string) => r.sections.requirement.sheets.find((s) => s.useLabel === useLabel)!;
+  const sheetOf = (r: DemandReport, useLabel: string) => r.sections.requirement!.sheets.find((s) => s.useLabel === useLabel)!;
 
-  it('선점 가능: competitor maximum and the requirement, with the sheet named', () => {
+  it('선점 가능: competitor maximum and the requirement, with the use case named', () => {
     const { report } = parts([3, 4, 5, 6, 6, 7]);
     const c = techCard(report);
     expect(c.stance).toBe('lead');
-    const sheet = report.sections.requirement.sheets.find((x) => c.factLine!.includes(`${x.useLabel} 사양서`))!;
-    expect(sheet).toBeDefined();
-    expect(c.factLine).toBe(`공개된 같은 급 경쟁 제품 6종의 정격 연속 가동은 최대 7 시간에 머물러 있으며, ${sheet.useLabel} 사양서의 요구 수준은 8 시간입니다.`);
+    expect(c.factLine).toBe('공개된 이족 휴머노이드 6종의 정격 연속 가동은 최대 7시간에 머물러 있으며, 공장 내 연속 보행 활용 사례의 요구 수준은 8시간 이상입니다.');
+    expect(c.factLine).not.toContain('사양서');
+    expect(c.factLine).not.toContain('같은 급');
     // 사양 시트의 같은 항목과 같은 값
+    const sheet = report.sections.requirement!.sheets.find((x) => x.useLabel === '공장 내 연속 보행')!;
     const duty = sheet.items.find((i) => i.id === 'duty')!;
-    expect(duty.competitor).toMatchObject({ n: 6, hi: 7 });
+    expect(duty.competitor).toMatchObject({ n: 6, hi: 7, rangeText: '3~7시간' });
     expect(duty.valueText).toBe('8');
+    expect(`${duty.valueText}${duty.unit} ${duty.dirLabel}`).toBe('8시간 이상');
   });
   it('경쟁사 대응: the range and the requirement inside it', () => {
     const { report } = parts([2, 2, 2, 2, 2, 16]);
     const c = techCard(report);
     expect(c.stance).toBe('respond');
-    expect(c.factLine).toMatch(/^공개된 같은 급 경쟁 제품 6종의 정격 연속 가동은 2~16 시간에 걸쳐 있으며, .+ 사양서의 요구 수준 8 시간은 이 범위 안에 있습니다\.$/);
+    expect(c.factLine).toBe('공개된 이족 휴머노이드 6종의 정격 연속 가동은 2~16시간에 걸쳐 있으며, 공장 내 연속 보행 활용 사례의 요구 수준 8시간 이상은 이 범위 안에 있습니다.');
   });
   it('경쟁사 대응: competitors already meet the requirement', () => {
     const { report } = parts([10, 11, 12, 12, 13, 14]);
-    expect(techCard(report).factLine).toMatch(/10~14 시간에 걸쳐 있으며, .+ 사양서의 요구 수준 8 시간은 경쟁 제품이 이미 충족하는 수준입니다\.$/);
+    expect(techCard(report).factLine).toBe('공개된 이족 휴머노이드 6종의 정격 연속 가동은 10~14시간에 걸쳐 있으며, 공장 내 연속 보행 활용 사례의 요구 수준 8시간 이상은 경쟁 제품이 이미 충족하는 수준입니다.');
+  });
+  it('when every competitor shows the same value the sentence says so instead of a 10~10 range', () => {
+    const met = techCard(parts([10, 10, 10, 10, 10, 10]).report);
+    expect(met.factLine).toBe('공개된 이족 휴머노이드 6종의 정격 연속 가동은 모두 10시간에 해당하며, 공장 내 연속 보행 활용 사례의 요구 수준 8시간 이상은 경쟁 제품이 이미 충족하는 수준입니다.');
+    const same = techCard(parts([8, 8, 8, 8, 8, 8]).report);
+    expect(same.factLine).toContain('모두 8시간에 해당하며');
+    expect(same.factLine).toContain('요구 수준 8시간 이상은 이 값과 같습니다.');
+    const sheet = parts([10, 10, 10, 10, 10, 10]).report.sections.requirement!.sheets.find((x) => x.useLabel === '공장 내 연속 보행')!;
+    expect(sheet.items.find((i) => i.id === 'duty')!.competitor.rangeText).toBe('10시간');
+    for (const rt of [[10, 10, 10, 10, 10, 10], [8, 8, 8, 8, 8, 8]]) { const m = /(\d+(?:\.\d+)?)~\1(?![0-9.])/.exec(JSON.stringify(parts(rt).report)); expect(m?.[0] ?? null).toBeNull(); }
   });
   it('falls back to the share-of-products sentence when nothing is comparable', () => {
     const { structure } = parts([3, 4, 5, 6, 6, 7]);
@@ -478,8 +490,8 @@ describe('the fact line of a linked technical card states the same evidence as i
         const pick = structure.techPicks.find((p) => `tech:${p.theme.id}:${p.formFactor}` === card.id)!;
         if (!pick.linked) continue;
         expect(card.factLine, card.id).toContain(`${pick.linked.item.competitor.n}종`);
-        expect(card.factLine, card.id).toContain(pick.linked.sheetUseLabel);
-        expect(card.factLine, card.id).toContain(`${pick.linked.item.valueText} ${pick.linked.item.unit}`);
+        expect(card.factLine, card.id).toContain(`${pick.linked.sheetUseLabel} 활용 사례`);
+        expect(card.factLine, card.id).toContain(`${pick.linked.item.valueText}${pick.linked.item.unit} ${pick.linked.item.dirLabel}`);
         expect(card.factLine, card.id).not.toContain('4시간 이상');
       }
     }
@@ -490,5 +502,22 @@ describe('the fact line of a linked technical card states the same evidence as i
     const t = facts.tech.find((x) => x.key === 'continuous_duty:biped_humanoid')!;
     expect(t.facts[0]!.text).toBe(techCard(report).factLine);
     expect(t.stance).toBe('lead');
+  });
+});
+
+describe('when the rules file could not be read', () => {
+  it('the report still builds: no requirement section, no spec cards, no contents entry for it, everything else intact', () => {
+    const r = buildDemandReport({ signals: sig(sampleRows()), now: REPORT_NOW, months: 12, specFacts: specFacts(), rules: EMPTY_REQUIREMENT_RULES, analysis: null });
+    expect(r.sections.requirement).toBeNull();
+    expect(r.head.toc.map((t) => t.id)).not.toContain('demand-requirement');
+    expect(r.head.toc.length).toBe(rules.sheets.length > 0 ? build(sampleRows()).head.toc.length - 1 : 0);
+    expect(r.proposals.columns[2]!.cards).toEqual([]);
+    expect(r.proposals.columns[0]!.cards.length).toBeGreaterThan(0);
+    expect(r.sections.form.rows.length).toBeGreaterThan(0);
+    expect(r.kpis).toHaveLength(4);
+  });
+  it('technology cards fall back to the topic rule when only the sheets are lost', () => {
+    const { rules: degraded } = loadRequirementRulesTolerant('v1', '/nonexistent-dir', () => undefined);
+    expect(degraded).toBe(EMPTY_REQUIREMENT_RULES);
   });
 });

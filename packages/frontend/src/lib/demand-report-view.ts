@@ -183,8 +183,18 @@ export function rangeBarLayout(requirement: number, lo: number, hi: number): Ran
   return { bandLeft: x(lo), bandWidth: x(hi) - x(lo), markerLeft: x(requirement) };
 }
 
+/** 숫자와 단위 — 한글 단위와 %, ° 는 붙이고 그 밖의 기호 단위(Nm, kg …)는 한 칸 띄운다 (서버의 withUnit 과 같은 규칙) */
+export function joinUnit(value: string, unit: string): string {
+  const u = unit.trim();
+  if (!u) return value;
+  return /^[가-힣%°]/.test(u) ? `${value}${u}` : `${value} ${u}`;
+}
+
 export function rangeBarAriaLabel(item: Pick<DemandNumericItem, 'unit' | 'value'> & { lo: number; hi: number }): string {
-  return `경쟁 제품 ${formatPlain(item.lo)}~${formatPlain(item.hi)} ${item.unit}, 요구 수준 ${formatPlain(item.value)} ${item.unit}`;
+  const lo = formatPlain(item.lo);
+  const hi = formatPlain(item.hi);
+  const range = lo === hi ? joinUnit(lo, item.unit) : joinUnit(`${lo}~${hi}`, item.unit);
+  return `경쟁 제품 ${range}, 요구 수준 ${joinUnit(formatPlain(item.value), item.unit)}`;
 }
 
 function formatPlain(n: number): string {
@@ -196,7 +206,7 @@ export function requirementText(item: Pick<DemandNumericItem, 'valueText' | 'uni
   const v = item.valueText.trim();
   const u = item.unit.trim();
   if (!u || v.endsWith(u)) return v;
-  return `${v} ${u}`;
+  return joinUnit(v, u);
 }
 
 /** 환산 근거 한 줄 — 서버가 '=' 없이 식만 주어도 '정적 토크 = …' 모양으로 읽히게 한다 */

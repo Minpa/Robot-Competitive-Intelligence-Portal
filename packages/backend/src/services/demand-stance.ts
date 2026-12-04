@@ -15,7 +15,7 @@ import { DEMAND_RULES, FORM_FACTOR_IDS, SIGNAL_TYPES, type DirectionId, type For
 import type { DemandNumericItem, DemandStanceId } from '../types/demand-report.js';
 import { computeDirection, type DemandPeriod } from './demand-aggregate.js';
 import { STAGE_FIELD, vendorKeyOf, type ReportSignal } from './demand-report-defs.js';
-import { cohortProducts, cohortRobots, fmtNum, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
+import { cohortProducts, cohortRobots, fmtNum, withUnit, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
 import type { RequirementRules, TechThemeRule } from './demand-requirement-rules.js';
 import { quarterOfYmd, withParticle } from './demand-shared.js';
 import { techProbeFact } from './demand-report-text.js';
@@ -152,6 +152,8 @@ export interface LinkedBasis {
   stance: DemandStanceId;
   verdict: 'harder' | 'inside' | 'met';
   sheetUseLabel: string;
+  /** 사양서 대상(비교 집단 이름) */
+  who: string;
   item: DemandNumericItem;
 }
 
@@ -165,7 +167,7 @@ export function linkedItemBasis(theme: TechThemeRule, ff: FormFactorId, sheets: 
   for (const { built } of sheets) {
     if (!(built.rule.match.formFactor as readonly string[]).includes(ff)) continue;
     const item = built.sheet.items.find((i) => i.id === theme.linkedItem);
-    if (item && item.verdict.id !== 'unknown') return { stance: stanceOfVerdict(item.verdict.id), verdict: item.verdict.id, sheetUseLabel: built.sheet.useLabel, item };
+    if (item && item.verdict.id !== 'unknown') return { stance: stanceOfVerdict(item.verdict.id), verdict: item.verdict.id, sheetUseLabel: built.sheet.useLabel, who: built.sheet.who, item };
   }
   return null;
 }
@@ -180,14 +182,17 @@ export function linkedFactText(theme: TechThemeRule, basis: LinkedBasis): string
   if (!tpl) return null;
   const { item } = basis;
   const c = item.competitor;
-  const unit = item.unit ? ` ${item.unit}` : '';
+  const same = c.lo !== null && c.lo === c.hi;
   const values: Record<string, string> = {
     n: String(c.n),
+    who: basis.who,
     item: item.label,
-    edge: item.dir === 'min' ? `최대 ${fmtNum(c.hi ?? 0, 2)}${unit}` : `최소 ${fmtNum(c.lo ?? 0, 2)}${unit}`,
+    edge: item.dir === 'min' ? `최대 ${withUnit(fmtNum(c.hi ?? 0, 2), item.unit)}` : `최소 ${withUnit(fmtNum(c.lo ?? 0, 2), item.unit)}`,
     range: c.rangeText,
+    spread: same ? `모두 ${c.rangeText}에 해당하며,` : `${c.rangeText}에 걸쳐 있으며,`,
+    within: same ? '이 값과 같습니다' : '이 범위 안에 있습니다',
     sheet: basis.sheetUseLabel,
-    req: `${item.valueText}${unit}`,
+    req: `${withUnit(item.valueText, item.unit)} ${item.dirLabel}`,
   };
   return tpl.replace(/\{([a-z]+)(?:@([^}]+))?\}/g, (_m, key: string, josa: string | undefined) => {
     const v = values[key] ?? '';

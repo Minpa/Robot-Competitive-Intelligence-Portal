@@ -56,6 +56,10 @@ export const EMPTY_SPEC_FACTS: SpecFacts = { products: [], robots: [] };
 
 // ── 숫자 도우미 ───────────────────────────────────────────────────
 
+/** 중간 값을 보이는 기본 유효숫자 자리 (단계마다 `digits` 로 바꿀 수 있다) */
+export const CALC_DIGITS = 4;
+
+
 function decimalsOf(step: number): number {
   const s = String(step);
   const i = s.indexOf('.');
@@ -68,6 +72,16 @@ export function roundTo(x: number, mode: 'nearest' | 'ceil', step: number): numb
   return Number((q * step).toFixed(decimalsOf(step)));
 }
 
+/**
+ * 숫자와 단위 붙이기: 한글 단위(시간, 대, 건 …)와 %, ° 는 붙이고, 그 밖의 기호 단위(Nm, kg, rpm, mm …)는 한 칸 띄운다.
+ * 단위가 비어 있으면 숫자만.
+ */
+export function withUnit(valueText: string, unit: string): string {
+  const u = unit.trim();
+  if (!u) return valueText;
+  return /^[가-힣%°]/.test(u) ? `${valueText}${u}` : `${valueText} ${u}`;
+}
+
 /** 천 단위 쉼표, 불필요한 0 제거 */
 export function fmtNum(n: number, maxDecimals = 3): string {
   const fixed = Number(n.toFixed(maxDecimals));
@@ -78,6 +92,7 @@ export function fmtNum(n: number, maxDecimals = 3): string {
 }
 
 /** 유효숫자 digits 자리까지 (끝의 0 제거, 천 단위 쉼표). 계산식에 실제로 쓴 값을 그 정밀도로 보여 줄 때 쓴다 */
+/** (보조) 유효숫자 digits 자리까지 */
 export function fmtSig(n: number, digits = 4): string {
   if (!Number.isFinite(n)) return 'NaN';
   return fmtNum(Number(n.toPrecision(digits)), 10);
@@ -198,11 +213,6 @@ export interface SheetValues {
   conditions: DemandCondition[];
   /** DB 대체에 쓰인 표본 수 (대체된 조건만) */
   dbSamples: Record<string, number>;
-  /**
-   * 환산 근거 줄에 보이는 값. 식의 입력을 이 줄에 보이는 값(유효숫자 CALC_DIGITS 자리)으로 두고 다시 계산한 결과라서,
-   * 독자가 줄의 숫자로 계산하면 그 줄의 결과와 끝자리까지 같다. 반올림 후 화면 값이 달라지는 드문 경우에만 계산에 쓴 값 그대로 둔다
-   */
-  shown: Record<string, number>;
   /** 단계별 결과를 맞춘 규칙 (환산 근거 문구에 밝힌다) */
   rounding: Record<string, StepRounding>;
 }
@@ -219,7 +229,6 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
   const conditions: DemandCondition[] = [];
   const dbSamples: Record<string, number> = {};
   const rounding: Record<string, StepRounding> = {};
-  const shown: Record<string, number> = {};
 
   for (const c of sheet.conditions) {
     let value = c.value;
@@ -254,46 +263,32 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
     conditions.push({ text, kind, kindLabel: kind === 'public' ? '공개' : '가정', source: kind === 'public' ? source : null, rationale });
   }
 
-  Object.assign(shown, raw);
+  // 표시값 연쇄: 각 단계의 값을 사람이 읽는 자리(유효숫자 digits, 기본 CALC_DIGITS)로 맞추고, 다음 단계는 그 표시값을 입력으로 쓴다.
+  // 그래서 화면에 보이는 환산 근거 줄을 위에서부터 차례로 계산한 결과가 곧 요구 수준이다.
   for (const s of sheet.steps) {
-    const v = evaluateExpression(s.expr, raw);
+    const v = Number(evaluateExpression(s.expr, raw).toPrecision(s.digits ?? CALC_DIGITS));
     raw[s.id] = v;
-    display[s.id] = s.round ? roundTo(v, s.round.mode, s.round.step) : Number(v.toFixed(s.decimals ?? 2));
-    const r = s.round ?? { mode: 'nearest' as const, step: Number((10 ** -(s.decimals ?? 2)).toFixed(4)) };
-    rounding[s.id] = r;
-    const again = Number(evaluateExpression(s.expr, shown).toPrecision(CALC_DIGITS));
-    shown[s.id] = roundTo(again, r.mode, r.step) === display[s.id] ? again : Number(v.toPrecision(CALC_DIGITS));
+    display[s.id] = s.round ? roundTo(v, s.round.mode, s.round.step) : v;
+    rounding[s.id] = s.round ?? { mode: 'nearest', step: 0 };
   }
-  return { raw, display, conditions, dbSamples, rounding, shown };
+  return { raw, display, conditions, dbSamples, rounding };
 }
 
 /**
  * 환산 근거 문구의 자리표시자를 값으로 바꾼다.
- *  - `{id}`: 화면 값(반올림 후)
- *  - `{id.raw}`: 계산에 실제로 쓴 값. 유효숫자 6자리로 보이되, 그 값을 같은 규칙으로 맞췄을 때 화면 값과 달라지면 자리를 늘린다
+ *  - `{id}`: 화면 값(맞춤 규칙을 적용한 뒤)
+ *  - `{id.raw}`: 맞추기 전, 이 줄에 보이는 값 (표시값 연쇄의 값이라 다음 줄의 입력과 같다)
  *  - `{id.rule}`: 결과를 맞춘 규칙 (예: `5 단위 반올림`)
- * 독자가 줄에 보이는 숫자로 다시 계산해도 보이는 결과가 나오게 하려는 것이다.
+ * 알 수 없는 표시자가 남으면 오류로 처리한다.
  */
-/** 계산에 쓴 값을 보일 유효숫자 자리. 줄에 보이는 입력값으로 다시 계산했을 때 보이는 결과와 끝자리까지 맞도록 넉넉히 잡는다 */
-export const CALC_DIGITS = 6;
-
-export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'> & Partial<Pick<SheetValues, 'rounding' | 'shown'>>): string {
+export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'> & Partial<Pick<SheetValues, 'rounding'>>): string {
   const out = template.replace(/\{([a-z][a-z0-9_]*)(\.raw|\.rule)?\}/g, (_m, id: string, kind: string | undefined) => {
     if (kind === '.rule') {
       const r = values.rounding?.[id];
-      return r ? roundingRuleText(r) : '';
+      return r && r.step > 0 ? roundingRuleText(r) : '';
     }
-    if (kind === '.raw') {
-      const raw = values.shown?.[id] ?? values.raw[id] ?? NaN;
-      const r = values.rounding?.[id];
-      let digits = CALC_DIGITS;
-      if (r && Number.isFinite(raw)) {
-        const want = roundTo(raw, r.mode, r.step);
-        while (digits < 9 && roundTo(Number(raw.toPrecision(digits)), r.mode, r.step) !== want) digits += 1;
-      }
-      return fmtSig(raw, digits);
-    }
-    return fmtNum(values.display[id] ?? NaN, 3);
+    if (kind === '.raw') return fmtNum(values.raw[id] ?? NaN, 10);
+    return fmtNum(values.display[id] ?? NaN, 10);
   });
   if (/[{}]/.test(out)) throw new Error(`calc template has an unresolved placeholder: ${template}`);
   return out;
@@ -345,13 +340,15 @@ function competitorOf(item: RequirementItemRule, ctx: CompetitorContext): Demand
   if (r.lo === null || r.hi === null) {
     return { status: 'insufficient', n: r.n, lo: null, hi: null, rangeText: '공개 자료 부족', basisText: `${basis}, ${minSamples}종 이상이어야 범위를 보입니다` };
   }
-  const unit = item.unit ? ` ${item.unit}` : '';
+  const loText = fmtNum(r.lo, 2);
+  const hiText = fmtNum(r.hi, 2);
   return {
     status: 'ok',
     n: r.n,
     lo: Number(r.lo.toFixed(3)),
     hi: Number(r.hi.toFixed(3)),
-    rangeText: `${fmtNum(r.lo, 2)}~${fmtNum(r.hi, 2)}${unit}`,
+    // 최소와 최대가 같으면 범위가 아니라 값 하나로 적는다
+    rangeText: loText === hiText ? withUnit(loText, item.unit) : withUnit(`${loText}~${hiText}`, item.unit),
     basisText: basis,
   };
 }
@@ -490,7 +487,7 @@ export function buildSheet(sheet: RequirementSheetRule, rules: RequirementRules,
 /** 앵커 문구 (예: `운반 중량 15 kg`) — 조사를 붙이지 않는 위치에 둔다 */
 export function anchorText(sheet: RequirementSheetRule, values: Pick<SheetValues, 'display'>): string {
   const v = values.display[sheet.anchor.ref] ?? NaN;
-  return `${sheet.anchor.label} ${fmtNum(v, 3)} ${sheet.anchor.unit}`.trim();
+  return `${sheet.anchor.label} ${withUnit(fmtNum(v, 3), sheet.anchor.unit)}`.trim();
 }
 
 /** 사용 목록의 한 줄 요약: `피크 토크 125 Nm · 무게 1.8 kg` */
@@ -499,6 +496,6 @@ export function headlineOf(items: readonly DemandNumericItem[]): string {
   const weight = items.find((i) => i.id === 'weight');
   return [peak, weight]
     .filter((i): i is DemandNumericItem => !!i)
-    .map((i) => `${i.label} ${i.valueText} ${i.unit}`)
+    .map((i) => `${i.label} ${withUnit(i.valueText, i.unit)}`)
     .join(' · ');
 }

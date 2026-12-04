@@ -76,6 +76,11 @@ export function isListHash(hash: string): boolean {
   return hash.replace(/^#/, '') === LIST_SECTION_ID;
 }
 
+/** 목록 제목이 화면 위쪽에 오도록 맞춘다 (진입 시에는 부드러운 이동 없이) */
+function scrollToListStart() {
+  document.getElementById(LIST_SECTION_ID)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+}
+
 function focusById(id: string) {
   const el = document.getElementById(id);
   if (el) el.focus({ preventScroll: true });
@@ -99,15 +104,34 @@ export function ReportNavProvider({ months, enabled, children }: { months: Deman
     setOriginId(null);
   }, [months]);
 
-  // `/demand#demand-list` 로 바로 들어오거나 새로고침하면, 리포트가 그려진 뒤 한 번 목록 위치로 스크롤한다 (필터는 걸지 않는다)
-  const entryScrolled = useRef(false);
+  // `/demand#demand-list` 로 바로 들어오거나 새로고침하면 목록 위치로 맞춘다 (필터는 걸지 않는다).
+  // 리포트가 그려진 직후 한 번, 목록 데이터가 도착해 높이가 바뀐 뒤 한 번 더 맞추고, 그 사이 사용자가 직접 스크롤했다면 다시 끌어오지 않는다.
+  const entry = useRef<{ phase: 'unknown' | 'pending' | 'done'; cleanup: (() => void) | null }>({ phase: 'unknown', cleanup: null });
+  const listReady = list.hasData;
   useEffect(() => {
-    if (!enabled || entryScrolled.current || typeof window === 'undefined') return;
-    entryScrolled.current = true;
-    if (!isListHash(window.location.hash)) return;
-    const sec = document.getElementById(LIST_SECTION_ID);
-    if (sec) sec.scrollIntoView({ behavior: 'auto', block: 'start' });
-  }, [enabled]);
+    const e = entry.current;
+    if (!enabled || typeof window === 'undefined' || e.phase === 'done') return;
+    if (e.phase === 'unknown') {
+      e.phase = isListHash(window.location.hash) ? 'pending' : 'done';
+      if (e.phase === 'done') return;
+      const stop = () => {
+        e.phase = 'done';
+        e.cleanup?.();
+        e.cleanup = null;
+      };
+      const events = ['wheel', 'touchmove', 'keydown', 'mousedown'] as const;
+      events.forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
+      e.cleanup = () => events.forEach((ev) => window.removeEventListener(ev, stop));
+      scrollToListStart();
+    }
+    if (e.phase === 'pending' && listReady) {
+      scrollToListStart();
+      e.phase = 'done';
+      e.cleanup?.();
+      e.cleanup = null;
+    }
+  }, [enabled, listReady]);
+  useEffect(() => () => entry.current.cleanup?.(), []);
 
   const toList = useCallback(() => {
     const sec = document.getElementById(LIST_SECTION_ID);

@@ -545,7 +545,7 @@ export class DemandAnalysisService {
       analysis,
       proposals: { industry: industry.cards.map(card), tech: tech.cards.map(card), spec: specCol.cards.map(card) },
       interpretations: analysis.interp.map((i) => ({ section: i.section, text: i.text })),
-      requirementSheets: report.sections.requirement.sheets as unknown as Record<string, unknown>[],
+      requirementSheets: (report.sections.requirement?.sheets ?? []) as unknown as Record<string, unknown>[],
       basis: facts.basis,
     };
   }

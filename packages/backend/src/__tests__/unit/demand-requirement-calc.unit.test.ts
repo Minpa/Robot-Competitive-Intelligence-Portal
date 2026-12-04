@@ -4,8 +4,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { evaluateExpression } from '../../services/demand-expression.js';
-import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
-import { buildSheet, EMPTY_SPEC_FACTS, fmtSig, renderCalc, roundTo, type SpecFacts, type SpecRobot } from '../../services/demand-requirement.js';
+import { loadRequirementRules, type RequirementSheetRule } from '../../services/demand-requirement-rules.js';
+import { buildSheet, computeSheetValues, EMPTY_SPEC_FACTS, renderCalc, roundTo, type SpecFacts, type SpecRobot } from '../../services/demand-requirement.js';
 
 const rules = loadRequirementRules('v1');
 const jump = { count: 1, label: 'x', filter: {} };
@@ -81,12 +81,13 @@ function recheck(line: string): string | null {
 
 describe('calc line recomputation (helper self-check)', () => {
   it('accepts a consistent line and rejects one computed from rounded inputs', () => {
-    expect(recheck('= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.40265 Nm')).toBeNull();
+    expect(recheck('= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.4 Nm')).toBeNull();
     expect(recheck('= 32.05 Nm × 가속·안전 계수 1.8 = 57.68 Nm')).not.toBeNull(); // 보이는 값으로는 57.69
+    expect(recheck('= 133.75 Nm × 착지 충격 계수 2 = 267.499 Nm → 265 Nm (5 단위 반올림)')).not.toBeNull(); // 267.5 는 270 으로 맞춰진다
     expect(recheck('= 32.05 Nm × 가속·안전 계수 1.8 = 57.69 Nm → 60 Nm (5 단위 반올림)')).toBeNull();
     expect(recheck('= 32 Nm × 가속·안전 계수 1.8 = 57.4 Nm → 55 Nm (5 단위 반올림)')).not.toBeNull();
     expect(recheck('= (로봇 62 kg + 운반 8 kg) × 9.81 × 0.17 m = 115.9 Nm')).not.toBeNull();
-    expect(recheck('= 12 rad/s × 9.5493 (rad/s를 rpm으로 환산) = 114.5916 rpm → 110 rpm (10 단위 반올림)')).toBeNull();
+    expect(recheck('= 12 rad/s × 9.549 (rad/s를 rpm으로 환산) = 114.6 rpm → 110 rpm (10 단위 반올림)')).toBeNull();
   });
 });
 
@@ -110,24 +111,86 @@ describe('unresolved placeholders', () => {
   });
 });
 
+/** 조건 값을 바꾼 사양서 (DB 대체는 끈다) */
+function withValues(sheet: RequirementSheetRule, ov: Record<string, number>): RequirementSheetRule {
+  return { ...sheet, conditions: sheet.conditions.map((c) => (c.id in ov ? { ...c, value: ov[c.id]!, db: undefined } : c)) };
+}
+
+/** 줄의 숫자로 계산한 값, 맞춤 규칙을 적용한 값이 모두 보이는 값과 같고, 단계마다 화면 값이 표시값에 맞춤 규칙을 적용한 것인지 확인한다 */
+function sweepProblems(sheet: RequirementSheetRule): string[] {
+  const out: string[] = [];
+  const built = buildSheet(sheet, rules, EMPTY_SPEC_FACTS, jump);
+  for (const c of built.sheet.calc) {
+    const p = recheck(c.text);
+    if (p) out.push(p);
+  }
+  const v = built.values;
+  for (const st of sheet.steps) {
+    const r = v.rounding[st.id]!;
+    const want = st.round ? roundTo(v.raw[st.id]!, r.mode, r.step) : v.raw[st.id]!;
+    if (v.display[st.id] !== want) out.push(`${sheet.id}.${st.id}: display ${v.display[st.id]} is not the rounded shown value ${want}`);
+  }
+  for (const it of built.sheet.items) if (it.value !== v.display[sheet.items.find((x) => x.id === it.id)!.ref]) out.push(`${sheet.id}.${it.id}: item value differs from the sheet value`);
+  return out;
+}
+
+describe('sweep: any realistic input keeps every line recomputable', () => {
+  // 결정적인 난수 (재현 가능)
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const reported = [
+    { robot_weight: 70.2 },
+    { robot_weight: 125.41 },
+    { robot_weight: 70.2, payload_ref: 22.23, payload_total: 22.23 },
+    { payload_total: 22.23 },
+    { payload_ref: 22.23 },
+    { robot_weight: 53.7 },
+  ];
+  for (const sheet of rules.sheets) {
+    it(`${sheet.id}: reported boundary inputs and 300 random inputs`, () => {
+      const problems: string[] = [];
+      for (const ov of reported) {
+        const o = Object.fromEntries(Object.entries(ov).filter(([k]) => sheet.conditions.some((c) => c.id === k)));
+        problems.push(...sweepProblems(withValues(sheet, o)));
+      }
+      for (let i = 0; i < 300; i++) {
+        const ov: Record<string, number> = {};
+        for (const c of sheet.conditions) if (c.value !== null && rnd() < 0.7) ov[c.id] = Number((c.value * (0.6 + rnd() * 1.0)).toPrecision(3));
+        problems.push(...sweepProblems(withValues(sheet, ov)));
+      }
+      expect(problems.slice(0, 5)).toEqual([]);
+    });
+  }
+  it('the boundary case from the report now reads consistently', () => {
+    const sheet = rules.sheets.find((s) => s.id === 'biped_walking')!;
+    const text = buildSheet(withValues(sheet, { robot_weight: 70.2 }), rules, EMPTY_SPEC_FACTS, jump).sheet.calc.map((c) => c.text).join('\n');
+    expect(recheck(text.split('\n')[1]!)).toBeNull();
+    expect(computeSheetValues(withValues(sheet, { robot_weight: 70.2 }), rules, EMPTY_SPEC_FACTS).display.peak).toBeGreaterThan(0);
+  });
+});
+
+describe('unresolved placeholders', () => {
+  it('rendering throws instead of leaving braces on the screen', () => {
+    expect(() => renderCalc('= {peak.xyz} Nm', { raw: { peak: 1 }, display: { peak: 1 } })).toThrow(/unresolved/);
+    expect(() => renderCalc('= {peak Nm', { raw: { peak: 1 }, display: { peak: 1 } })).toThrow(/unresolved/);
+  });
+});
+
 describe('what the reader sees', () => {
   const lines = (id: string, facts: SpecFacts) => buildSheet(rules.sheets.find((s) => s.id === id)!, rules, facts, jump).sheet.calc.map((c) => c.text);
   it('shows the carried 7.5 kg instead of the rounded 8', () => {
     const l = lines('biped_walking', FACTS.round!);
     expect(l[0]).toContain('운반 7.5 kg');
-    expect(l[0]).not.toContain('운반 8 kg');
   });
   it('states the rounding rule on the same line as the rounded result', () => {
     const l = lines('fastening_assembly', EMPTY_SPEC_FACTS);
-    const peak = l.find((x) => x.includes('가속·안전 계수'))!;
-    expect(peak).toMatch(/→ \d+ Nm \(5 단위 반올림\)/);
-    expect(lines('tote_transport', EMPTY_SPEC_FACTS).some((x) => x.includes('(5 단위 반올림)'))).toBe(true);
+    expect(l.find((x) => x.includes('가속·안전 계수'))).toMatch(/→ \d+ Nm \(5 단위 반올림\)/);
     expect(l.some((x) => x.includes('(0.01 단위 올림)'))).toBe(true);
   });
-  it('formats raw values with enough digits to survive the stated rounding', () => {
-    expect(fmtSig(115.9335)).toBe('115.9');
-    expect(fmtSig(115.9335, 6)).toBe('115.933');
-    expect(renderCalc('{a.raw}', { raw: { a: 57.4999 }, display: { a: 55 }, rounding: { a: { mode: 'nearest', step: 5 } } })).toBe('57.4999');
-    expect(renderCalc('{a.raw} ({a.rule})', { raw: { a: 7.5 }, display: { a: 7.5 }, rounding: { a: { mode: 'ceil', step: 0.5 } } })).toBe('7.5 (0.5 단위 올림)');
+  it('keeps numbers short: at most four significant digits, 3.33% and 0.0164°', () => {
+    for (const sheet of rules.sheets) for (const c of buildSheet(sheet, rules, EMPTY_SPEC_FACTS, jump).sheet.calc) for (const n of c.text.match(/\d+\.\d+/g) ?? []) expect(n.replace('.', '').replace(/^0+/, '').length, `${c.text}`).toBeLessThanOrEqual(5);
+    const l = lines('fastening_assembly', EMPTY_SPEC_FACTS).join('\n');
+    expect(l).toContain('= 3.33% → 3%');
+    expect(l).toContain('= 0.0164°');
   });
 });

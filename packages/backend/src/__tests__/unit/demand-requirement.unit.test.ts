@@ -33,23 +33,23 @@ describe('golden values with every DB substitution at its default (section 4.3)'
   }
   it('shows the intermediate values the sheet text promises (sheet A)', () => {
     const v = computeSheetValues(sheetOf('tote_transport'), rules, EMPTY_SPEC_FACTS);
-    expect(v.display).toMatchObject({ per_arm: 7.5, arm_mass: 5.2, arm_com: 0.33, static: 64, joint_rpm: 7 });
+    expect(v.display).toMatchObject({ per_arm: 7.5, arm_mass: 5.2, arm_com: 0.325, static: 64.4, joint_rpm: 7.345 });
   });
 });
 
 describe('calc strings carry the real numbers', () => {
   it('sheet A', () => {
     const b = buildSheet(sheetOf('tote_transport'), rules, EMPTY_SPEC_FACTS, jump);
-    expect(b.sheet.calc[0]).toEqual({ label: '정적 토크', text: '= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.4027 Nm' });
-    expect(b.sheet.calc[1]!.text).toBe('= 64.4027 Nm × 가속·안전 계수 2 = 128.805 Nm → 130 Nm (5 단위 반올림)');
-    expect(b.sheet.calc[3]!.text).toBe('= 0.5 m/s ÷ 0.65 m × 9.5493 (rad/s를 rpm으로 환산) = 7.34562 rpm');
-    expect(b.sheet.calc[4]!.text).toBe('= 7.34562 rpm × 속도 여유 4배 = 29.3825 rpm → 30 rpm (5 단위 반올림)');
+    expect(b.sheet.calc[0]).toEqual({ label: '정적 토크', text: '= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.4 Nm' });
+    expect(b.sheet.calc[1]!.text).toBe('= 64.4 Nm × 가속·안전 계수 2 = 128.8 Nm → 130 Nm (5 단위 반올림)');
+    expect(b.sheet.calc[3]!.text).toBe('= 0.5 m/s ÷ 0.65 m × 9.549 (rad/s를 rpm으로 환산) = 7.345 rpm');
+    expect(b.sheet.calc[4]!.text).toBe('= 7.345 rpm × 속도 여유 4배 = 29.38 rpm → 30 rpm (5 단위 반올림)');
     expect(b.sheet.calc.every((c) => !/\{|\}/.test(c.text))).toBe(true);
   });
   it('sheet B angle uses the raw then the rounded value', () => {
     const b = buildSheet(sheetOf('fastening_assembly'), rules, EMPTY_SPEC_FACTS, jump);
-    expect(b.sheet.calc[3]!.text).toBe('= 0.1 mm ÷ 350 mm × 57.29578 (rad을 도로 환산) = 0.0163702° → 출력단 ±0.02° 이하 (0.01 단위 올림)');
-    expect(b.sheet.calc[4]!.text).toBe('= 체결 허용 ±10% ÷ 3 = 3.33333% → 3% (1 단위 반올림)');
+    expect(b.sheet.calc[4]!.text).toBe('= 0.1 mm ÷ 350 mm × 57.3 (rad을 도로 환산) = 0.0164° → 출력단 ±0.02° 이하 (0.01 단위 올림)');
+    expect(b.sheet.calc[5]!.text).toBe('= 체결 허용 ±10% ÷ 3 = 3.33% → 3% (1 단위 반올림)');
   });
   it('anchors and headlines', () => {
     const a = buildSheet(sheetOf('tote_transport'), rules, EMPTY_SPEC_FACTS, jump);

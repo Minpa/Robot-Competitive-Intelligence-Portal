@@ -14,7 +14,7 @@ import emptySample from '@/test/fixtures/demand-report.empty.json';
 import { CaseListSection } from './CaseListSection';
 import { CaseRow } from './CaseRow';
 import { isListHash, setLocationHash } from './ReportNav';
-import { listFilterSentence, rowFromCard } from '@/lib/demand-view';
+import { DEMAND_TEXT, listFilterSentence, rowFromCard } from '@/lib/demand-view';
 import { CounterSection } from './CounterSection';
 import { DemandEmptyState } from './DemandEmptyState';
 import { FormCompareFigure } from './FormCompareFigure';
@@ -26,11 +26,13 @@ import { MethodDetails } from './MethodDetails';
 import { ProposalSection } from './ProposalSection';
 import { QuarterChartFigure } from './QuarterChartFigure';
 import { ReportHead } from './ReportHead';
+import { RangeBar } from './RangeBar';
 import { RequirementSection } from './RequirementSection';
 import { ScaleSection } from './ScaleSection';
 import { TakeawayList } from './TakeawayList';
 
 const R = sample as unknown as DemandReport;
+const REQ = R.sections.requirement!;
 const E = emptySample as unknown as DemandReport;
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
 const count = (s: string, needle: string) => s.split(needle).length - 1;
@@ -45,13 +47,13 @@ describe('i explanations', () => {
       html(h(FormCompareFigure, { section: R.sections.form })),
       html(h(QuarterChartFigure, { section: R.sections.quarter })),
       html(h(IndustryHeatFigure, { section: R.sections.industry })),
-      html(h(RequirementSection, { section: R.sections.requirement })),
+      html(h(RequirementSection, { section: REQ })),
       html(h(ScaleSection, { section: R.sections.scale })),
       html(h(CounterSection, { counter: R.counter })),
       html(h(ProposalSection, { proposals: R.proposals })),
     ];
     for (const s of secs) expect(count(s, '<summary aria-label="이 구역의 설명"'), s.slice(0, 80)).toBeGreaterThanOrEqual(1);
-    for (const sec of Object.values(R.sections)) expect(sec.info.length).toBeGreaterThan(10);
+    for (const sec of Object.values(R.sections)) expect(sec!.info.length).toBeGreaterThan(10);
   });
   it('the summary button is labelled for screen readers', () => {
     expect(html(h(InfoTip, { text: '설명입니다.' }))).toContain('aria-label="이 숫자를 센 방법"');
@@ -159,18 +161,18 @@ describe('sections', () => {
     expect(ev).not.toContain('evil.example.com');
   });
   it('the requirement section has the rules label, a use button per sheet with aria-pressed, and the sheet region', () => {
-    const m = html(h(RequirementSection, { section: R.sections.requirement }));
+    const m = html(h(RequirementSection, { section: REQ }));
     expect(m).toContain('환산 규칙 v1 · 연구소 검토 전 추정값');
-    expect(count(m, 'aria-pressed=')).toBe(R.sections.requirement.sheets.length);
-    expect(R.sections.requirement.sheets.length).toBeLessThanOrEqual(5);
+    expect(count(m, 'aria-pressed=')).toBe(REQ.sheets.length);
+    expect(REQ.sheets.length).toBeLessThanOrEqual(5);
     expect(m).toContain('role="region"');
-    expect(m).toContain(`aria-label="${R.sections.requirement.sheets[0]!.useLabel} 사양서"`);
+    expect(m).toContain(`aria-label="${REQ.sheets[0]!.useLabel} 사양서"`);
     for (const t of ['공개', '가정', '작업 조건', '환산 근거', '핵심 검토 항목', '경쟁 제품보다 높은 수준', '공개 자료 부족']) expect(m).toContain(t);
     expect(m).toContain('role="img"');
     expect(m).toContain('aria-label="경쟁 제품 180~300 Nm, 요구 수준 240 Nm"');
   });
   it('an empty requirement section shows the server sentence', () => {
-    const m = html(h(RequirementSection, { section: { ...R.sections.requirement, sheets: [], uses: [], emptyText: '활용 사례별 요구 수준은 해당 사례가 확인되면 표시됩니다.' } }));
+    const m = html(h(RequirementSection, { section: { ...REQ, sheets: [], uses: [], emptyText: '활용 사례별 요구 수준은 해당 사례가 확인되면 표시됩니다.' } }));
     expect(m).toContain('활용 사례별 요구 수준은 해당 사례가 확인되면 표시됩니다.');
     expect(m).not.toContain('aria-pressed');
   });
@@ -229,7 +231,7 @@ describe('head, list and empty states', () => {
     expect(R.kpis.map((k) => k.key)).toEqual(['cases', 'fieldShare', 'customers', 'units']);
     expect(R.proposals.columns.map((c) => c.title)).toEqual(['산업', '기술', '액추에이터 사양']);
     expect(R.head.toc.map((t) => t.id)).toEqual(['demand-summary', 'demand-proposals', 'demand-form', 'demand-quarter', 'demand-industry', 'demand-requirement', 'demand-scale', 'demand-counter', 'demand-list']);
-    expect(R.sections.requirement.sheets.length).toBeGreaterThanOrEqual(3);
+    expect(REQ.sheets.length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -260,6 +262,11 @@ describe('address bar after a number is clicked', () => {
     expect(isListHash('')).toBe(false);
     const src = fs.readFileSync(path.join(__dirname, 'ReportNav.tsx'), 'utf8');
     expect(src).toMatch(/isListHash\(window\.location\.hash\)/);
+    // 목록 데이터가 도착한 뒤 한 번 더 맞추고, 사용자가 직접 스크롤하면(휠·터치·키·마우스) 그만둔다
+    expect(src).toContain('list.hasData');
+    expect(src).toMatch(/\[enabled, listReady\]/);
+    for (const ev of ['wheel', 'touchmove', 'keydown', 'mousedown']) expect(src).toContain(`'${ev}'`);
+    expect((src.match(/scrollToListStart\(\);/g) ?? []).length).toBe(2);
   });
   it('the jump handler uses it for the list and for going back, never pushState or location.hash', () => {
     const src = fs.readFileSync(path.join(__dirname, 'ReportNav.tsx'), 'utf8');
@@ -338,11 +345,55 @@ describe('rows without a thumbnail keep the left column filled', () => {
 
 describe('the sample fixture mirrors the current server output', () => {
   it('calc lines use the new form and jump labels are the current ones', () => {
-    for (const s of R.sections.requirement.sheets) for (const c of s.calc) expect(c.text, c.text).not.toContain('≈');
+    for (const s of REQ.sheets) for (const c of s.calc) expect(c.text, c.text).not.toContain('≈');
     const all = JSON.stringify(R);
     expect(all).not.toContain('최근 30일 신규');
     expect(all).not.toContain('형태별 비교의 사례');
     expect(R.head.newCases!.jump.label).toBe('최근 30일 동안 새로 확인된 사례');
-    expect(R.sections.requirement.sheets.find((s) => s.id === 'biped_walking')!.calc[0]!.text).toContain('운반 10 kg');
+    expect(REQ.sheets.find((s) => s.id === 'biped_walking')!.calc[0]!.text).toContain('운반 10 kg');
+  });
+});
+
+describe('when the rules file could not be read', () => {
+  it('the page leaves the requirement section out and the contents list has no entry for it', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../app/demand/page.tsx'), 'utf8');
+    expect(src).toContain('r.sections.requirement && <RequirementSection');
+    const head = { ...R.head, toc: R.head.toc.filter((t) => t.id !== 'demand-requirement') };
+    const m = html(h(ReportHead, { head, months: 12, onMonthsChange: noop }));
+    expect(m).not.toContain('data-go="demand-requirement"');
+    expect(count(m, 'data-go=')).toBe(R.head.toc.length - 1);
+  });
+});
+
+/** 숫자와 단위 띄어쓰기 규칙(서버와 같다): 한글 단위·%·° 는 붙이고 Nm, kg, rpm, mm, m 같은 기호 단위는 한 칸 띄운다 */
+function spacingProblems(s: string): string[] {
+  const out: string[] = [];
+  if (/\d (?:시간|대|건|종|곳|개월|분기|배|초|비트)(?![가-힣])/.test(s)) out.push(`한글 단위는 붙여 씁니다: ${s}`);
+  if (/\d(?:Nm\/kg|Nm|kg|rpm|mm|W|V|kHz|Hz|arcmin|m\/s|rad\/s|rad|m)(?![A-Za-z0-9가-힣/])/.test(s)) out.push(`기호 단위는 띄웁니다: ${s}`);
+  if (/\d [%°](?!C)/.test(s) || /\d°C/.test(s)) out.push(`%와 °는 붙여 씁니다: ${s}`);
+  return out;
+}
+
+describe('number and unit spacing on the screen', () => {
+  const strings = (v: unknown, out: string[] = []): string[] => {
+    if (typeof v === 'string') out.push(v);
+    else if (Array.isArray(v)) v.forEach((x) => strings(x, out));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!['sourceUrl', 'thumbnailUrl', 'url', 'id', 'sheetId', 'key'].includes(k)) strings(x, out);
+    return out;
+  };
+  it('the sample report follows the rule', () => {
+    expect([...new Set(strings(R).flatMap(spacingProblems))]).toEqual([]);
+  });
+  it('the fixed screen texts follow the rule', () => {
+    expect([...new Set(strings(DEMAND_TEXT).flatMap(spacingProblems))]).toEqual([]);
+  });
+  it('the range bar writes one value when every competitor shows the same value, and draws a point', () => {
+    const duty = REQ.sheets.find((s) => s.id === 'biped_walking')!.items.find((i) => i.id === 'duty')!;
+    const same = { ...duty, competitor: { ...duty.competitor, status: 'ok' as const, n: 6, lo: 10, hi: 10, rangeText: '10시간' } };
+    const m = html(h(RangeBar, { item: same }));
+    expect(m).toContain('10시간');
+    expect(m).not.toContain('10~10');
+    expect(m).toContain('data-point="true"');
+    expect(m).toContain('aria-label="경쟁 제품 10시간, 요구 수준 8시간"');
   });
 });

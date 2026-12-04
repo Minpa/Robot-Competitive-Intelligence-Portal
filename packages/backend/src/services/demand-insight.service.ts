@@ -41,7 +41,7 @@ import {
 } from '../types/demand-signals.js';
 import type { DemandFilter, DemandMonths as ReportMonths, DemandReport } from '../types/demand-report.js';
 import { dataMigrationService } from './data-migration.service.js';
-import { loadRequirementRules } from './demand-requirement-rules.js';
+import { loadRequirementRulesTolerant } from './demand-requirement-rules.js';
 import { buildDemandReport } from './demand-report-build.js';
 import { applyFilter, sortForList, type FilterContext } from './demand-filter.js';
 import { isNewCase, minCreatedAtMs, newCaseContext, type NewCaseContext, type ReportSignal } from './demand-report-defs.js';
@@ -240,7 +240,7 @@ export class DemandInsightService {
 
   /** GET /api/demand/report — 규칙 계산 + 발행된 분석 (view_cache 10분) */
   async getReport(months: ReportMonths): Promise<DemandReport> {
-    const rules = loadRequirementRules();
+    const { rules } = loadRequirementRulesTolerant();
     const result = await this.cache.getOrCompute(demandReportCacheKey(rules.version, months), async () => {
       const [rows, lastRun, specFacts, analysis] = await Promise.all([
         this.store.listPublicRows(),

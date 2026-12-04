@@ -4,9 +4,9 @@
   "constants": {
     "g": 9.81,
     "pi": 3.141592653589793,
-    "rpm_per_rad": 9.5493,
+    "rpm_per_rad": 9.549,
     "arcmin_per_rad": 3437.7468,
-    "deg_per_rad": 57.29578
+    "deg_per_rad": 57.3
   },
   "cohort": {
     "excludeVendorPattern": "^(LG|엘지)",
@@ -196,7 +196,7 @@
         },
         {
           "id": "duty",
-          "label": "연속 가동 {v} 시간",
+          "label": "연속 가동 {v}시간",
           "value": 8,
           "scale": 1,
           "kind": "assumed",
@@ -206,23 +206,19 @@
       "steps": [
         {
           "id": "per_arm",
-          "expr": "payload_total / arms",
-          "decimals": 1
+          "expr": "payload_total / arms"
         },
         {
           "id": "arm_mass",
-          "expr": "robot_weight * arm_share",
-          "decimals": 1
+          "expr": "robot_weight * arm_share"
         },
         {
           "id": "arm_com",
-          "expr": "com_ratio * reach",
-          "decimals": 2
+          "expr": "com_ratio * reach"
         },
         {
           "id": "static",
-          "expr": "(per_arm*reach + arm_mass*arm_com) * g",
-          "decimals": 0
+          "expr": "(per_arm*reach + arm_mass*arm_com) * g"
         },
         {
           "id": "peak",
@@ -242,8 +238,7 @@
         },
         {
           "id": "joint_rpm",
-          "expr": "speed / reach * rpm_per_rad",
-          "decimals": 0
+          "expr": "speed / reach * rpm_per_rad"
         },
         {
           "id": "rated_speed",
@@ -293,7 +288,7 @@
         },
         {
           "label": "관절 속도",
-          "text": "= {speed} m/s ÷ {reach} m × 9.5493 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
+          "text": "= {speed} m/s ÷ {reach} m × 9.549 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
         },
         {
           "label": "정격 속도",
@@ -556,7 +551,7 @@
         },
         {
           "id": "move_s",
-          "label": "이동 시간 {v} 초",
+          "label": "이동 시간 {v}초",
           "value": 0.5,
           "scale": 1,
           "kind": "assumed",
@@ -604,7 +599,7 @@
         },
         {
           "id": "duty",
-          "label": "연속 가동 {v} 시간",
+          "label": "연속 가동 {v}시간",
           "value": 8,
           "scale": 1,
           "kind": "assumed",
@@ -614,18 +609,15 @@
       "steps": [
         {
           "id": "fore_mass",
-          "expr": "robot_weight * forearm_share",
-          "decimals": 1
+          "expr": "robot_weight * forearm_share"
         },
         {
           "id": "fore_com",
-          "expr": "com_ratio * reach",
-          "decimals": 2
+          "expr": "com_ratio * reach"
         },
         {
           "id": "static",
-          "expr": "(tool_mass*reach + fore_mass*fore_com) * g",
-          "decimals": 0
+          "expr": "(tool_mass*reach + fore_mass*fore_com) * g"
         },
         {
           "id": "fasten_reaction",
@@ -637,8 +629,7 @@
         },
         {
           "id": "work",
-          "expr": "static + fasten_reaction",
-          "decimals": 0
+          "expr": "static + fasten_reaction"
         },
         {
           "id": "peak",
@@ -658,8 +649,7 @@
         },
         {
           "id": "avg_rpm",
-          "expr": "(move_deg/deg_per_rad)/move_s * rpm_per_rad",
-          "decimals": 0
+          "expr": "(move_deg/deg_per_rad)/move_s * rpm_per_rad"
         },
         {
           "id": "rated_speed",
@@ -687,12 +677,16 @@
         },
         {
           "id": "reach_mm",
-          "expr": "reach * 1000",
-          "decimals": 0
+          "expr": "reach * 1000"
+        },
+        {
+          "id": "angle_raw",
+          "expr": "tip_tol/(reach*1000) * deg_per_rad",
+          "digits": 3
         },
         {
           "id": "angle_deg",
-          "expr": "tip_tol/(reach*1000) * deg_per_rad",
+          "expr": "angle_raw",
           "round": {
             "mode": "ceil",
             "step": 0.01
@@ -700,7 +694,8 @@
         },
         {
           "id": "backlash",
-          "expr": "(tip_tol/(reach*1000) * deg_per_rad)*60",
+          "expr": "angle_raw * 60",
+          "digits": 3,
           "round": {
             "mode": "ceil",
             "step": 0.5
@@ -709,6 +704,7 @@
         {
           "id": "meas_err",
           "expr": "fasten_tol / 3",
+          "digits": 3,
           "round": {
             "mode": "nearest",
             "step": 1
@@ -721,8 +717,12 @@
           "text": "= (공구 {tool_mass} kg × {reach} m + 전완 {fore_mass.raw} kg × {fore_com.raw} m) × 9.81 = {static.raw} Nm"
         },
         {
+          "label": "체결 반력",
+          "text": "= {fasten_torque} Nm × {reaction_factor} = {fasten_reaction.raw} Nm → {fasten_reaction} Nm ({fasten_reaction.rule})"
+        },
+        {
           "label": "작업 토크",
-          "text": "= {static.raw} Nm + 체결 반력 {fasten_torque} Nm × {reaction_factor} = {work.raw} Nm"
+          "text": "= {static.raw} Nm + 체결 반력 {fasten_reaction.raw} Nm = {work.raw} Nm"
         },
         {
           "label": "피크 토크",
@@ -730,7 +730,7 @@
         },
         {
           "label": "각도 정밀도",
-          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.29578 (rad을 도로 환산) = {angle_deg.raw}° → 출력단 ±{angle_deg}° 이하 ({angle_deg.rule})"
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.3 (rad을 도로 환산) = {angle_raw.raw}° → 출력단 ±{angle_deg}° 이하 ({angle_deg.rule})"
         },
         {
           "label": "토크 측정 오차",
@@ -995,7 +995,7 @@
         },
         {
           "id": "duty",
-          "label": "충전 없이 {v} 시간 연속 가동",
+          "label": "충전 없이 {v}시간 연속 가동",
           "value": 8,
           "scale": 1,
           "kind": "assumed",
@@ -1005,13 +1005,11 @@
       "steps": [
         {
           "id": "carry",
-          "expr": "payload_ref * carry_ratio",
-          "decimals": 0
+          "expr": "payload_ref * carry_ratio"
         },
         {
           "id": "static",
-          "expr": "(robot_weight + carry) * g * lever",
-          "decimals": 0
+          "expr": "(robot_weight + carry) * g * lever"
         },
         {
           "id": "peak",
@@ -1077,7 +1075,7 @@
         },
         {
           "label": "최대 속도",
-          "text": "= 무릎 최대 {knee_rad_s} rad/s × 9.5493 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
+          "text": "= 무릎 최대 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
         }
       ],
       "items": [
@@ -1319,13 +1317,11 @@
       "steps": [
         {
           "id": "per_leg",
-          "expr": "(robot_weight + equip_mass) / support_legs",
-          "decimals": 1
+          "expr": "(robot_weight + equip_mass) / support_legs"
         },
         {
           "id": "static",
-          "expr": "per_leg * g * lever",
-          "decimals": 0
+          "expr": "per_leg * g * lever"
         },
         {
           "id": "peak",
@@ -1391,7 +1387,7 @@
         },
         {
           "label": "최대 속도",
-          "text": "= 무릎 {knee_rad_s} rad/s × 9.5493 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
+          "text": "= 무릎 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
         }
       ],
       "items": [
@@ -1601,7 +1597,7 @@
         },
         {
           "id": "duty",
-          "label": "팔 연속 가동 {v} 시간",
+          "label": "팔 연속 가동 {v}시간",
           "value": 16,
           "scale": 1,
           "kind": "assumed",
@@ -1611,13 +1607,11 @@
       "steps": [
         {
           "id": "arm_com",
-          "expr": "com_ratio * reach",
-          "decimals": 2
+          "expr": "com_ratio * reach"
         },
         {
           "id": "static",
-          "expr": "(payload*reach + arm_mass*arm_com) * g",
-          "decimals": 0
+          "expr": "(payload*reach + arm_mass*arm_com) * g"
         },
         {
           "id": "peak",
@@ -1637,8 +1631,7 @@
         },
         {
           "id": "joint_rpm",
-          "expr": "tcp_speed/reach * rpm_per_rad",
-          "decimals": 0
+          "expr": "tcp_speed/reach * rpm_per_rad"
         },
         {
           "id": "rated_speed",
@@ -1666,12 +1659,16 @@
         },
         {
           "id": "reach_mm",
-          "expr": "reach * 1000",
-          "decimals": 0
+          "expr": "reach * 1000"
+        },
+        {
+          "id": "angle_raw",
+          "expr": "tip_tol/(reach*1000) * deg_per_rad",
+          "digits": 3
         },
         {
           "id": "angle_deg",
-          "expr": "tip_tol/(reach*1000)*deg_per_rad",
+          "expr": "angle_raw",
           "round": {
             "mode": "ceil",
             "step": 0.01
@@ -1679,7 +1676,8 @@
         },
         {
           "id": "backlash",
-          "expr": "(tip_tol/(reach*1000)*deg_per_rad)*60",
+          "expr": "angle_raw * 60",
+          "digits": 3,
           "round": {
             "mode": "ceil",
             "step": 0.5
@@ -1701,7 +1699,7 @@
         },
         {
           "label": "관절 속도",
-          "text": "= {tcp_speed} m/s ÷ {reach} m × 9.5493 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
+          "text": "= {tcp_speed} m/s ÷ {reach} m × 9.549 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
         },
         {
           "label": "정격 속도",
@@ -1709,11 +1707,11 @@
         },
         {
           "label": "각도 정밀도",
-          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.29578 (rad을 도로 환산) = {angle_deg.raw}°"
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.3 (rad을 도로 환산) = {angle_raw.raw}°"
         },
         {
           "label": "백래시",
-          "text": "= {angle_deg.raw}° × 60 (도를 arcmin으로 환산) = {backlash.raw} arcmin → 백래시 {backlash} arcmin 이하 ({backlash.rule})"
+          "text": "= {angle_raw.raw}° × 60 (도를 arcmin으로 환산) = {backlash.raw} arcmin → 백래시 {backlash} arcmin 이하 ({backlash.rule})"
         }
       ],
       "items": [
@@ -1864,9 +1862,9 @@
       "factClause": "4시간 이상 연속 가동할 수 있는 제품은",
       "linkedItem": "duty",
       "linkedFact": {
-        "lead": "공개된 같은 급 경쟁 제품 {n}종의 {item@은/는} {edge}에 머물러 있으며, {sheet} 사양서의 요구 수준은 {req}입니다.",
-        "inside": "공개된 같은 급 경쟁 제품 {n}종의 {item@은/는} {range}에 걸쳐 있으며, {sheet} 사양서의 요구 수준 {req@은/는} 이 범위 안에 있습니다.",
-        "met": "공개된 같은 급 경쟁 제품 {n}종의 {item@은/는} {range}에 걸쳐 있으며, {sheet} 사양서의 요구 수준 {req@은/는} 경쟁 제품이 이미 충족하는 수준입니다."
+        "lead": "공개된 {who} {n}종의 {item@은/는} {edge}에 머물러 있으며, {sheet} 활용 사례의 요구 수준은 {req}입니다.",
+        "inside": "공개된 {who} {n}종의 {item@은/는} {spread} {sheet} 활용 사례의 요구 수준 {req@은/는} {within}.",
+        "met": "공개된 {who} {n}종의 {item@은/는} {spread} {sheet} 활용 사례의 요구 수준 {req@은/는} 경쟁 제품이 이미 충족하는 수준입니다."
       }
     },
     {

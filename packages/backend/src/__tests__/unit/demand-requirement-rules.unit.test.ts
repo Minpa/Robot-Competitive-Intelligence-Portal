@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { loadRequirementRules, parseRequirementRules, resolveRulesDir, ruleStrings, validateRequirementRules, REQUIREMENT_RATIONALE_MAX } from '../../services/demand-requirement-rules.js';
+import os from 'os';
+import { EMPTY_REQUIREMENT_RULES, loadRequirementRulesTolerant, loadRequirementRules, parseRequirementRules, resolveRulesDir, ruleStrings, validateRequirementRules, REQUIREMENT_RATIONALE_MAX } from '../../services/demand-requirement-rules.js';
 import { DEMAND_BANNED_WORDS } from '../../services/demand-shared.js';
 
 const rules = loadRequirementRules('v1');
@@ -16,7 +17,7 @@ describe('requirement rules v1 file', () => {
   });
   it('has the agreed cohort constants', () => {
     expect(rules.cohort).toMatchObject({ excludeVendorPattern: '^(LG|엘지)', allowedConfidence: ['A', 'B', 'C'], excludeIntegration: ['gear_only'], classWindow: { low: 0.6, high: 1.7 }, minSamples: 3 });
-    expect(rules.constants).toMatchObject({ g: 9.81, rpm_per_rad: 9.5493, arcmin_per_rad: 3437.7468, deg_per_rad: 57.29578 });
+    expect(rules.constants).toMatchObject({ g: 9.81, rpm_per_rad: 9.549, arcmin_per_rad: 3437.7468, deg_per_rad: 57.3 });
   });
   it('passes the semantic validation: identifiers defined in order, rationales short, public conditions have a source label', () => {
     expect(validateRequirementRules(rules)).toEqual([]);
@@ -85,6 +86,42 @@ describe('requirement rules v1 file', () => {
     const e = JSON.parse(JSON.stringify(rules));
     delete e.techThemes[0].linkedFact;
     expect(validateRequirementRules(parseLoose(e)).join('|')).toContain('linkedItem needs linkedFact');
+  });
+  it('rejects a wrong particle pair and a linked fact that lacks a required placeholder', () => {
+    const a = JSON.parse(JSON.stringify(rules));
+    a.techThemes[0].linkedFact.lead = '공개된 {who} {n}종의 {item@foo} {edge}, {sheet} {req}';
+    expect(validateRequirementRules(parseLoose(a)).join('|')).toContain('bad particle pair {item@foo}');
+    for (const need of ['n', 'who', 'item', 'sheet', 'req']) {
+      const b = JSON.parse(JSON.stringify(rules));
+      b.techThemes[0].linkedFact.inside = b.techThemes[0].linkedFact.inside.replace(new RegExp(`\\{${need}(@[^}]+)?\\}`, 'g'), '');
+      expect(validateRequirementRules(parseLoose(b)).join('|'), need).toContain(`missing {${need}}`);
+    }
+  });
+  it('a broken rules file does not throw: it degrades and logs', () => {
+    const logs: string[] = [];
+    const log = (m: string) => logs.push(m);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-'));
+    try {
+      // 파일이 없으면 빈 규칙
+      expect(loadRequirementRulesTolerant('v1', dir, log)).toMatchObject({ degraded: 'empty', rules: EMPTY_REQUIREMENT_RULES });
+      // 사양서만 깨졌으면 기술 주제는 살린다 (사양 항목과의 연결은 끊는다)
+      const broken = JSON.parse(JSON.stringify(rules));
+      broken.sheets[0].steps[0].expr = 'payload_total / nope';
+      fs.writeFileSync(path.join(dir, 'requirement-rules.v1.json'), JSON.stringify(broken));
+      const r = loadRequirementRulesTolerant('v1', dir, log);
+      expect(r.degraded).toBe('themes_only');
+      expect(r.rules.sheets).toEqual([]);
+      expect(r.rules.techThemes).toHaveLength(5);
+      expect(r.rules.techThemes.every((t) => !t.linkedItem && !t.linkedFact)).toBe(true);
+      // 읽을 수 없는 JSON
+      fs.writeFileSync(path.join(dir, 'requirement-rules.v1.json'), '{ not json');
+      expect(loadRequirementRulesTolerant('v1', dir, log).degraded).toBe('empty');
+      expect(logs.length).toBeGreaterThanOrEqual(4);
+      expect(logs.every((m) => m.startsWith('[DemandReport]'))).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    expect(loadRequirementRulesTolerant().degraded).toBe('none');
   });
   it('the json file is not modified by loading (v1 is frozen)', () => {
     const file = path.join(resolveRulesDir(), 'requirement-rules.v1.json');

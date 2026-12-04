@@ -108,7 +108,7 @@ export interface DemandReport {
     form: DemandFormSection;
     quarter: DemandQuarterSection;
     industry: DemandIndustrySection;
-    requirement: DemandRequirementSection;
+    requirement: DemandRequirementSection | null; // 규칙 파일을 읽지 못했을 때만 null (구역과 목차 항목을 숨긴다)
     scale: DemandScaleSection;
   };
   counter: DemandCounter;

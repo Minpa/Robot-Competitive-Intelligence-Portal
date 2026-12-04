@@ -41,7 +41,8 @@ const stepSchema = z
     id: z.string().regex(/^[a-z][a-z0-9_]*$/),
     expr: z.string().min(1),
     round: z.object({ mode: z.enum(['nearest', 'ceil']), step: z.number().positive() }).strict().optional(),
-    decimals: z.number().int().min(0).max(4).optional(),
+    /** 이 단계의 값을 보일 유효숫자 자리 (기본 4). 다음 단계는 이 표시값을 입력으로 쓴다 */
+    digits: z.number().int().min(2).max(6).optional(),
   })
   .strict();
 
@@ -110,6 +111,7 @@ const themeSchema = z
     /**
      * linkedItem 의 비교 결과로 입장이 정해진 카드의 사실 줄 문장. 자리표시자: {n} 표본 수, {item} 항목 이름, {edge} 경쟁 범위의 끝(최대 또는 최소),
      * {range} 경쟁 범위, {sheet} 사양서 이름, {req} 요구 수준(단위 포함). 조사가 필요하면 `{item@은/는}` 처럼 쓴다.
+     * {who} 비교 집단 이름(사양서 대상), {spread} 범위 문구(`2~6시간에 걸쳐 있으며,` 또는 값이 하나면 `모두 10시간에 해당하며,`), {within} 범위 안/같음 문구.
      * lead: 요구가 범위보다 높음, inside: 범위 안, met: 경쟁 제품이 이미 충족
      */
     linkedFact: z.object({ lead: z.string().min(1), inside: z.string().min(1), met: z.string().min(1) }).strict().optional(),
@@ -144,7 +146,10 @@ export type RequirementStep = RequirementSheetRule['steps'][number];
 export type RequirementItemRule = RequirementSheetRule['items'][number];
 export type TechThemeRule = RequirementRules['techThemes'][number];
 
-export const LINKED_FACT_FIELDS = ['n', 'item', 'edge', 'range', 'sheet', 'req'] as const;
+export const LINKED_FACT_FIELDS = ['n', 'who', 'item', 'edge', 'range', 'spread', 'within', 'sheet', 'req'] as const;
+/** 문장마다 반드시 들어가야 하는 표시자 */
+export const LINKED_FACT_REQUIRED = ['n', 'who', 'item', 'sheet', 'req'] as const;
+const JOSA_PAIRS = ['은/는', '이/가', '을/를', '과/와', '으로/로', '이고/고'];
 const LINKED_PLACEHOLDER_RE = /\{([a-z]+)(?:@([^}]+))?\}/g;
 const CALC_TOKEN_RE = /\{[^{}]*\}/g;
 const CALC_TOKEN_OK = /^\{[a-z][a-z0-9_]*(?:\.raw|\.rule)?\}$/;
@@ -198,7 +203,6 @@ export function validateRequirementRules(rules: RequirementRules): string[] {
       for (const id of ids) if (!defined.has(id)) problems.push(`${where}: step ${s.id} uses undefined ${id}`);
       defined.add(s.id);
       stepIds.add(s.id);
-      if (!s.round && s.decimals === undefined) problems.push(`${where}: step ${s.id} needs round or decimals`);
     }
     for (const need of ['peak', 'weight']) if (!stepIds.has(need)) problems.push(`${where}: step ${need} is required for the cohort`);
     if (!defined.has(sheet.anchor.ref)) problems.push(`${where}: anchor ref ${sheet.anchor.ref} undefined`);
@@ -222,7 +226,12 @@ export function validateRequirementRules(rules: RequirementRules): string[] {
     if (t.linkedItem && !t.linkedFact) problems.push(`theme ${t.id}: linkedItem needs linkedFact sentences`);
     if (t.linkedFact && !t.linkedItem) problems.push(`theme ${t.id}: linkedFact needs linkedItem`);
     for (const text of t.linkedFact ? [t.linkedFact.lead, t.linkedFact.inside, t.linkedFact.met] : []) {
-      for (const m of text.matchAll(LINKED_PLACEHOLDER_RE)) if (!(LINKED_FACT_FIELDS as readonly string[]).includes(m[1]!)) problems.push(`theme ${t.id}: linkedFact unknown placeholder ${m[0]}`);
+      for (const m of text.matchAll(LINKED_PLACEHOLDER_RE)) {
+        if (!(LINKED_FACT_FIELDS as readonly string[]).includes(m[1]!)) problems.push(`theme ${t.id}: linkedFact unknown placeholder ${m[0]}`);
+        if (m[2] !== undefined && !JOSA_PAIRS.includes(m[2])) problems.push(`theme ${t.id}: linkedFact bad particle pair ${m[0]}`);
+      }
+      const used = new Set([...text.matchAll(LINKED_PLACEHOLDER_RE)].map((m) => m[1]!));
+      for (const need of LINKED_FACT_REQUIRED) if (!used.has(need)) problems.push(`theme ${t.id}: linkedFact is missing {${need}}`);
       if (text.replace(LINKED_PLACEHOLDER_RE, '').match(/[{}]/)) problems.push(`theme ${t.id}: linkedFact has a stray brace`);
     }
     if (t.linkedItem && !numericItemIds.has(t.linkedItem)) problems.push(`theme ${t.id}: linkedItem ${t.linkedItem} must be a sheet item with a competitor range`);
@@ -260,4 +269,44 @@ export function loadRequirementRules(version: string = REQUIREMENT_RULES_VERSION
   const rules = parseRequirementRules(JSON.parse(fs.readFileSync(file, 'utf-8')));
   cache.set(key, rules);
   return rules;
+}
+
+/** 규칙 파일을 읽지 못했을 때 쓰는 빈 규칙 — 사양 구역, 사양 카드, 기술 카드가 모두 빠진 리포트가 나온다 */
+export const EMPTY_REQUIREMENT_RULES: RequirementRules = {
+  version: REQUIREMENT_RULES_VERSION,
+  label: '',
+  constants: {},
+  cohort: { excludeVendorPattern: '^$', allowedConfidence: ['A'], excludeIntegration: [], classWindow: { low: 0.6, high: 1.7 }, minSamples: 3, trim: { minSamplesForPercentile: 8, lowPercentile: 10, highPercentile: 90 } },
+  dbMetrics: {},
+  sheets: [],
+  techThemes: [],
+};
+
+export interface TolerantRules {
+  rules: RequirementRules;
+  /** none: 정상, themes_only: 사양서를 읽지 못해 기술 주제만 씀, empty: 아무것도 읽지 못함 */
+  degraded: 'none' | 'themes_only' | 'empty';
+}
+
+/**
+ * 규칙 파일을 읽되, 읽기나 검증이 실패해도 예외를 내지 않는다 (리포트 전체가 500 이 되지 않게).
+ * 사양서 쪽 문제면 기술 주제만 살리고(사양 항목과의 연결은 끊는다), 그것도 안 되면 빈 규칙을 돌려준다. 오류는 서버 로그에 남긴다.
+ */
+export function loadRequirementRulesTolerant(version: string = REQUIREMENT_RULES_VERSION, dir: string = resolveRulesDir(), log: (msg: string) => void = (m) => console.error(m)): TolerantRules {
+  try {
+    return { rules: loadRequirementRules(version, dir), degraded: 'none' };
+  } catch (err) {
+    log(`[DemandReport] requirement rules failed to load, the requirement section and spec cards are left out: ${(err as Error)?.message ?? 'error'}`);
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, `requirement-rules.${version}.json`), 'utf-8')) as { techThemes?: Record<string, unknown>[] };
+    const themes = (raw.techThemes ?? []).map((t) => ({ ...t, linkedItem: undefined, linkedFact: undefined }));
+    const loose = requirementRulesSchema.extend({ sheets: z.array(z.any()) }).parse({ ...raw, sheets: [], techThemes: themes });
+    const problems = validateRequirementRules(loose as RequirementRules);
+    if (problems.length > 0) throw new Error(problems[0]);
+    return { rules: loose as RequirementRules, degraded: 'themes_only' };
+  } catch (err) {
+    log(`[DemandReport] technology themes could not be read either: ${(err as Error)?.message ?? 'error'}`);
+    return { rules: EMPTY_REQUIREMENT_RULES, degraded: 'empty' };
+  }
 }

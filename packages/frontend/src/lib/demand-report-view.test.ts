@@ -7,6 +7,7 @@ import {
   maxCount,
   niceAxisTop,
   quarterChartLayout,
+  joinUnit,
   rangeBarAriaLabel,
   rangeBarLayout,
   requirementText,
@@ -105,6 +106,11 @@ describe('range bar', () => {
   });
   it('describes the bar for screen readers', () => {
     expect(rangeBarAriaLabel({ unit: 'Nm', value: 240, lo: 180, hi: 300 })).toBe('경쟁 제품 180~300 Nm, 요구 수준 240 Nm');
+    expect(rangeBarAriaLabel({ unit: '시간', value: 8, lo: 2, hi: 6 })).toBe('경쟁 제품 2~6시간, 요구 수준 8시간');
+    expect(rangeBarAriaLabel({ unit: '시간', value: 8, lo: 10, hi: 10 })).toBe('경쟁 제품 10시간, 요구 수준 8시간');
+    expect(joinUnit('3', '%')).toBe('3%');
+    expect(joinUnit('0.5', '°')).toBe('0.5°');
+    expect(joinUnit('130', 'Nm')).toBe('130 Nm');
   });
   it('shows the requirement with its unit once', () => {
     expect(requirementText({ valueText: '125', unit: 'Nm' })).toBe('125 Nm');
@@ -118,7 +124,7 @@ describe('range bar', () => {
     expect(calcLineText('정적 토크 = (a)', '정적 토크')).toBe('= (a)');
   });
   it('sample verdicts follow the rule for min and max items', () => {
-    for (const s of report.sections.requirement.sheets)
+    for (const s of report.sections.requirement!.sheets)
       for (const it of s.items) {
         const c = it.competitor;
         if (c.status !== 'ok' || c.lo === null || c.hi === null) {
