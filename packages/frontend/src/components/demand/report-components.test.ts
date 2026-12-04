@@ -3,13 +3,18 @@
  *  - 핵심 숫자와 모든 구역 제목에 i 설명, 점프 버튼의 data-count·aria-label, 경쟁 상황 표시는 두 가지뿐
  *  - 기술 칸 발행 전 문구, 해석 자리, 사양서 영역, 대표 자료 더 보기, 방법은 접힘, 빈 상태
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DemandReport } from '@/types/demand-report';
 import sample from '@/test/fixtures/demand-report.sample.json';
 import emptySample from '@/test/fixtures/demand-report.empty.json';
 import { CaseListSection } from './CaseListSection';
+import { CaseRow } from './CaseRow';
+import { setLocationHash } from './ReportNav';
+import { listFilterSentence, rowFromCard } from '@/lib/demand-view';
 import { CounterSection } from './CounterSection';
 import { DemandEmptyState } from './DemandEmptyState';
 import { FormCompareFigure } from './FormCompareFigure';
@@ -199,10 +204,11 @@ describe('head, list and empty states', () => {
     expect(count(m, 'data-go=')).toBe(R.head.toc.length);
     expect(m).toContain('최근 24개월');
   });
-  it('hides the new-cases button when the server gives none, and disables it at zero', () => {
+  it('hides the new-cases button when the server gives none, and also when it counts zero', () => {
     expect(html(h(ReportHead, { head: { ...R.head, newCases: null }, months: 12, onMonthsChange: noop }))).not.toContain('최근 30일 동안 새로');
     const zero = html(h(ReportHead, { head: { ...R.head, newCases: { ...R.head.newCases!, label: '최근 30일 동안 새로 확인된 사례 0건', jump: { ...R.head.newCases!.jump, count: 0 } } }, months: 12, onMonthsChange: noop }));
-    expect(zero).toContain('demand-new-chip-disabled');
+    expect(zero).not.toContain('최근 30일 동안 새로');
+    expect(zero).not.toContain('demand-new-chip');
     expect(zero).not.toContain('data-count=');
   });
   it('the case list has no direct filter form, only the title, the filter bar and anchors', () => {
@@ -224,5 +230,97 @@ describe('head, list and empty states', () => {
     expect(R.proposals.columns.map((c) => c.title)).toEqual(['산업', '기술', '액추에이터 사양']);
     expect(R.head.toc.map((t) => t.id)).toEqual(['demand-summary', 'demand-proposals', 'demand-form', 'demand-quarter', 'demand-industry', 'demand-requirement', 'demand-scale', 'demand-counter', 'demand-list']);
     expect(R.sections.requirement.sheets.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('address bar after a number is clicked', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const stub = () => {
+    const replaceState = vi.fn();
+    const pushState = vi.fn();
+    vi.stubGlobal('window', { location: { pathname: '/demand', search: '?m=12' }, history: { state: { key: 1 }, replaceState, pushState } });
+    return { replaceState, pushState };
+  };
+  it('sets #demand-list without adding a history entry, and clears it on "보던 곳으로"', () => {
+    const { replaceState, pushState } = stub();
+    setLocationHash('demand-list');
+    setLocationHash('demand-list');
+    expect(replaceState).toHaveBeenNthCalledWith(1, { key: 1 }, '', '/demand?m=12#demand-list');
+    expect(replaceState).toHaveBeenCalledTimes(2);
+    setLocationHash(null);
+    expect(replaceState).toHaveBeenLastCalledWith({ key: 1 }, '', '/demand?m=12');
+    expect(pushState).not.toHaveBeenCalled();
+  });
+  it('the jump handler uses it for the list and for going back, never pushState or location.hash', () => {
+    const src = fs.readFileSync(path.join(__dirname, 'ReportNav.tsx'), 'utf8');
+    expect(src).toMatch(/setLocationHash\(LIST_SECTION_ID\);\s*\n\s*toList\(\)/);
+    expect(src).toContain('setLocationHash(null)');
+    expect(src).not.toContain('pushState');
+    expect(src).not.toMatch(/location\.hash\s*=/);
+  });
+});
+
+describe('sentence above the case list never repeats 사례', () => {
+  const cases: [string, string][] = [
+    ['최근 30일 동안 새로 확인된 사례', '최근 30일 동안 새로 확인된 사례 17건'],
+    ['전체 사례', '전체 사례 17건'],
+    ['이족 휴머노이드', '이족 휴머노이드에 해당하는 사례 17건'],
+    ['이족 휴머노이드 실증 사례', '이족 휴머노이드 실증 사례 17건'],
+    ['이족 휴머노이드 현장 사용 사례', '이족 휴머노이드 현장 사용 사례 17건'],
+    ['이족 휴머노이드의 자동차 분야 사례', '이족 휴머노이드의 자동차 분야 사례 17건'],
+    ['2026년 3분기 실증과 현장 사용 사례', '2026년 3분기 실증과 현장 사용 사례 17건'],
+    ['물류·자동차 분야 사례', '물류·자동차 분야 사례 17건'],
+    ['형태별 비교의 사례', '형태별 비교의 사례 17건'],
+    ['현장 사용 단계 사례', '현장 사용 단계 사례 17건'],
+    ['물류 토트 이송 관련 사례', '물류 토트 이송 관련 사례 17건'],
+    ['대수를 밝힌 사례', '대수를 밝힌 사례 17건'],
+    ['중단·축소 사례', '중단·축소 사례 17건'],
+    ['Figure AI', 'Figure AI에 해당하는 사례 17건'],
+  ];
+  for (const [label, want] of cases) it(label, () => expect(listFilterSentence(label, 17)).toBe(want));
+  it('every label of the sample report reads cleanly', () => {
+    const labels: string[] = [];
+    const walk = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') {
+        const o = v as Record<string, unknown>;
+        if (typeof o.count === 'number' && typeof o.label === 'string' && o.filter) labels.push(o.label);
+        Object.values(o).forEach(walk);
+      }
+    };
+    walk(R);
+    expect(labels.length).toBeGreaterThan(20);
+    for (const l of labels) {
+      const t = listFilterSentence(l, 5);
+      expect(t, l).not.toMatch(/사례에 해당하는 사례/);
+      expect(t, l).not.toContain(' · ');
+      expect(t.match(/사례/g)!.length, t).toBe(1);
+    }
+  });
+});
+
+describe('scale section labels each bar with its kind of count', () => {
+  it('shows the kind next to every bar and a title that matches the mix', () => {
+    const m = html(h(ScaleSection, { section: R.sections.scale }));
+    expect(count(m, 'data-testid="demand-scale-kind"')).toBe(R.sections.scale.rows.length);
+    for (const row of R.sections.scale.rows) expect(m).toContain(row.kindLabel);
+    expect(R.sections.scale.title).toContain('배치와 계약이 섞여 있습니다');
+    expect(R.sections.scale.title).not.toContain('가운데 가장 큰 규모는 500대로 확인됩니다');
+  });
+});
+
+describe('rows without a thumbnail keep the left column filled', () => {
+  const card = { ...R.counter.rows[0]!, isVideo: false, thumbnailUrl: null };
+  it('draws the same placeholder box as the video thumbnail in the opposing-moves rows', () => {
+    const m = html(h(CounterSection, { counter: { ...R.counter, rows: [card] } }));
+    expect(count(m, 'data-testid="demand-thumb-placeholder"')).toBe(1);
+    expect(m).toContain('aspect-video');
+    expect(m).toContain('bg-ink-800');
+  });
+  it('a video row draws its own thumbnail instead', () => {
+    const m = html(h(CaseRow, { row: rowFromCard({ ...card, isVideo: true, thumbnailUrl: 'https://i.ytimg.com/vi/abc/hqdefault.jpg' }) }));
+    expect(m).toContain('i.ytimg.com');
   });
 });

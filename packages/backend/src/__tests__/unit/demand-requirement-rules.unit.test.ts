@@ -60,6 +60,15 @@ describe('requirement rules v1 file', () => {
     e.sheets[1].conditions.find((x: any) => x.id === 'fasten_torque').source.url = 'https://example.com/x';
     expect(validateRequirementRules(parseLoose(e)).join('|')).toContain('url must be null');
   });
+  it('a linked item must be a sheet item that has a competitor range', () => {
+    const f = JSON.parse(JSON.stringify(rules));
+    f.techThemes[0].linkedItem = 'nope';
+    expect(validateRequirementRules(parseLoose(f)).join('|')).toContain('linkedItem nope');
+    const g = JSON.parse(JSON.stringify(rules));
+    g.techThemes[0].linkedItem = 'backlash'; // 경쟁 제품 범위가 없는 항목
+    expect(validateRequirementRules(parseLoose(g)).join('|')).toContain('linkedItem backlash');
+    expect(rules.techThemes.find((t) => t.id === 'continuous_duty')!.linkedItem).toBe('duty');
+  });
   it('the json file is not modified by loading (v1 is frozen)', () => {
     const file = path.join(resolveRulesDir(), 'requirement-rules.v1.json');
     expect(fs.existsSync(file)).toBe(true);

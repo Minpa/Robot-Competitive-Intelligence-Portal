@@ -26,7 +26,9 @@ export function ScaleSection({ section }: { section: DemandScaleSection }) {
                   <i aria-hidden className="block h-2.5 min-w-[2px] rounded-r-[4px]" style={{ width: `${barPercent(r.units, max, SCALE_BAR_MAX_PCT)}%`, backgroundColor: REPORT_COLOR.count }} />
                   <em className="whitespace-nowrap text-[13px] not-italic tabular-nums text-ink-700">
                     {r.unitsText}
-                    <small className="ml-1.5 text-[11.5px] text-ink-600">{r.kindLabel}</small>
+                    <small className="ml-1.5 rounded-[4px] border border-ink-200 px-1.5 text-[11.5px] text-ink-700" data-testid="demand-scale-kind">
+                      {r.kindLabel}
+                    </small>
                   </em>
                 </span>
               </li>

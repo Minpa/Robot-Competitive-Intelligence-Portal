@@ -160,7 +160,8 @@ describe('a populated report', () => {
   it('scale rows: top five by units, only disclosed deployed or ordered', () => {
     const s = r.sections.scale;
     expect(s.rows.map((x) => x.units)).toEqual([120, 30]);
-    expect(s.title).toBe('공개된 계약 가운데 가장 큰 규모는 120대로 확인됩니다');
+    expect(s.title).toBe('공개된 대수 가운데 가장 큰 규모는 120대이며, 배치와 계약이 섞여 있습니다');
+    expect(s.rows.map((x) => x.kindLabel)).toEqual(['계약 대수', '배치된 대수']);
     expect(s.rows[0]).toMatchObject({ kindLabel: '계약 대수', unitsText: '120대' });
     expect(s.hint[1]).toHaveProperty('jump');
     expect(s.emptyText).toBeNull();
@@ -191,6 +192,8 @@ describe('a populated report', () => {
   });
 });
 
+const poolSize = (r: DemandReport, f: DemandFilter) => collectJumps(r).filter((j) => JSON.stringify(j.filter) === JSON.stringify(f)).reduce((n, j) => Math.max(n, j.count), 0);
+
 describe('new-case rules', () => {
   it('shows the new button with the count when the oldest collection is over 30 days old', () => {
     const r = build(sampleRows());
@@ -199,6 +202,12 @@ describe('new-case rules', () => {
     expect(r.head.newCases!.jump.count).toBe(4);
     expect(r.head.newCases!.label).toBe('최근 30일 동안 새로 확인된 사례 4건');
     expect(r.kpis[0]!.note).toBe('최근 30일 동안 4건 증가');
+  });
+  it('hides the button when nothing was newly found in the last 30 days', () => {
+    const rows = sampleRows().map((x) => ({ ...x, createdAt: new Date('2026-06-01T00:00:00Z') }));
+    const r = build(rows);
+    expect(r.head.newCases).toBeNull();
+    expect(poolSize(r, { isNew: true })).toBe(0);
   });
   it('hides the button, the markers and uses the whole-period note when the system is under 30 days old', () => {
     const rows = sampleRows().map((x) => ({ ...x, createdAt: new Date('2026-11-25T00:00:00Z') }));
@@ -332,5 +341,86 @@ describe('every DemandJump count equals the /signals total for the same filter a
       compared += 1;
     }
     expect(compared).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('the same target shows the same stance everywhere on the screen', () => {
+  const robots = (runtimes: number[]): SpecRobot[] => runtimes.map((h, i) => ({ id: `r${i}`, name: `r${i}`, vendor: 'Acme', locomotion: 'bipedal', weightKg: 62, payloadKg: 15, runtimeH: h }));
+  const rows = [
+    ...[0, 1, 2].map((i) => makeRow({ type: 'pilot', ff: 'biped_humanoid', ind: 'logistics', date: `2026-0${3 + i}-10`, vendor: `V${i}` })),
+    ...[0, 1, 2].map((i) => makeRow({ type: 'deployment', ff: 'biped_humanoid', ind: 'logistics', date: `2026-0${6 + i}-10`, vendor: `W${i}` })),
+  ];
+  const stanceOfVerdict = (id: string) => (id === 'harder' ? 'lead' : 'respond');
+
+  /** 규칙 파일이 같은 대상으로 묶은 (기술 주제, 사양 항목) 쌍마다 화면 안의 입장이 같은지 확인한다 */
+  function sameTargetProblems(r: DemandReport): string[] {
+    const problems: string[] = [];
+    const techCards = r.proposals.columns.find((c) => c.category === 'tech')!.cards;
+    const specCards = r.proposals.columns.find((c) => c.category === 'spec')!.cards;
+    for (const theme of rules.techThemes.filter((t) => t.linkedItem)) {
+      for (const tech of techCards.filter((c) => c.id.startsWith(`tech:${theme.id}:`))) {
+        const ff = tech.id.split(':')[2]!;
+        for (const sheet of r.sections.requirement.sheets) {
+          const rule = rules.sheets.find((x) => x.id === sheet.id)!;
+          if (!(rule.match.formFactor as readonly string[]).includes(ff)) continue;
+          const item = sheet.items.find((i) => i.id === theme.linkedItem);
+          if (!item || item.verdict.id === 'unknown') continue;
+          const want = stanceOfVerdict(item.verdict.id);
+          if (tech.stance !== want) problems.push(`${tech.id} is ${tech.stance} but ${sheet.id}/${item.id} compares as ${want}`);
+          const specCard = specCards.find((c) => c.sheetId === sheet.id);
+          // 사양 카드가 이 항목을 말하고 있으면(앞서는 항목의 문구가 같은 이름을 씀) 같은 입장이어야 한다
+          const phrase = rule.items.find((i) => i.id === item.id)!.leadPhrase;
+          if (specCard && specCard.stance === 'lead' && phrase && specCard.text?.includes(`${phrase}에서`) && specCard.stance !== tech.stance) problems.push(`${specCard.id} says lead on ${phrase} but ${tech.id} is ${tech.stance}`);
+        }
+      }
+    }
+    return problems;
+  }
+
+  it('competitors cover less than the 8 hours asked: both the technical card and the spec card say 선점 가능', () => {
+    const r = build(rows, 12, { products: [], robots: robots([3, 4, 5, 6, 6, 7]) });
+    const tech = r.proposals.columns[1]!.cards.find((c) => c.id === 'tech:continuous_duty:biped_humanoid')!;
+    expect(tech).toMatchObject({ stance: 'lead', stanceLabel: '선점 가능', topicLabel: '연속 가동에 견디는 고효율 구동' });
+    const tote = r.sections.requirement.sheets.find((s) => s.id === 'tote_transport')!;
+    expect(tote.items.find((i) => i.id === 'duty')!.verdict.id).toBe('harder');
+    const spec = r.proposals.columns[2]!.cards.find((c) => c.sheetId === 'tote_transport');
+    if (spec) expect(spec).toMatchObject({ stance: 'lead', stanceLabel: '선점 가능' });
+    expect(sameTargetProblems(r)).toEqual([]);
+  });
+  it('the requirement sits inside the competitors range: both say 경쟁사 대응, even when few robots reach 4 hours', () => {
+    const r = build(rows, 12, { products: [], robots: robots([2, 2, 2, 2, 2, 16]) });
+    const tech = r.proposals.columns[1]!.cards.find((c) => c.id === 'tech:continuous_duty:biped_humanoid')!;
+    expect(tech).toMatchObject({ stance: 'respond', stanceLabel: '경쟁사 대응' });
+    expect(r.sections.requirement.sheets.find((s) => s.id === 'tote_transport')!.items.find((i) => i.id === 'duty')!.verdict.id).toBe('inside');
+    expect(sameTargetProblems(r)).toEqual([]);
+  });
+  it('without comparable numbers the technical card keeps its own rule (share of products that qualify)', () => {
+    const r = build(rows, 12, { products: [], robots: robots([3, 4, 5, 6, 6, 7]).map((x) => ({ ...x, locomotion: 'wheeled' })) });
+    const tech = r.proposals.columns[1]!.cards.find((c) => c.id === 'tech:continuous_duty:biped_humanoid');
+    expect(tech).toBeUndefined(); // 이족 로봇 표본이 없어 주제 자체가 나오지 않는다
+  });
+  it('the real sample report has no conflicting pair', () => {
+    for (const months of [6, 12, 24] as const) expect(sameTargetProblems(build(sampleRows(), months))).toEqual([]);
+  });
+  it('the rule file names the pairs it unifies', () => {
+    expect(rules.techThemes.filter((t) => t.linkedItem).map((t) => [t.id, t.linkedItem])).toEqual([['continuous_duty', 'duty']]);
+  });
+});
+
+describe('jump labels read naturally in the sentence above the case list', () => {
+  const r = build(sampleRows());
+  const labels = [...new Set(collectJumps(r).map((j) => j.label))];
+  it('no label uses a middle dot to join a form factor with a stage or an industry', () => {
+    for (const l of labels) expect(l, l).not.toContain(' · ');
+  });
+  it('combined labels are noun phrases ending in 사례, so the sentence never repeats it', () => {
+    const must = labels.filter((l) => /실증|현장 사용|분야/.test(l));
+    expect(must.length).toBeGreaterThan(3);
+    for (const l of must) expect(l, l).toMatch(/사례$/);
+    expect(labels).toContain('이족 휴머노이드 실증 사례');
+    expect(labels).toContain('이족 휴머노이드 현장 사용 사례');
+    expect(labels).toContain('이족 휴머노이드의 자동차 분야 사례');
+    expect(labels).toContain('최근 30일 동안 새로 확인된 사례');
+    expect(labels.some((l) => /^\d{4}년 \d분기 (실증|현장 사용|실증과 현장 사용) 사례$/.test(l))).toBe(true);
   });
 });

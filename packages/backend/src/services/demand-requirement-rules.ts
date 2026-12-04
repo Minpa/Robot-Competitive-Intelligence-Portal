@@ -105,6 +105,8 @@ const themeSchema = z
     ]),
     factTarget: z.string().min(1),
     factClause: z.string().min(1),
+    /** 같은 대상을 가리키는 사양 항목 id. 있으면 그 항목의 경쟁 제품 범위 비교 결과가 이 주제의 입장을 정한다 */
+    linkedItem: z.string().min(1).optional(),
   })
   .strict();
 
@@ -136,7 +138,7 @@ export type RequirementStep = RequirementSheetRule['steps'][number];
 export type RequirementItemRule = RequirementSheetRule['items'][number];
 export type TechThemeRule = RequirementRules['techThemes'][number];
 
-const PLACEHOLDER_RE = /\{([a-z][a-z0-9_]*)(?:\.raw)?\}/g;
+const PLACEHOLDER_RE = /\{([a-z][a-z0-9_]*)(?:\.raw|\.rule)?\}/g;
 
 /** 사람이 읽는 모든 문자열을 모은다 (금칙어 검사용) */
 export function ruleStrings(rules: RequirementRules): string[] {
@@ -200,6 +202,10 @@ export function validateRequirementRules(rules: RequirementRules): string[] {
       if (!defined.has(it.ref)) problems.push(`${where}: item ${it.id} ref ${it.ref} undefined`);
     }
     if (sheet.items.filter((i) => i.key).length > 3) problems.push(`${where}: at most 3 key items`);
+  }
+  const numericItemIds = new Set(rules.sheets.flatMap((s) => s.items.filter((i) => i.range !== null).map((i) => i.id)));
+  for (const t of rules.techThemes) {
+    if (t.linkedItem && !numericItemIds.has(t.linkedItem)) problems.push(`theme ${t.id}: linkedItem ${t.linkedItem} must be a sheet item with a competitor range`);
   }
   const all = ruleStrings(rules);
   for (const s of all) {

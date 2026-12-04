@@ -442,7 +442,6 @@ describe('wording rules', () => {
       ...DEMAND_TEXT.emptySteps,
       DEMAND_TEXT.emptyPreview,
       DEMAND_TEXT.periodEmpty,
-      DEMAND_TEXT.newCasesNone,
       DEMAND_TEXT.listPublishedBasisHelp,
       DEMAND_TEXT.heatScrollHint,
       ADMIN_TEXT.intro,

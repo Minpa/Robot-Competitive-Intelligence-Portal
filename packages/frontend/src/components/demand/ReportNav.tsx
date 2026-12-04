@@ -3,7 +3,7 @@
 /**
  * 숫자 클릭 → 사례 목록 이동을 맡는 작은 컨텍스트.
  *  - 현재 목록 필터(서버가 숫자와 함께 준 DemandFilter 그대로), 눌렀던 자리(원점), 선택한 사양서 id
- *  - 이동할 때: 필터를 설정 → 목록으로 스크롤(모션 줄이기 설정이면 즉시) → 목록 제목에 포커스 → 필터 막대를 잠깐 강조(모션 허용일 때만)
+ *  - 이동할 때: 필터를 설정 → 주소를 #demand-list 로(기록은 쌓지 않음) → 목록으로 스크롤(모션 줄이기 설정이면 즉시) → 목록 제목에 포커스 → 필터 막대를 잠깐 강조(모션 허용일 때만)
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -61,6 +61,16 @@ function scrollTo(el: Element, block: ScrollLogicalPosition) {
   el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block });
 }
 
+/**
+ * 주소의 #조각을 바꾼다. 기록을 쌓지 않도록 replaceState 를 쓰고, 스크롤은 직접 처리하므로 브라우저가 따로 움직이지 않는다.
+ * 목록으로 이동하면 `#demand-list`, "보던 곳으로" 돌아가면 조각을 지운다.
+ */
+export function setLocationHash(hash: string | null) {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.replaceState !== 'function') return;
+  const { pathname, search } = window.location;
+  window.history.replaceState(window.history.state, '', `${pathname}${search}${hash ? `#${hash}` : ''}`);
+}
+
 function focusById(id: string) {
   const el = document.getElementById(id);
   if (el) el.focus({ preventScroll: true });
@@ -100,6 +110,7 @@ export function ReportNavProvider({ months, enabled, children }: { months: Deman
       jumpTo: (jump, origin) => {
         setActive({ label: jump.label, count: jump.count, filter: jump.filter });
         setOriginId(origin ?? null);
+        setLocationHash(LIST_SECTION_ID);
         toList();
       },
       clearFilter: () => {
@@ -111,6 +122,7 @@ export function ReportNavProvider({ months, enabled, children }: { months: Deman
         // 목록을 다시 그리면 노드가 바뀔 수 있으므로 id 로 다시 찾는다
         const el = document.querySelector<HTMLElement>(`[data-jump-id="${originId}"]`);
         if (!el) return;
+        setLocationHash(null);
         scrollTo(el, 'center');
         el.focus({ preventScroll: true });
       },

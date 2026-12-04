@@ -2,7 +2,7 @@
 
 import { ExternalLink } from 'lucide-react';
 import { DEMAND_TEXT, extraSourcesLabel, safeExternalHref, type CaseRowView } from '@/lib/demand-view';
-import { CaseThumb } from './CaseThumb';
+import { CaseThumb, CaseThumbPlaceholder } from './CaseThumb';
 import { ExternalAnchor } from './DemandShared';
 
 /** 사례 한 줄 — 목록과 "반대되는 움직임"이 같은 모양을 쓴다. 영상이면 썸네일, 칩(신규·단계·형태·산업), 날짜와 출처, 원문 링크 */
@@ -14,7 +14,7 @@ export function CaseRow({ row }: { row: CaseRowView }) {
       {row.isVideo ? (
         <CaseThumb thumbnailUrl={row.thumbnailUrl} sourceUrl={row.sourceUrl} title={row.title} className="max-w-[260px] min-[480px]:max-w-none" />
       ) : (
-        <span className="hidden min-[480px]:block" aria-hidden />
+        <CaseThumbPlaceholder />
       )}
       <div className="min-w-0">
         <p className="text-[14px] font-medium leading-[1.45] text-ink-900">{row.title}</p>

@@ -703,7 +703,7 @@
         "poolTotal": 40,
         "allJump": {
           "count": 40,
-          "label": "관련 사례 40건",
+          "label": "관련 사례",
           "filter": {}
         }
       },
@@ -735,7 +735,7 @@
           "newCount": 0,
           "pilot": {
             "count": 6,
-            "label": "이족 휴머노이드 · 실증",
+            "label": "이족 휴머노이드 실증 사례",
             "filter": {
               "formFactor": [
                 "biped_humanoid"
@@ -747,7 +747,7 @@
           },
           "field": {
             "count": 6,
-            "label": "이족 휴머노이드 · 현장 사용",
+            "label": "이족 휴머노이드 현장 사용 사례",
             "filter": {
               "formFactor": [
                 "biped_humanoid"
@@ -780,7 +780,7 @@
           "newCount": 2,
           "pilot": {
             "count": 4,
-            "label": "바퀴형 휴머노이드 · 실증",
+            "label": "바퀴형 휴머노이드 실증 사례",
             "filter": {
               "formFactor": [
                 "wheeled_humanoid"
@@ -792,7 +792,7 @@
           },
           "field": {
             "count": 4,
-            "label": "바퀴형 휴머노이드 · 현장 사용",
+            "label": "바퀴형 휴머노이드 현장 사용 사례",
             "filter": {
               "formFactor": [
                 "wheeled_humanoid"
@@ -825,7 +825,7 @@
           "newCount": 1,
           "pilot": {
             "count": 2,
-            "label": "모바일 매니퓰레이터 · 실증",
+            "label": "모바일 매니퓰레이터 실증 사례",
             "filter": {
               "formFactor": [
                 "mobile_manipulator"
@@ -837,7 +837,7 @@
           },
           "field": {
             "count": 3,
-            "label": "모바일 매니퓰레이터 · 현장 사용",
+            "label": "모바일 매니퓰레이터 현장 사용 사례",
             "filter": {
               "formFactor": [
                 "mobile_manipulator"
@@ -870,7 +870,7 @@
           "newCount": 0,
           "pilot": {
             "count": 1,
-            "label": "사족 보행 로봇 · 실증",
+            "label": "사족 보행 로봇 실증 사례",
             "filter": {
               "formFactor": [
                 "quadruped"
@@ -882,7 +882,7 @@
           },
           "field": {
             "count": 3,
-            "label": "사족 보행 로봇 · 현장 사용",
+            "label": "사족 보행 로봇 현장 사용 사례",
             "filter": {
               "formFactor": [
                 "quadruped"
@@ -915,7 +915,7 @@
           "newCount": 0,
           "pilot": {
             "count": 0,
-            "label": "자율이동로봇 · 실증",
+            "label": "자율이동로봇 실증 사례",
             "filter": {
               "formFactor": [
                 "amr"
@@ -927,7 +927,7 @@
           },
           "field": {
             "count": 2,
-            "label": "자율이동로봇 · 현장 사용",
+            "label": "자율이동로봇 현장 사용 사례",
             "filter": {
               "formFactor": [
                 "amr"
@@ -1171,7 +1171,7 @@
         "poolTotal": 18,
         "allJump": {
           "count": 18,
-          "label": "관련 사례 18건",
+          "label": "관련 사례",
           "filter": {
             "signalType": [
               "deployment",
@@ -1193,7 +1193,7 @@
           "isCurrent": false,
           "pilot": {
             "count": 3,
-            "label": "2025년 4분기 · 실증",
+            "label": "2025년 4분기 실증 사례",
             "filter": {
               "quarter": [
                 "2025-Q4"
@@ -1205,7 +1205,7 @@
           },
           "field": {
             "count": 1,
-            "label": "2025년 4분기 · 현장 사용",
+            "label": "2025년 4분기 현장 사용 사례",
             "filter": {
               "quarter": [
                 "2025-Q4"
@@ -1238,7 +1238,7 @@
           "isCurrent": false,
           "pilot": {
             "count": 3,
-            "label": "2026년 1분기 · 실증",
+            "label": "2026년 1분기 실증 사례",
             "filter": {
               "quarter": [
                 "2026-Q1"
@@ -1250,7 +1250,7 @@
           },
           "field": {
             "count": 2,
-            "label": "2026년 1분기 · 현장 사용",
+            "label": "2026년 1분기 현장 사용 사례",
             "filter": {
               "quarter": [
                 "2026-Q1"
@@ -1283,7 +1283,7 @@
           "isCurrent": false,
           "pilot": {
             "count": 3,
-            "label": "2026년 2분기 · 실증",
+            "label": "2026년 2분기 실증 사례",
             "filter": {
               "quarter": [
                 "2026-Q2"
@@ -1295,7 +1295,7 @@
           },
           "field": {
             "count": 4,
-            "label": "2026년 2분기 · 현장 사용",
+            "label": "2026년 2분기 현장 사용 사례",
             "filter": {
               "quarter": [
                 "2026-Q2"
@@ -1328,7 +1328,7 @@
           "isCurrent": false,
           "pilot": {
             "count": 3,
-            "label": "2026년 3분기 · 실증",
+            "label": "2026년 3분기 실증 사례",
             "filter": {
               "quarter": [
                 "2026-Q3"
@@ -1340,7 +1340,7 @@
           },
           "field": {
             "count": 6,
-            "label": "2026년 3분기 · 현장 사용",
+            "label": "2026년 3분기 현장 사용 사례",
             "filter": {
               "quarter": [
                 "2026-Q3"
@@ -1373,7 +1373,7 @@
           "isCurrent": true,
           "pilot": {
             "count": 1,
-            "label": "2026년 4분기 · 실증",
+            "label": "2026년 4분기 실증 사례",
             "filter": {
               "quarter": [
                 "2026-Q4"
@@ -1385,7 +1385,7 @@
           },
           "field": {
             "count": 5,
-            "label": "2026년 4분기 · 현장 사용",
+            "label": "2026년 4분기 현장 사용 사례",
             "filter": {
               "quarter": [
                 "2026-Q4"
@@ -1639,7 +1639,7 @@
         "poolTotal": 25,
         "allJump": {
           "count": 25,
-          "label": "관련 사례 25건",
+          "label": "관련 사례",
           "filter": {
             "industry": [
               "logistics",
@@ -1678,7 +1678,7 @@
             {
               "jump": {
                 "count": 5,
-                "label": "이족 휴머노이드 · 물류",
+                "label": "이족 휴머노이드의 물류 분야 사례",
                 "filter": {
                   "formFactor": [
                     "biped_humanoid"
@@ -1693,7 +1693,7 @@
             {
               "jump": {
                 "count": 8,
-                "label": "이족 휴머노이드 · 자동차",
+                "label": "이족 휴머노이드의 자동차 분야 사례",
                 "filter": {
                   "formFactor": [
                     "biped_humanoid"
@@ -1708,7 +1708,7 @@
             {
               "jump": {
                 "count": 3,
-                "label": "이족 휴머노이드 · 전자·가전",
+                "label": "이족 휴머노이드의 전자·가전 분야 사례",
                 "filter": {
                   "formFactor": [
                     "biped_humanoid"
@@ -1731,7 +1731,7 @@
             {
               "jump": {
                 "count": 6,
-                "label": "바퀴형 휴머노이드 · 물류",
+                "label": "바퀴형 휴머노이드의 물류 분야 사례",
                 "filter": {
                   "formFactor": [
                     "wheeled_humanoid"
@@ -1746,7 +1746,7 @@
             {
               "jump": {
                 "count": 2,
-                "label": "바퀴형 휴머노이드 · 자동차",
+                "label": "바퀴형 휴머노이드의 자동차 분야 사례",
                 "filter": {
                   "formFactor": [
                     "wheeled_humanoid"
@@ -1761,7 +1761,7 @@
             {
               "jump": {
                 "count": 1,
-                "label": "바퀴형 휴머노이드 · 전자·가전",
+                "label": "바퀴형 휴머노이드의 전자·가전 분야 사례",
                 "filter": {
                   "formFactor": [
                     "wheeled_humanoid"
@@ -1784,7 +1784,7 @@
             {
               "jump": {
                 "count": 1,
-                "label": "모바일 매니퓰레이터 · 물류",
+                "label": "모바일 매니퓰레이터의 물류 분야 사례",
                 "filter": {
                   "formFactor": [
                     "mobile_manipulator"
@@ -1800,7 +1800,7 @@
             {
               "jump": {
                 "count": 2,
-                "label": "모바일 매니퓰레이터 · 전자·가전",
+                "label": "모바일 매니퓰레이터의 전자·가전 분야 사례",
                 "filter": {
                   "formFactor": [
                     "mobile_manipulator"
@@ -1816,7 +1816,7 @@
             {
               "jump": {
                 "count": 3,
-                "label": "모바일 매니퓰레이터 · 반도체",
+                "label": "모바일 매니퓰레이터의 반도체 분야 사례",
                 "filter": {
                   "formFactor": [
                     "mobile_manipulator"
@@ -1840,7 +1840,7 @@
             {
               "jump": {
                 "count": 5,
-                "label": "사족 보행 로봇 · 에너지·시설",
+                "label": "사족 보행 로봇의 에너지·시설 분야 사례",
                 "filter": {
                   "formFactor": [
                     "quadruped"
@@ -1855,7 +1855,7 @@
             {
               "jump": {
                 "count": 1,
-                "label": "사족 보행 로봇 · 반도체",
+                "label": "사족 보행 로봇의 반도체 분야 사례",
                 "filter": {
                   "formFactor": [
                     "quadruped"
@@ -1876,7 +1876,7 @@
             {
               "jump": {
                 "count": 3,
-                "label": "자율이동로봇 · 물류",
+                "label": "자율이동로봇의 물류 분야 사례",
                 "filter": {
                   "formFactor": [
                     "amr"
@@ -3441,9 +3441,9 @@
     "scale": {
       "id": "demand-scale",
       "navLabel": "규모",
-      "title": "공개된 계약 가운데 가장 큰 규모는 500대로 확인됩니다",
+      "title": "공개된 대수 가운데 가장 큰 규모는 500대이며, 배치와 계약이 섞여 있습니다",
       "info": "배치됐거나 계약된 대수를 자료에서 밝힌 사례만 모았습니다. 사례 건수는 시장 규모를 뜻하지 않으며, 대수를 밝히지 않은 사례가 더 많습니다.",
-      "how": "막대는 한 사례에서 공개된 대수입니다.",
+      "how": "막대는 한 사례에서 공개된 대수이며, 막대 옆에 대수의 종류(배치된 대수 또는 계약 대수)를 함께 적었습니다.",
       "vendors": null,
       "interpretation": null,
       "media": null,

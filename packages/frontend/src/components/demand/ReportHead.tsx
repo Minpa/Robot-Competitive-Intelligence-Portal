@@ -27,7 +27,7 @@ export function PeriodToggle({ months, onChange, busy }: { months: DemandMonths;
 
 /**
  * 머리 — 결론 제목은 위의 PageHeader 가 그리고, 여기에는 메타 한 줄(기간·갱신일·근거 자료), 새로 확인된 사례 단추, 구역 목차를 둔다.
- * 새로 확인된 사례가 0건이면 단추는 보이되 비활성이고, 서버가 단추를 주지 않으면(수집 시작 30일 미만) 숨긴다.
+ * 새로 확인된 사례가 0건이거나 서버가 단추를 주지 않으면(수집 시작 30일 미만) 단추를 그리지 않는다.
  */
 export function ReportHead({ head, months, onMonthsChange, busy, showToc = true }: { head: DemandHead; months: DemandMonths; onMonthsChange: (m: DemandMonths) => void; busy?: boolean; showToc?: boolean }) {
   const nav = useReportNav();
@@ -45,20 +45,15 @@ export function ReportHead({ head, months, onMonthsChange, busy, showToc = true 
             )}
           </span>
         ))}
-        {nc &&
-          (nc.jump.count > 0 ? (
-            <JumpButton
-              jump={nc.jump}
-              label={nc.jump.label}
-              className="rounded-full border border-info px-[11px] py-px text-[12.5px] text-info no-underline hover:bg-info-soft hover:text-info"
-            >
-              {nc.label}
-            </JumpButton>
-          ) : (
-            <span className="rounded-full border border-ink-300 px-[11px] py-px text-[12.5px] text-ink-500" title={DEMAND_TEXT.newCasesNone} data-testid="demand-new-chip-disabled">
-              {nc.label}
-            </span>
-          ))}
+        {nc && nc.jump.count > 0 && (
+          <JumpButton
+            jump={nc.jump}
+            label={nc.jump.label}
+            className="rounded-full border border-info px-[11px] py-px text-[12.5px] text-info no-underline hover:bg-info-soft hover:text-info"
+          >
+            {nc.label}
+          </JumpButton>
+        )}
       </div>
       <div className="mt-3">
         <PeriodToggle months={months} onChange={onMonthsChange} busy={busy} />

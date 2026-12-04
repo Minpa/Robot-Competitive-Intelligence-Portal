@@ -77,6 +77,12 @@ export function fmtNum(n: number, maxDecimals = 3): string {
   return `${sign}${int}${d ? `.${d}` : ''}`;
 }
 
+/** 유효숫자 digits 자리까지 (끝의 0 제거, 천 단위 쉼표). 계산식에 실제로 쓴 값을 그 정밀도로 보여 줄 때 쓴다 */
+export function fmtSig(n: number, digits = 4): string {
+  if (!Number.isFinite(n)) return 'NaN';
+  return fmtNum(Number(n.toPrecision(digits)), 10);
+}
+
 export function median(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
@@ -174,6 +180,16 @@ const VERDICT_LABEL = {
 
 // ── 조건·식 계산 ──────────────────────────────────────────────────
 
+/** 한 단계의 결과를 맞추는 규칙 (nearest: 반올림, ceil: 올림) */
+export interface StepRounding {
+  mode: 'nearest' | 'ceil';
+  step: number;
+}
+
+export function roundingRuleText(r: StepRounding): string {
+  return `${fmtNum(r.step, 4)} 단위 ${r.mode === 'ceil' ? '올림' : '반올림'}`;
+}
+
 export interface SheetValues {
   /** 식에 쓰는 원래 값 (반올림 전) */
   raw: Record<string, number>;
@@ -182,6 +198,8 @@ export interface SheetValues {
   conditions: DemandCondition[];
   /** DB 대체에 쓰인 표본 수 (대체된 조건만) */
   dbSamples: Record<string, number>;
+  /** 단계별 결과를 맞춘 규칙 (환산 근거 문구에 밝힌다) */
+  rounding: Record<string, StepRounding>;
 }
 
 function dbMedian(metric: 'robot_weight_kg' | 'robot_payload_kg', robots: readonly SpecRobot[]): { n: number; value: number | null } {
@@ -195,6 +213,7 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
   const display: Record<string, number> = {};
   const conditions: DemandCondition[] = [];
   const dbSamples: Record<string, number> = {};
+  const rounding: Record<string, StepRounding> = {};
 
   for (const c of sheet.conditions) {
     let value = c.value;
@@ -233,14 +252,34 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
     const v = evaluateExpression(s.expr, raw);
     raw[s.id] = v;
     display[s.id] = s.round ? roundTo(v, s.round.mode, s.round.step) : Number(v.toFixed(s.decimals ?? 2));
+    rounding[s.id] = s.round ?? { mode: 'nearest', step: Number((10 ** -(s.decimals ?? 2)).toFixed(4)) };
   }
-  return { raw, display, conditions, dbSamples };
+  return { raw, display, conditions, dbSamples, rounding };
 }
 
-/** 환산 근거 문구의 자리표시자를 값으로 바꾼다. {id} 는 화면 값, {id.raw} 는 반올림 전 값(소수 셋째 자리까지) */
-export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'>): string {
-  return template.replace(/\{([a-z][a-z0-9_]*)(\.raw)?\}/g, (_m, id: string, isRaw: string | undefined) => {
-    if (isRaw) return fmtNum(values.raw[id] ?? NaN, 3);
+/**
+ * 환산 근거 문구의 자리표시자를 값으로 바꾼다.
+ *  - `{id}`: 화면 값(반올림 후)
+ *  - `{id.raw}`: 계산에 실제로 쓴 값. 유효숫자 4자리로 보이되, 그 값을 같은 규칙으로 맞췄을 때 화면 값과 달라지면 자리를 늘린다
+ *  - `{id.rule}`: 결과를 맞춘 규칙 (예: `5 단위 반올림`)
+ * 독자가 줄에 보이는 숫자로 다시 계산해도 보이는 결과가 나오게 하려는 것이다.
+ */
+export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'> & Partial<Pick<SheetValues, 'rounding'>>): string {
+  return template.replace(/\{([a-z][a-z0-9_]*)(\.raw|\.rule)?\}/g, (_m, id: string, kind: string | undefined) => {
+    if (kind === '.rule') {
+      const r = values.rounding?.[id];
+      return r ? roundingRuleText(r) : '';
+    }
+    if (kind === '.raw') {
+      const raw = values.raw[id] ?? NaN;
+      const r = values.rounding?.[id];
+      let digits = 4;
+      if (r && Number.isFinite(raw)) {
+        const want = roundTo(raw, r.mode, r.step);
+        while (digits < 9 && roundTo(Number(raw.toPrecision(digits)), r.mode, r.step) !== want) digits += 1;
+      }
+      return fmtSig(raw, digits);
+    }
     return fmtNum(values.display[id] ?? NaN, 3);
   });
 }

@@ -92,7 +92,6 @@ export const DEMAND_TEXT = {
   periodLabel: '집계 기간',
   periodRecalc: '다시 계산하는 중입니다.',
   tocLabel: '이 리포트의 구역',
-  newCasesNone: '새로 확인된 사례가 없어 목록으로 이동하지 않습니다.',
   infoLabel: '이 숫자를 센 방법',
   infoSectionLabel: '이 구역의 설명',
   summaryHint: '밑줄이 있는 숫자와 "근거 보기"를 누르면 아래 목록에서 해당하는 사례만 볼 수 있습니다.',
@@ -172,8 +171,13 @@ export function listAllSentence(total: number): string {
   return `전체 사례 ${formatCount(total)}건을 최근 순으로 보여 줍니다.`;
 }
 
+/**
+ * 조건을 건 목록 위 문장. 이름이 이미 `…사례`로 끝나면 그대로 이어 붙이고(`최근 30일 동안 새로 확인된 사례 17건`),
+ * 그렇지 않으면 `…에 해당하는 사례`로 풀어 쓴다(`이족 휴머노이드에 해당하는 사례 47건`). 사례가 두 번 겹치지 않게 한다.
+ */
 export function listFilterSentence(label: string, total: number): string {
-  return `${label}에 해당하는 사례 ${formatCount(total)}건`;
+  const name = label.trim();
+  return /사례$/.test(name) ? `${name} ${formatCount(total)}건` : `${name}에 해당하는 사례 ${formatCount(total)}건`;
 }
 
 export function moreLabel(remaining: number): string {

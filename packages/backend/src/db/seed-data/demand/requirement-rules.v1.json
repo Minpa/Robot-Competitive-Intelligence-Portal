@@ -281,23 +281,27 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (한 팔 하중 {per_arm} kg × {reach} m + 팔 무게 {arm_mass} kg × {arm_com} m) × 9.81 ≈ {static} Nm"
+          "text": "= (한 팔 하중 {per_arm.raw} kg × {reach} m + 팔 무게 {arm_mass.raw} kg × {arm_com.raw} m) × 9.81 = {static.raw} Nm"
         },
         {
           "label": "피크 토크",
-          "text": "= {static} Nm × 가속·안전 계수 {dyn} ≈ {peak} Nm"
+          "text": "= {static.raw} Nm × 가속·안전 계수 {dyn} = {peak.raw} Nm → {peak} Nm ({peak.rule})"
         },
         {
           "label": "정격 토크",
-          "text": "≈ 정적 토크 {rated} Nm (하중을 든 채 유지)"
+          "text": "= 정적 토크 {static.raw} Nm → {rated} Nm ({rated.rule}), 하중을 든 채 유지하는 값"
         },
         {
           "label": "관절 속도",
-          "text": "= {speed} m/s ÷ {reach} m ≈ {joint_rpm} rpm, 속도 여유 {speed_margin}배 → {rated_speed} rpm"
+          "text": "= {speed} m/s ÷ {reach} m × 9.549 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
+        },
+        {
+          "label": "정격 속도",
+          "text": "= {joint_rpm.raw} rpm × 속도 여유 {speed_margin}배 = {rated_speed.raw} rpm → {rated_speed} rpm ({rated_speed.rule})"
         },
         {
           "label": "무게 한도",
-          "text": "= 로봇 {robot_weight} kg × 팔 {arm_share} × 어깨 몫 {joint_share} ≈ {weight} kg"
+          "text": "= 로봇 {robot_weight} kg × 팔 {arm_share} × 어깨 몫 {joint_share} = {weight.raw} kg → {weight} kg ({weight.rule})"
         }
       ],
       "items": [
@@ -714,23 +718,23 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (공구 {tool_mass} kg × {reach} m + 전완 {fore_mass} kg × {fore_com} m) × 9.81 ≈ {static} Nm"
+          "text": "= (공구 {tool_mass} kg × {reach} m + 전완 {fore_mass.raw} kg × {fore_com.raw} m) × 9.81 = {static.raw} Nm"
         },
         {
           "label": "작업 토크",
-          "text": "= {static} Nm + 체결 반력 {fasten_torque} Nm × {reaction_factor} ≈ {work} Nm"
+          "text": "= {static.raw} Nm + 체결 반력 {fasten_torque} Nm × {reaction_factor} = {work.raw} Nm"
         },
         {
           "label": "피크 토크",
-          "text": "= {work} Nm × 가속·안전 계수 {dyn} ≈ {peak} Nm"
+          "text": "= {work.raw} Nm × 가속·안전 계수 {dyn} = {peak.raw} Nm → {peak} Nm ({peak.rule})"
         },
         {
           "label": "각도 정밀도",
-          "text": "= {tip_tol} mm ÷ {reach_mm} mm ≈ {angle_deg.raw}° → 출력단 ±{angle_deg}° 이하"
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.296 (rad을 도로 환산) = {angle_deg.raw}° → 출력단 ±{angle_deg}° 이하 ({angle_deg.rule})"
         },
         {
           "label": "토크 측정 오차",
-          "text": "= 체결 허용 ±{fasten_tol}% ÷ 3 ≈ {meas_err}%"
+          "text": "= 체결 허용 ±{fasten_tol}% ÷ 3 = {meas_err.raw}% → {meas_err}% ({meas_err.rule})"
         }
       ],
       "items": [
@@ -1061,19 +1065,19 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (로봇 {robot_weight} kg + 운반 {carry} kg) × 9.81 × {lever} m ≈ {static} Nm (한 다리 지지)"
+          "text": "= (로봇 {robot_weight} kg + 운반 {carry.raw} kg) × 9.81 × {lever} m = {static.raw} Nm (한 다리 지지)"
         },
         {
           "label": "피크 토크",
-          "text": "= {static} Nm × 착지 충격 계수 {impact} ≈ {peak} Nm"
+          "text": "= {static.raw} Nm × 착지 충격 계수 {impact} = {peak.raw} Nm → {peak} Nm ({peak.rule})"
         },
         {
           "label": "정격 토크",
-          "text": "≈ 지지기 정적 토크 {static} Nm × 평균 비율 {duty_ratio} ≈ {rated} Nm"
+          "text": "= 지지기 정적 토크 {static.raw} Nm × 평균 비율 {duty_ratio} = {rated.raw} Nm → {rated} Nm ({rated.rule})"
         },
         {
           "label": "최대 속도",
-          "text": "= 무릎 최대 {knee_rad_s} rad/s ≈ {max_rpm} rpm"
+          "text": "= 무릎 최대 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
         }
       ],
       "items": [
@@ -1375,19 +1379,19 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= {per_leg} kg × 9.81 × {lever} m ≈ {static} Nm (대각선 두 다리 지지)"
+          "text": "= {per_leg.raw} kg × 9.81 × {lever} m = {static.raw} Nm (대각선 두 다리 지지)"
         },
         {
           "label": "피크 토크",
-          "text": "= {static} Nm × 착지 충격 계수 {impact} ≈ {peak} Nm"
+          "text": "= {static.raw} Nm × 착지 충격 계수 {impact} = {peak.raw} Nm → {peak} Nm ({peak.rule})"
         },
         {
           "label": "정격 토크",
-          "text": "≈ 정적 토크 × 평균 비율 {duty_ratio} ≈ {rated} Nm"
+          "text": "= 정적 토크 {static.raw} Nm × 평균 비율 {duty_ratio} = {rated.raw} Nm → {rated} Nm ({rated.rule})"
         },
         {
           "label": "최대 속도",
-          "text": "= 무릎 {knee_rad_s} rad/s ≈ {max_rpm} rpm"
+          "text": "= 무릎 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
         }
       ],
       "items": [
@@ -1685,23 +1689,31 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (가반 {payload} kg × {reach} m + 팔 {arm_mass} kg × {arm_com} m) × 9.81 ≈ {static} Nm"
+          "text": "= (가반 {payload} kg × {reach} m + 팔 {arm_mass} kg × {arm_com.raw} m) × 9.81 = {static.raw} Nm"
         },
         {
           "label": "피크 토크",
-          "text": "= {static} Nm × 가속·안전 계수 {dyn} ≈ {peak} Nm"
+          "text": "= {static.raw} Nm × 가속·안전 계수 {dyn} = {peak.raw} Nm → {peak} Nm ({peak.rule})"
         },
         {
           "label": "정격 토크",
-          "text": "≈ 정적 토크 × 평균 작업 자세 {pose_factor} ≈ {rated} Nm"
+          "text": "= 정적 토크 {static.raw} Nm × 평균 작업 자세 {pose_factor} = {rated.raw} Nm → {rated} Nm ({rated.rule})"
         },
         {
           "label": "관절 속도",
-          "text": "= {tcp_speed} m/s ÷ {reach} m ≈ {joint_rpm} rpm, 속도 여유 {speed_margin}배 → {rated_speed} rpm"
+          "text": "= {tcp_speed} m/s ÷ {reach} m × 9.549 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
+        },
+        {
+          "label": "정격 속도",
+          "text": "= {joint_rpm.raw} rpm × 속도 여유 {speed_margin}배 = {rated_speed.raw} rpm → {rated_speed} rpm ({rated_speed.rule})"
         },
         {
           "label": "각도 정밀도",
-          "text": "= {tip_tol} mm ÷ {reach_mm} mm ≈ {angle_deg.raw}° → 백래시 {backlash} arcmin 이하"
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.296 (rad을 도로 환산) = {angle_deg.raw}°"
+        },
+        {
+          "label": "백래시",
+          "text": "= {angle_deg.raw}° × 60 (도를 arcmin으로 환산) = {backlash.raw} arcmin → 백래시 {backlash} arcmin 이하 ({backlash.rule})"
         }
       ],
       "items": [
@@ -1849,7 +1861,8 @@
         "hours": 4
       },
       "factTarget": "휴머노이드 로봇",
-      "factClause": "4시간 이상 연속 가동할 수 있는 제품은"
+      "factClause": "4시간 이상 연속 가동할 수 있는 제품은",
+      "linkedItem": "duty"
     },
     {
       "id": "backdrivable_direct",

@@ -68,7 +68,7 @@ import {
 import * as T from './demand-report-text.js';
 import { anchorText, buildSheet, fmtNum, headlineOf, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
 import type { RequirementRules } from './demand-requirement-rules.js';
-import { computeCellStats, pickIndustryCards, pickSpecCards, pickTechCards, sheetStance, type CellStat, type TechPick } from './demand-stance.js';
+import { computeCellStats, pickIndustryCards, pickSpecCards, pickTechCards, sheetStance, specCardItemId, type CellStat, type TechPick } from './demand-stance.js';
 import { addDaysYmd, formatCount, quarterOfYmd, withParticle, ymdKst } from './demand-shared.js';
 import { isYoutubeUrl } from './demand-signal-review.js';
 import { resolveThumbnail } from './weekly-brief-compose.js';
@@ -253,7 +253,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     title: title.title,
     titleKind: title.kind,
     meta: [`최근 ${months}개월`, `${ymdKst(now)} 갱신`, `근거 자료 ${sources}건`],
-    newCases: newCases.suppressed
+    newCases: newCases.suppressed || newInPeriod.length === 0
       ? null
       : { windowDays: 30, label: `최근 ${DEMAND_RULES.newCaseWindowDays}일 동안 새로 확인된 사례 ${newInPeriod.length}건`, jump: jumpOf('최근 30일 동안 새로 확인된 사례', { isNew: true }) },
     toc: T.TOC.map((t) => ({ ...t })),
@@ -305,8 +305,8 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
       definition: FORM_FACTORS[id].definitionKo,
       cases: jumpOf(label, { formFactor: [id] }),
       newCount: mine.filter((s) => isNewCase(s, newCases)).length,
-      pilot: jumpOf(`${label} · 실증`, { formFactor: [id], signalType: [...STAGE_PILOT] }),
-      field: jumpOf(`${label} · 현장 사용`, { formFactor: [id], signalType: [...STAGE_FIELD] }),
+      pilot: jumpOf(`${label} 실증 사례`, { formFactor: [id], signalType: [...STAGE_PILOT] }),
+      field: jumpOf(`${label} 현장 사용 사례`, { formFactor: [id], signalType: [...STAGE_FIELD] }),
       flow: { id: dir.label, label: DIRECTION_LABEL_KO[dir.label], glyph: dir.label === 'rising' ? '▲' : dir.label === 'falling' ? '▼' : '' },
     };
   });
@@ -338,9 +338,9 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
       quarter: q,
       ...names,
       isCurrent: q === period.currentQuarter,
-      pilot: jumpOf(`${names.fullLabel} 실증`, { quarter: [q], signalType: [...STAGE_PILOT] }),
-      field: jumpOf(`${names.fullLabel} 현장 사용`, { quarter: [q], signalType: [...STAGE_FIELD] }),
-      total: jumpOf(`${names.fullLabel} 실증과 현장 사용`, { quarter: [q], signalType: [...STAGE_BASE] }),
+      pilot: jumpOf(`${names.fullLabel} 실증 사례`, { quarter: [q], signalType: [...STAGE_PILOT] }),
+      field: jumpOf(`${names.fullLabel} 현장 사용 사례`, { quarter: [q], signalType: [...STAGE_FIELD] }),
+      total: jumpOf(`${names.fullLabel} 실증과 현장 사용 사례`, { quarter: [q], signalType: [...STAGE_BASE] }),
     };
   });
   const histQuarter = (types: readonly SignalTypeId[], qs: readonly string[]) =>
@@ -388,7 +388,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
         const n = cellCount.get(`${r.formFactor}|${c.id}`) ?? 0;
         if (n === 0) return null;
         const f: DemandFilter = { formFactor: [r.formFactor], industry: [c.id] };
-        return { jump: jumpOf(`${r.label} · ${INDUSTRIES[c.id].labelKo}`, f), level: Math.max(1, Math.ceil((n / maxCell) * 5)) as 1 | 2 | 3 | 4 | 5 };
+        return { jump: jumpOf(T.cellLabel(r.formFactor, c.id), f), level: Math.max(1, Math.ceil((n / maxCell) * 5)) as 1 | 2 | 3 | 4 | 5 };
       }),
     })),
   };
@@ -466,7 +466,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
   const scale: DemandScaleSection = {
     id: 'demand-scale',
     navLabel: '규모',
-    title: T.scaleTitle(top1 ? { units: top1.units as number, kind: top1.unitsKind === 'ordered' ? 'ordered' : 'deployed' } : null),
+    title: T.scaleTitle(top1 ? { units: top1.units as number } : null, scaleRows.map((s) => (s.unitsKind === 'ordered' ? 'ordered' : 'deployed'))),
     info: T.SCALE_INFO,
     how: T.SCALE_HOW,
     vendors: null,
@@ -508,7 +508,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
   const industryPicks = pickIndustryCards(cells);
   const industryCards: DemandProposalCard[] = industryPicks.map(({ cell, stance }) => {
     const f: DemandFilter = { formFactor: [cell.formFactor], industry: [cell.industry] };
-    const label = `${FORM_FACTORS[cell.formFactor].labelKo} · ${INDUSTRIES[cell.industry].labelKo}`;
+    const label = T.cellLabel(cell.formFactor, cell.industry);
     return {
       id: `industry:${cell.formFactor}:${cell.industry}`,
       category: 'industry',
@@ -526,7 +526,10 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
   });
 
   // ── 검토 제안: 기술 ──
-  const techPicks = pickTechCards(cur, input.specFacts, rules);
+  // 사양 카드가 될 사양서를 먼저 정하고, 같은 대상을 가리키는 기술 주제는 그 사양서의 비교 결과를 따른다
+  const specPicks = pickSpecCards(built.map((b) => ({ built: b.built, caseCount: b.caseCount })));
+  const specSheets = [...specPicks.map((p) => p.built), ...built.map((b) => b.built).filter((b) => !specPicks.some((p) => p.built === b))].map((b) => ({ built: b }));
+  const techPicks = pickTechCards(cur, input.specFacts, rules, specSheets);
   const techCards: DemandProposalCard[] = techPicks.map((p) => {
     const f: DemandFilter = { formFactor: [p.formFactor] };
     const published = activePub?.tech.find((t) => t.key === p.key && t.stance === p.stance && t.text.trim() !== '');
@@ -548,7 +551,6 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
   });
 
   // ── 검토 제안: 액추에이터 사양 ──
-  const specPicks = pickSpecCards(built.map((b) => ({ built: b.built, caseCount: b.caseCount })));
   const specCards: DemandProposalCard[] = specPicks.map((p) => {
     const b = p.built;
     const sheet = b.sheet;
@@ -556,7 +558,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     const filter = built.find((x) => x.built === b)!.filter;
     const joint = withParticle(sheet.joint, '은/는');
     const anchor = anchorText(rule, b.values);
-    const keyCompared = sheet.items.find((i) => i.isKey && i.verdict.id !== 'unknown')!;
+    const keyCompared = sheet.items.find((i) => i.id === specCardItemId(p))!;
     let text: string;
     let why: string;
     if (p.stance === 'lead') {
@@ -627,7 +629,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
       const f: DemandFilter = { formFactor: [c.formFactor], industry: [c.industry] };
       cands.push({
         kind: 'growth', score: 100 + c.recent, recent: c.recent, id: `growth:${c.formFactor}:${c.industry}`,
-        take: () => ({ kind: 'growth', text: T.takeawayGrowth(c.formFactor, c.industry), basis: T.takeawayGrowthBasis(c.recent, c.previous), weight: weightOf(f, `${T.ffLabel(c.formFactor)} · ${T.indLabel(c.industry)}`), thumb: thumbOf(poolOf(f)) }),
+        take: () => ({ kind: 'growth', text: T.takeawayGrowth(c.formFactor, c.industry), basis: T.takeawayGrowthBasis(c.recent, c.previous), weight: weightOf(f, T.cellLabel(c.formFactor, c.industry)), thumb: thumbOf(poolOf(f)) }),
       });
     }
     for (const c of conversions) {
@@ -671,7 +673,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
         const f: DemandFilter = { formFactor: [c.formFactor], industry: [c.industry] };
         cands.push({
           kind: 'new_cell', score: 65, recent: c.recent, id: `new_cell:${c.formFactor}:${c.industry}`,
-          take: () => ({ kind: 'new_cell', text: T.takeawayNewCell(c.formFactor, c.industry), basis: T.takeawayNewCellBasis(c.firstDate, c.historyCount), weight: weightOf(f, `${T.ffLabel(c.formFactor)} · ${T.indLabel(c.industry)}`), thumb: thumbOf(poolOf(f)) }),
+          take: () => ({ kind: 'new_cell', text: T.takeawayNewCell(c.formFactor, c.industry), basis: T.takeawayNewCellBasis(c.firstDate, c.historyCount), weight: weightOf(f, T.cellLabel(c.formFactor, c.industry)), thumb: thumbOf(poolOf(f)) }),
         });
       }
     }
@@ -684,7 +686,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
       const f: DemandFilter = { formFactor: [r.id], industry: [best[0]] };
       cands.push({
         kind: 'concentration', score: 60, recent: 0, id: `concentration:${r.id}`,
-        take: () => ({ kind: 'concentration', text: T.takeawayConcentration(r.id, best[0]), basis: T.takeawayConcentrationBasis(months, r.id, r.count, best[1]), weight: weightOf(f, `${T.ffLabel(r.id)} · ${T.indLabel(best[0])}`), thumb: thumbOf(poolOf(f)) }),
+        take: () => ({ kind: 'concentration', text: T.takeawayConcentration(r.id, best[0]), basis: T.takeawayConcentrationBasis(months, r.id, r.count, best[1]), weight: weightOf(f, T.cellLabel(r.id, best[0])), thumb: thumbOf(poolOf(f)) }),
       });
     }
     const missing = FORM_FACTOR_IDS.filter((id) => id !== 'other' && !ffCounts.some((r) => r.id === id));

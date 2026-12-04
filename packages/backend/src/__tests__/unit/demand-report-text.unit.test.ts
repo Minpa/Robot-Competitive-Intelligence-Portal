@@ -63,10 +63,11 @@ describe('section titles', () => {
     expect(T.industryTitle([{ id: 'battery', count: 3 }, { id: 'food', count: 3 }, { id: 'retail', count: 2 }]).title).toBe('사례는 배터리와 식품 위주로 파악되고 있습니다'); // 6/8 = 75%
     expect(T.industryTitle([]).title).toBe('산업이 확인된 사례가 아직 없습니다');
   });
-  it('scale title names the kind of the top case', () => {
-    expect(T.scaleTitle({ units: 1240, kind: 'ordered' })).toBe('공개된 계약 가운데 가장 큰 규모는 1,240대로 확인됩니다');
-    expect(T.scaleTitle({ units: 30, kind: 'deployed' })).toBe('공개된 배치 가운데 가장 큰 규모는 30대로 확인됩니다');
-    expect(T.scaleTitle(null)).toBe('대수를 밝힌 사례가 아직 확인되지 않았습니다');
+  it('scale title names the kind when there is only one, and stays neutral when mixed', () => {
+    expect(T.scaleTitle({ units: 1240 }, ['ordered', 'ordered'])).toBe('공개된 계약 대수 가운데 가장 큰 규모는 1,240대로 확인됩니다');
+    expect(T.scaleTitle({ units: 30 }, ['deployed'])).toBe('공개된 배치 대수 가운데 가장 큰 규모는 30대로 확인됩니다');
+    expect(T.scaleTitle({ units: 1240 }, ['ordered', 'deployed', 'deployed'])).toBe('공개된 대수 가운데 가장 큰 규모는 1,240대이며, 배치와 계약이 섞여 있습니다');
+    expect(T.scaleTitle(null, [])).toBe('대수를 밝힌 사례가 아직 확인되지 않았습니다');
   });
 });
 

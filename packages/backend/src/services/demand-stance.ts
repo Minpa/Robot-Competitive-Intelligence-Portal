@@ -2,8 +2,12 @@
  * 검토 제안의 선정과 표시(경쟁사 대응 / 선점 가능) 규칙 — 순수.
  *
  *  - 산업 칸: 폼팩터 × 산업 칸의 공급사 수, 현장 사용 건수, 방향으로 분류한다
- *  - 기술 칸: 규칙 파일의 기술 주제 5개를 공개 사양 탐침(보유 비중)으로 분류한다
+ *  - 기술 칸: 규칙 파일의 기술 주제 5개를 공개 사양 탐침(보유 비중)으로 분류한다.
+ *    단, 주제가 사양 항목과 같은 대상을 가리키면(규칙 파일의 `linkedItem`) 그 항목의 경쟁 제품 범위 비교 결과를 먼저 따른다
  *  - 액추에이터 사양 칸: 사양서 계산 결과에서 파생한다
+ *
+ * 같은 대상의 입장 통일 규칙: 경쟁 제품의 공개 범위와 비교할 수 있는 수치 근거가 있으면 비교 결과(요구 수준이 범위보다 높으면 선점 가능,
+ * 아니면 경쟁사 대응)를 쓰고, 비교할 근거가 없을 때만 주제 규칙(보유 비중)을 쓴다.
  * 기준값은 모두 DEMAND_RULES 에서 가져온다.
  */
 
@@ -140,6 +144,24 @@ export interface TechProbeResult {
   hits: number;
 }
 
+/** 비교 결과 → 입장. 요구 수준이 경쟁 제품 범위보다 높으면 선점 가능, 범위 안이거나 이미 충족하면 경쟁사 대응 */
+export const stanceOfVerdict = (v: 'harder' | 'inside' | 'met'): DemandStanceId => (v === 'harder' ? 'lead' : 'respond');
+
+/**
+ * 기술 주제와 같은 대상인 사양 항목의 입장.
+ * @param sheets 사양서 후보. 앞에 둔 것을 먼저 쓴다 (화면에 카드로 나오는 사양서를 앞에 둔다)
+ * 주제의 폼팩터가 사양서 대상에 들고, 그 사양서에 연결 항목이 있으며, 경쟁 제품 범위와 비교됐을 때만 값을 돌려준다.
+ */
+export function linkedItemStance(theme: TechThemeRule, ff: FormFactorId, sheets: readonly { built: BuiltSheet }[]): DemandStanceId | null {
+  if (!theme.linkedItem) return null;
+  for (const { built } of sheets) {
+    if (!(built.rule.match.formFactor as readonly string[]).includes(ff)) continue;
+    const item = built.sheet.items.find((i) => i.id === theme.linkedItem);
+    if (item && item.verdict.id !== 'unknown') return stanceOfVerdict(item.verdict.id);
+  }
+  return null;
+}
+
 export function techProbe(theme: TechThemeRule, ff: FormFactorId, facts: SpecFacts, rules: RequirementRules): TechProbeResult {
   const probe = theme.probe;
   if (probe.kind === 'runtimeAtLeast') {
@@ -175,7 +197,7 @@ export interface TechPick {
 }
 
 /** 기술 주제 후보를 만들고 한 표시당 1장씩(없으면 같은 표시 2장) 최대 2장을 고른다 */
-export function pickTechCards(cur: readonly ReportSignal[], facts: SpecFacts, rules: RequirementRules): TechPick[] {
+export function pickTechCards(cur: readonly ReportSignal[], facts: SpecFacts, rules: RequirementRules, sheets: readonly { built: BuiltSheet }[] = []): TechPick[] {
   const cands: TechPick[] = [];
   rules.techThemes.forEach((theme, themeIndex) => {
     let best: TechPick | null = null;
@@ -194,7 +216,7 @@ export function pickTechCards(cur: readonly ReportSignal[], facts: SpecFacts, ru
       const probe = techProbe(theme, ff, facts, rules);
       if (probe.known < DEMAND_RULES.techProbeMinKnown) continue;
       const share = probe.hits / probe.known;
-      const stance: DemandStanceId = share >= DEMAND_RULES.techStanceRespondShare - 1e-9 ? 'respond' : 'lead';
+      const stance: DemandStanceId = linkedItemStance(theme, ff, sheets) ?? (share >= DEMAND_RULES.techStanceRespondShare - 1e-9 ? 'respond' : 'lead');
       const cand: TechPick = { key: `${theme.id}:${ff}`, theme, themeIndex, formFactor: ff, cases, fieldCases: field, pilotCases: pilot, stance, share, probe };
       if (!best || cases.length > best.cases.length || (cases.length === best.cases.length && FORM_FACTOR_IDS.indexOf(ff) < FORM_FACTOR_IDS.indexOf(best.formFactor))) best = cand;
     }
@@ -216,6 +238,12 @@ export interface SpecPick {
 export function sheetStance(b: Pick<BuiltSheet, 'hasComparableKey' | 'leadItem'>): DemandStanceId | null {
   if (!b.hasComparableKey) return null;
   return b.leadItem ? 'lead' : 'respond';
+}
+
+/** 사양 카드가 말하는 항목: 선점 가능이면 앞서는 항목, 경쟁사 대응이면 비교된 첫 핵심 항목 */
+export function specCardItemId(p: Pick<SpecPick, 'built' | 'stance'>): string | null {
+  if (p.stance === 'lead') return p.built.leadItem?.item.id ?? null;
+  return p.built.sheet.items.find((i) => i.isKey && i.verdict.id !== 'unknown')?.id ?? null;
 }
 
 /** 사례가 많은 시트 순으로 최대 2장 */

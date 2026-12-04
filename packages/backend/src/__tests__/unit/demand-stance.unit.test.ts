@@ -2,7 +2,7 @@
  * 산업 칸 분류 경계(공급사 2/3, 현장 사용 2/3, 감소 추세 제외, 사례 3 미만), 점수와 선정, 기술 주제 임계 0.30 경계와 표본 6 미만 제외, 사양 카드 표시
  */
 import { describe, it, expect } from 'vitest';
-import { cellScore, classifyCell, computeCellStats, pickIndustryCards, pickPair, pickSpecCards, pickTechCards, sheetStance, techProbe, type CellStat } from '../../services/demand-stance.js';
+import { cellScore, classifyCell, computeCellStats, linkedItemStance, pickIndustryCards, pickPair, pickSpecCards, pickTechCards, sheetStance, specCardItemId, stanceOfVerdict, techProbe, type CellStat } from '../../services/demand-stance.js';
 import { resolvePeriod } from '../../services/demand-aggregate.js';
 import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
 import { buildSheet, EMPTY_SPEC_FACTS, type SpecFacts, type SpecProduct, type SpecRobot } from '../../services/demand-requirement.js';
@@ -151,5 +151,38 @@ describe('spec cards', () => {
     const picks = pickSpecCards([{ built: a, caseCount: 3 }, { built: c, caseCount: 9 }, { built: d, caseCount: 5 }]);
     expect(picks.map((p) => p.built.sheet.id)).toEqual(['biped_walking', 'quadruped_patrol']);
     expect(pickSpecCards([{ built: built('tote_transport', EMPTY_SPEC_FACTS), caseCount: 3 }])).toEqual([]);
+  });
+});
+
+describe('same-target stance (technical theme linked to a sheet item)', () => {
+  const jump = { count: 1, label: 'x', filter: {} };
+  const robots = (runtimes: number[]): SpecRobot[] => runtimes.map((h, i) => ({ id: `r${i}`, name: 'r', vendor: 'A', locomotion: 'bipedal', weightKg: 62, payloadKg: 15, runtimeH: h }));
+  const theme = rules.techThemes.find((t) => t.id === 'continuous_duty')!;
+  const tote = (f: SpecFacts) => ({ built: buildSheet(rules.sheets.find((s) => s.id === 'tote_transport')!, rules, f, jump) });
+  const enough = [...cases('biped_humanoid', 3, 'pilot'), ...cases('biped_humanoid', 3, 'deployment')];
+
+  it('verdict to stance', () => {
+    expect(stanceOfVerdict('harder')).toBe('lead');
+    expect(stanceOfVerdict('inside')).toBe('respond');
+    expect(stanceOfVerdict('met')).toBe('respond');
+  });
+  it('the comparison result wins over the topic share rule', () => {
+    const facts: SpecFacts = { products: [], robots: robots([3, 4, 5, 6, 6, 7]) }; // 4시간 이상 5/6 이므로 주제 규칙만으로는 경쟁사 대응
+    expect(pickTechCards(enough, facts, rules).find((p) => p.theme.id === 'continuous_duty')).toMatchObject({ stance: 'respond' });
+    expect(linkedItemStance(theme, 'biped_humanoid', [tote(facts)])).toBe('lead'); // 요구 8시간은 경쟁 로봇의 최대 7시간보다 높다
+    expect(pickTechCards(enough, facts, rules, [tote(facts)]).find((p) => p.theme.id === 'continuous_duty')).toMatchObject({ stance: 'lead' });
+  });
+  it('falls back to the topic rule when nothing is comparable or the form factor is not covered', () => {
+    const facts: SpecFacts = { products: [], robots: robots([3, 4, 5, 6, 6, 7]) };
+    expect(linkedItemStance(theme, 'biped_humanoid', [tote(EMPTY_SPEC_FACTS)])).toBeNull();
+    expect(linkedItemStance(theme, 'mobile_manipulator', [tote(facts)])).toBeNull();
+    expect(linkedItemStance(rules.techThemes.find((t) => t.id === 'torque_sensing')!, 'biped_humanoid', [tote(facts)])).toBeNull();
+    expect(pickTechCards(enough, facts, rules, [tote(EMPTY_SPEC_FACTS)]).find((p) => p.theme.id === 'continuous_duty')).toMatchObject({ stance: 'respond' });
+  });
+  it('a spec card names the lead item, or the first compared key item when it responds', () => {
+    const b = tote({ products: [], robots: robots([3, 4, 5, 6, 6, 7]) }).built;
+    expect(b.leadItem?.item.id).toBe('duty');
+    expect(specCardItemId({ built: b, stance: 'lead' })).toBe('duty');
+    expect(specCardItemId({ built: b, stance: 'respond' })).toBe('duty'); // 비교된 핵심 항목은 이것뿐
   });
 });

@@ -51,3 +51,8 @@ export function CaseThumb({
     <div className={box}>{inner}</div>
   );
 }
+
+/** 영상이 아닌 사례의 자리 표시 — 썸네일과 같은 크기·바탕이라 왼쪽 칸이 비어 보이지 않고 글이 같은 줄에서 시작한다. 좁은 화면에서는 숨긴다 */
+export function CaseThumbPlaceholder({ className }: { className?: string }) {
+  return <span aria-hidden className={cn('hidden aspect-video w-full rounded-[8px] bg-ink-800 min-[480px]:block', className)} data-testid="demand-thumb-placeholder" />;
+}

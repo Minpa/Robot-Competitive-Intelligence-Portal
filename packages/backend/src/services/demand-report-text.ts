@@ -10,6 +10,8 @@ import { formatCount, formatPercent, withParticle } from './demand-shared.js';
 
 export const ffLabel = (id: FormFactorId): string => FORM_FACTORS[id].labelKo;
 export const indLabel = (id: IndustryId): string => INDUSTRIES[id].labelKo;
+/** 형태와 산업 조합의 이름 — 목록 위 문장이 `…분야 사례 n건` 으로 자연스럽게 이어지도록 명사구로 끝낸다 */
+export const cellLabel = (ff: FormFactorId, ind: IndustryId): string => `${ffLabel(ff)}의 ${indLabel(ind)} 분야 사례`;
 
 // ── 고정 문구 ─────────────────────────────────────────────────────
 
@@ -119,9 +121,16 @@ export function industryTitle(rank: { id: IndustryId; count: number }[]): Indust
   return { title: `사례는 ${indLabel(a.id)} 분야에 가장 많고 여러 산업에 나뉘어 있습니다`, basisKey };
 }
 
-export function scaleTitle(top: { units: number; kind: 'ordered' | 'deployed' } | null): string {
+/**
+ * 규모 제목. 막대에 오른 대수의 종류가 하나뿐이면 그 종류를, 섞여 있으면 중립 표현을 쓴다.
+ * @param kinds 막대에 오른 사례들의 대수 종류 (중복 허용)
+ */
+export function scaleTitle(top: { units: number } | null, kinds: readonly ('ordered' | 'deployed')[]): string {
   if (!top) return '대수를 밝힌 사례가 아직 확인되지 않았습니다';
-  return `공개된 ${top.kind === 'ordered' ? '계약' : '배치'} 가운데 가장 큰 규모는 ${formatCount(top.units)}대로 확인됩니다`;
+  const set = new Set(kinds);
+  const size = formatCount(top.units);
+  if (set.size === 1) return `공개된 ${set.has('ordered') ? '계약' : '배치'} 대수 가운데 가장 큰 규모는 ${size}대로 확인됩니다`;
+  return `공개된 대수 가운데 가장 큰 규모는 ${size}대이며, 배치와 계약이 섞여 있습니다`;
 }
 
 // ── 구역 문구 ─────────────────────────────────────────────────────
@@ -150,7 +159,7 @@ export const REQUIREMENT_INFO = '요구 수준은 공개된 작업 조건(가반
 export const REQUIREMENT_HOW = '활용 사례를 고르면 작업 조건, 환산 근거, 항목별 요구 수준과 경쟁 제품의 공개 범위를 볼 수 있습니다. 요구 수준은 모두 추정값입니다.';
 export const REQUIREMENT_EMPTY = '활용 사례별 요구 수준은 해당 사례가 확인되면 표시됩니다.';
 
-export const SCALE_HOW = '막대는 한 사례에서 공개된 대수입니다.';
+export const SCALE_HOW = '막대는 한 사례에서 공개된 대수이며, 막대 옆에 대수의 종류(배치된 대수 또는 계약 대수)를 함께 적었습니다.';
 export const SCALE_INFO = '배치됐거나 계약된 대수를 자료에서 밝힌 사례만 모았습니다. 사례 건수는 시장 규모를 뜻하지 않으며, 대수를 밝히지 않은 사례가 더 많습니다.';
 export const scaleEmpty = (undisclosed: number): string => `대수를 밝히지 않은 ${undisclosed}건은 규모를 가늠할 수 없습니다.`;
 
@@ -212,7 +221,7 @@ export function methodItems(rulesVersion: string): string[] {
     `흐름은 최근 2개 분기와 그 앞 2개 분기를 비교하여 ${ratio}% 이상 차이가 날 때만 증가 추세 또는 감소 추세로 표시합니다.`,
     `새로 확인된 사례는 처음 수집된 시각이 최근 ${DEMAND_RULES.newCaseWindowDays}일 이내인 사례입니다.`,
     `근거의 무게는 사례가 ${DEMAND_RULES.evidenceMediumMin}건 미만이면 근거 부족, ${DEMAND_RULES.evidenceMediumMin}건 이상이면 근거 보통, ${DEMAND_RULES.evidenceStrongMin}건 이상이고 당사자 공식 발표가 ${DEMAND_RULES.evidenceStrongOfficialMin}건 이상이면 근거 충분입니다.`,
-    '경쟁사 대응은 이미 여러 회사가 들어왔거나 현장 사용이 자리 잡아 맞춰야 하는 경우이고, 선점 가능은 참여 회사가 적고 현장 사용이 아직 크지 않거나 경쟁 제품의 공개 수준을 넘는 요구가 있는 경우입니다.',
+    '경쟁사 대응은 이미 여러 회사가 들어왔거나 현장 사용이 자리 잡아 맞춰야 하는 경우이고, 선점 가능은 참여 회사가 적고 현장 사용이 아직 크지 않거나 경쟁 제품의 공개 수준을 넘는 요구가 있는 경우입니다. 기술 주제와 사양 항목이 같은 대상을 가리키면(예: 연속 가동) 경쟁 제품의 공개 범위와 비교한 결과로 표시를 정하므로 두 곳의 표시가 같습니다.',
     `요구 수준은 환산 규칙 ${rulesVersion}으로 계산한 연구소 검토 전 추정값이며, 경쟁 제품의 범위는 제조사가 공개한 사양에만 근거합니다.`,
     '기술 제안과 해석 문장은 AI가 규칙으로 계산한 사실만 바탕으로 쓰고 관리자가 검토한 뒤 게시합니다.',
     '검토 제안은 외부에 공개된 흐름에만 근거하며, 연구소 내부 여건은 반영하지 않았습니다.',
