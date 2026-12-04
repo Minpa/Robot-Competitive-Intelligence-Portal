@@ -69,8 +69,9 @@ function recheck(line: string): string | null {
       results += 1;
     } else {
       if (p.numbers !== 1) return `result part must be one number: ${line}`;
-      const tol = 0.5 * 10 ** -p.decimals + Math.abs(p.value) * 2e-3;
-      if (Math.abs(formula.value! - p.value) > tol) return `recomputed ${formula.value} but line shows ${p.value}: ${line}`;
+      // 보이는 입력값으로 다시 계산해 결과의 표시 자릿수에서 반올림하면 보이는 결과와 정확히 같아야 한다
+      const again = Number(formula.value!.toFixed(p.decimals));
+      if (again !== p.value) return `recomputed ${formula.value} (${again} at ${p.decimals} decimals) but line shows ${p.value}: ${line}`;
       last = p.value;
       results += 1;
     }
@@ -80,11 +81,12 @@ function recheck(line: string): string | null {
 
 describe('calc line recomputation (helper self-check)', () => {
   it('accepts a consistent line and rejects one computed from rounded inputs', () => {
-    expect(recheck('= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.4 Nm')).toBeNull();
+    expect(recheck('= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.40265 Nm')).toBeNull();
+    expect(recheck('= 32.05 Nm × 가속·안전 계수 1.8 = 57.68 Nm')).not.toBeNull(); // 보이는 값으로는 57.69
     expect(recheck('= 32.05 Nm × 가속·안전 계수 1.8 = 57.69 Nm → 60 Nm (5 단위 반올림)')).toBeNull();
     expect(recheck('= 32 Nm × 가속·안전 계수 1.8 = 57.4 Nm → 55 Nm (5 단위 반올림)')).not.toBeNull();
     expect(recheck('= (로봇 62 kg + 운반 8 kg) × 9.81 × 0.17 m = 115.9 Nm')).not.toBeNull();
-    expect(recheck('= 12 rad/s × 9.549 (rad/s를 rpm으로 환산) = 114.6 rpm → 110 rpm (10 단위 반올림)')).toBeNull();
+    expect(recheck('= 12 rad/s × 9.5493 (rad/s를 rpm으로 환산) = 114.5916 rpm → 110 rpm (10 단위 반올림)')).toBeNull();
   });
 });
 
@@ -99,6 +101,13 @@ describe('every calc line of every sheet recomputes from the numbers on the line
       });
     }
   }
+});
+
+describe('unresolved placeholders', () => {
+  it('rendering throws instead of leaving braces on the screen', () => {
+    expect(() => renderCalc('= {peak.xyz} Nm', { raw: { peak: 1 }, display: { peak: 1 } })).toThrow(/unresolved/);
+    expect(() => renderCalc('= {peak Nm', { raw: { peak: 1 }, display: { peak: 1 } })).toThrow(/unresolved/);
+  });
 });
 
 describe('what the reader sees', () => {
@@ -117,6 +126,7 @@ describe('what the reader sees', () => {
   });
   it('formats raw values with enough digits to survive the stated rounding', () => {
     expect(fmtSig(115.9335)).toBe('115.9');
+    expect(fmtSig(115.9335, 6)).toBe('115.933');
     expect(renderCalc('{a.raw}', { raw: { a: 57.4999 }, display: { a: 55 }, rounding: { a: { mode: 'nearest', step: 5 } } })).toBe('57.4999');
     expect(renderCalc('{a.raw} ({a.rule})', { raw: { a: 7.5 }, display: { a: 7.5 }, rounding: { a: { mode: 'ceil', step: 0.5 } } })).toBe('7.5 (0.5 단위 올림)');
   });

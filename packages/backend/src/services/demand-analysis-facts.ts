@@ -9,7 +9,8 @@ import { createHash } from 'node:crypto';
 import { FORM_FACTORS, INDUSTRIES } from '../types/demand-taxonomy.js';
 import type { DemandMonths, DemandReport, DemandStanceId } from '../types/demand-report.js';
 import type { ReportStructure } from './demand-report-build.js';
-import { QUARTER_TITLE, techProbeFact, techStageFact, type QuarterBasisKey } from './demand-report-text.js';
+import { techPrimaryFact } from './demand-stance.js';
+import { QUARTER_TITLE, techStageFact, type QuarterBasisKey } from './demand-report-text.js';
 import { vendorLabelOf, type ReportSignal } from './demand-report-defs.js';
 import { ANALYSIS_TECH_MAX } from './demand-analysis-types.js';
 import { clipName } from './demand-shared.js';
@@ -69,7 +70,7 @@ export function buildAnalysisFacts(report: DemandReport, structure: ReportStruct
     const customers = topNames(p.cases, (s) => s.customerName?.trim() || null, 3);
     const n = i + 1;
     const facts: AnalysisFact[] = [
-      { id: `t${n}f1`, text: techProbeFact(p.theme.factTarget, p.probe.known, p.theme.factClause, p.probe.hits) },
+      { id: `t${n}f1`, text: techPrimaryFact(p) },
       { id: `t${n}f2`, text: techStageFact(p.formFactor, p.fieldCases, p.pilotCases) },
     ];
     if (vendors.length > 0) facts.push({ id: `t${n}f3`, text: `${FORM_FACTORS[p.formFactor].labelKo} 사례에 자주 나오는 공급사는 ${vendors.join(', ')}입니다.` });

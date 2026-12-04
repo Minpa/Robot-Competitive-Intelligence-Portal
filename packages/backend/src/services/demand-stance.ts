@@ -12,12 +12,13 @@
  */
 
 import { DEMAND_RULES, FORM_FACTOR_IDS, SIGNAL_TYPES, type DirectionId, type FormFactorId, type IndustryId } from '../types/demand-taxonomy.js';
-import type { DemandStanceId } from '../types/demand-report.js';
+import type { DemandNumericItem, DemandStanceId } from '../types/demand-report.js';
 import { computeDirection, type DemandPeriod } from './demand-aggregate.js';
 import { STAGE_FIELD, vendorKeyOf, type ReportSignal } from './demand-report-defs.js';
-import { cohortProducts, cohortRobots, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
+import { cohortProducts, cohortRobots, fmtNum, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
 import type { RequirementRules, TechThemeRule } from './demand-requirement-rules.js';
-import { quarterOfYmd } from './demand-shared.js';
+import { quarterOfYmd, withParticle } from './demand-shared.js';
+import { techProbeFact } from './demand-report-text.js';
 
 // ── 산업 칸 ───────────────────────────────────────────────────────
 
@@ -147,19 +148,56 @@ export interface TechProbeResult {
 /** 비교 결과 → 입장. 요구 수준이 경쟁 제품 범위보다 높으면 선점 가능, 범위 안이거나 이미 충족하면 경쟁사 대응 */
 export const stanceOfVerdict = (v: 'harder' | 'inside' | 'met'): DemandStanceId => (v === 'harder' ? 'lead' : 'respond');
 
+export interface LinkedBasis {
+  stance: DemandStanceId;
+  verdict: 'harder' | 'inside' | 'met';
+  sheetUseLabel: string;
+  item: DemandNumericItem;
+}
+
 /**
- * 기술 주제와 같은 대상인 사양 항목의 입장.
+ * 기술 주제와 같은 대상인 사양 항목의 비교 결과.
  * @param sheets 사양서 후보. 앞에 둔 것을 먼저 쓴다 (화면에 카드로 나오는 사양서를 앞에 둔다)
  * 주제의 폼팩터가 사양서 대상에 들고, 그 사양서에 연결 항목이 있으며, 경쟁 제품 범위와 비교됐을 때만 값을 돌려준다.
  */
-export function linkedItemStance(theme: TechThemeRule, ff: FormFactorId, sheets: readonly { built: BuiltSheet }[]): DemandStanceId | null {
+export function linkedItemBasis(theme: TechThemeRule, ff: FormFactorId, sheets: readonly { built: BuiltSheet }[]): LinkedBasis | null {
   if (!theme.linkedItem) return null;
   for (const { built } of sheets) {
     if (!(built.rule.match.formFactor as readonly string[]).includes(ff)) continue;
     const item = built.sheet.items.find((i) => i.id === theme.linkedItem);
-    if (item && item.verdict.id !== 'unknown') return stanceOfVerdict(item.verdict.id);
+    if (item && item.verdict.id !== 'unknown') return { stance: stanceOfVerdict(item.verdict.id), verdict: item.verdict.id, sheetUseLabel: built.sheet.useLabel, item };
   }
   return null;
+}
+
+export function linkedItemStance(theme: TechThemeRule, ff: FormFactorId, sheets: readonly { built: BuiltSheet }[]): DemandStanceId | null {
+  return linkedItemBasis(theme, ff, sheets)?.stance ?? null;
+}
+
+/** 비교 근거 문장 — 사양 시트의 같은 항목 값(표본 수, 범위, 요구 수준)을 그대로 쓴다 */
+export function linkedFactText(theme: TechThemeRule, basis: LinkedBasis): string | null {
+  const tpl = theme.linkedFact?.[basis.verdict === 'harder' ? 'lead' : basis.verdict];
+  if (!tpl) return null;
+  const { item } = basis;
+  const c = item.competitor;
+  const unit = item.unit ? ` ${item.unit}` : '';
+  const values: Record<string, string> = {
+    n: String(c.n),
+    item: item.label,
+    edge: item.dir === 'min' ? `최대 ${fmtNum(c.hi ?? 0, 2)}${unit}` : `최소 ${fmtNum(c.lo ?? 0, 2)}${unit}`,
+    range: c.rangeText,
+    sheet: basis.sheetUseLabel,
+    req: `${item.valueText}${unit}`,
+  };
+  return tpl.replace(/\{([a-z]+)(?:@([^}]+))?\}/g, (_m, key: string, josa: string | undefined) => {
+    const v = values[key] ?? '';
+    return josa ? withParticle(v, josa as Parameters<typeof withParticle>[1]) : v;
+  });
+}
+
+/** 기술 카드의 첫 사실 줄: 비교 결과로 입장이 정해졌으면 그 비교 근거, 아니면 주제의 보유 비중 */
+export function techPrimaryFact(p: TechPick): string {
+  return (p.linked ? linkedFactText(p.theme, p.linked) : null) ?? techProbeFact(p.theme.factTarget, p.probe.known, p.theme.factClause, p.probe.hits);
 }
 
 export function techProbe(theme: TechThemeRule, ff: FormFactorId, facts: SpecFacts, rules: RequirementRules): TechProbeResult {
@@ -194,6 +232,8 @@ export interface TechPick {
   stance: DemandStanceId;
   share: number;
   probe: TechProbeResult;
+  /** 같은 대상 사양 항목의 비교 결과(있으면 입장이 이것으로 정해졌다) */
+  linked: LinkedBasis | null;
 }
 
 /** 기술 주제 후보를 만들고 한 표시당 1장씩(없으면 같은 표시 2장) 최대 2장을 고른다 */
@@ -216,8 +256,9 @@ export function pickTechCards(cur: readonly ReportSignal[], facts: SpecFacts, ru
       const probe = techProbe(theme, ff, facts, rules);
       if (probe.known < DEMAND_RULES.techProbeMinKnown) continue;
       const share = probe.hits / probe.known;
-      const stance: DemandStanceId = linkedItemStance(theme, ff, sheets) ?? (share >= DEMAND_RULES.techStanceRespondShare - 1e-9 ? 'respond' : 'lead');
-      const cand: TechPick = { key: `${theme.id}:${ff}`, theme, themeIndex, formFactor: ff, cases, fieldCases: field, pilotCases: pilot, stance, share, probe };
+      const linked = linkedItemBasis(theme, ff, sheets);
+      const stance: DemandStanceId = linked?.stance ?? (share >= DEMAND_RULES.techStanceRespondShare - 1e-9 ? 'respond' : 'lead');
+      const cand: TechPick = { key: `${theme.id}:${ff}`, theme, themeIndex, formFactor: ff, cases, fieldCases: field, pilotCases: pilot, stance, share, probe, linked };
       if (!best || cases.length > best.cases.length || (cases.length === best.cases.length && FORM_FACTOR_IDS.indexOf(ff) < FORM_FACTOR_IDS.indexOf(best.formFactor))) best = cand;
     }
     if (best) cands.push(best);

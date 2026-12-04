@@ -13,7 +13,7 @@ import sample from '@/test/fixtures/demand-report.sample.json';
 import emptySample from '@/test/fixtures/demand-report.empty.json';
 import { CaseListSection } from './CaseListSection';
 import { CaseRow } from './CaseRow';
-import { setLocationHash } from './ReportNav';
+import { isListHash, setLocationHash } from './ReportNav';
 import { listFilterSentence, rowFromCard } from '@/lib/demand-view';
 import { CounterSection } from './CounterSection';
 import { DemandEmptyState } from './DemandEmptyState';
@@ -253,6 +253,14 @@ describe('address bar after a number is clicked', () => {
     expect(replaceState).toHaveBeenLastCalledWith({ key: 1 }, '', '/demand?m=12');
     expect(pushState).not.toHaveBeenCalled();
   });
+  it('recognises a direct visit to #demand-list so the page can scroll to the list', () => {
+    expect(isListHash('#demand-list')).toBe(true);
+    expect(isListHash('demand-list')).toBe(true);
+    expect(isListHash('#demand-form')).toBe(false);
+    expect(isListHash('')).toBe(false);
+    const src = fs.readFileSync(path.join(__dirname, 'ReportNav.tsx'), 'utf8');
+    expect(src).toMatch(/isListHash\(window\.location\.hash\)/);
+  });
   it('the jump handler uses it for the list and for going back, never pushState or location.hash', () => {
     const src = fs.readFileSync(path.join(__dirname, 'ReportNav.tsx'), 'utf8');
     expect(src).toMatch(/setLocationHash\(LIST_SECTION_ID\);\s*\n\s*toList\(\)/);
@@ -313,14 +321,28 @@ describe('scale section labels each bar with its kind of count', () => {
 
 describe('rows without a thumbnail keep the left column filled', () => {
   const card = { ...R.counter.rows[0]!, isVideo: false, thumbnailUrl: null };
-  it('draws the same placeholder box as the video thumbnail in the opposing-moves rows', () => {
+  it('draws a neutral document tile of the thumbnail size, not an empty video box', () => {
     const m = html(h(CounterSection, { counter: { ...R.counter, rows: [card] } }));
-    expect(count(m, 'data-testid="demand-thumb-placeholder"')).toBe(1);
+    expect(count(m, 'data-testid="demand-doc-tile"')).toBe(1);
     expect(m).toContain('aspect-video');
-    expect(m).toContain('bg-ink-800');
+    expect(m).not.toContain('bg-ink-800');
+    expect(m).not.toContain('demand-thumb-placeholder');
+    expect(m).not.toContain('lucide-play');
+    expect(m).toContain('lucide-file-text');
   });
   it('a video row draws its own thumbnail instead', () => {
     const m = html(h(CaseRow, { row: rowFromCard({ ...card, isVideo: true, thumbnailUrl: 'https://i.ytimg.com/vi/abc/hqdefault.jpg' }) }));
     expect(m).toContain('i.ytimg.com');
+  });
+});
+
+describe('the sample fixture mirrors the current server output', () => {
+  it('calc lines use the new form and jump labels are the current ones', () => {
+    for (const s of R.sections.requirement.sheets) for (const c of s.calc) expect(c.text, c.text).not.toContain('≈');
+    const all = JSON.stringify(R);
+    expect(all).not.toContain('최근 30일 신규');
+    expect(all).not.toContain('형태별 비교의 사례');
+    expect(R.head.newCases!.jump.label).toBe('최근 30일 동안 새로 확인된 사례');
+    expect(R.sections.requirement.sheets.find((s) => s.id === 'biped_walking')!.calc[0]!.text).toContain('운반 10 kg');
   });
 });

@@ -6,7 +6,7 @@
  *  - 이동할 때: 필터를 설정 → 주소를 #demand-list 로(기록은 쌓지 않음) → 목록으로 스크롤(모션 줄이기 설정이면 즉시) → 목록 제목에 포커스 → 필터 막대를 잠깐 강조(모션 허용일 때만)
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LIST_SECTION_ID, titleIdOf } from '@/lib/demand-report-view';
 import type { DemandFilter, DemandJump, DemandMonths } from '@/types/demand-report';
 import { useDemandCaseList } from './useDemand';
@@ -71,6 +71,11 @@ export function setLocationHash(hash: string | null) {
   window.history.replaceState(window.history.state, '', `${pathname}${search}${hash ? `#${hash}` : ''}`);
 }
 
+/** 주소의 조각이 사례 목록(#demand-list)인가 */
+export function isListHash(hash: string): boolean {
+  return hash.replace(/^#/, '') === LIST_SECTION_ID;
+}
+
 function focusById(id: string) {
   const el = document.getElementById(id);
   if (el) el.focus({ preventScroll: true });
@@ -93,6 +98,16 @@ export function ReportNavProvider({ months, enabled, children }: { months: Deman
     setActive(null);
     setOriginId(null);
   }, [months]);
+
+  // `/demand#demand-list` 로 바로 들어오거나 새로고침하면, 리포트가 그려진 뒤 한 번 목록 위치로 스크롤한다 (필터는 걸지 않는다)
+  const entryScrolled = useRef(false);
+  useEffect(() => {
+    if (!enabled || entryScrolled.current || typeof window === 'undefined') return;
+    entryScrolled.current = true;
+    if (!isListHash(window.location.hash)) return;
+    const sec = document.getElementById(LIST_SECTION_ID);
+    if (sec) sec.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, [enabled]);
 
   const toList = useCallback(() => {
     const sec = document.getElementById(LIST_SECTION_ID);

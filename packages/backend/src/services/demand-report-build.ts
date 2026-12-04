@@ -68,7 +68,7 @@ import {
 import * as T from './demand-report-text.js';
 import { anchorText, buildSheet, fmtNum, headlineOf, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
 import type { RequirementRules } from './demand-requirement-rules.js';
-import { computeCellStats, pickIndustryCards, pickSpecCards, pickTechCards, sheetStance, specCardItemId, type CellStat, type TechPick } from './demand-stance.js';
+import { computeCellStats, pickIndustryCards, pickSpecCards, pickTechCards, sheetStance, specCardItemId, techPrimaryFact, type CellStat, type TechPick } from './demand-stance.js';
 import { addDaysYmd, formatCount, quarterOfYmd, withParticle, ymdKst } from './demand-shared.js';
 import { isYoutubeUrl } from './demand-signal-review.js';
 import { resolveThumbnail } from './weekly-brief-compose.js';
@@ -323,7 +323,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     how: T.FORM_HOW,
     vendors: topVendors(cur, {}),
     interpretation: null,
-    media: formRows.length > 0 ? mediaOf(poolOf(formFilter), '형태별 비교의 사례', formFilter, ffCounts.map((r) => r.id)) : null,
+    media: formRows.length > 0 ? mediaOf(poolOf(formFilter), '로봇 형태가 확인된 사례', formFilter, ffCounts.map((r) => r.id)) : null,
     columns: [...T.FORM_COLUMNS],
     legend: { ...T.FORM_LEGEND },
     rows: formRows,
@@ -533,8 +533,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
   const techCards: DemandProposalCard[] = techPicks.map((p) => {
     const f: DemandFilter = { formFactor: [p.formFactor] };
     const published = activePub?.tech.find((t) => t.key === p.key && t.stance === p.stance && t.text.trim() !== '');
-    const facts = [T.techProbeFact(p.theme.factTarget, p.probe.known, p.theme.factClause, p.probe.hits), T.techStageFact(p.formFactor, p.fieldCases, p.pilotCases)];
-    return {
+        return {
       id: `tech:${p.theme.id}:${p.formFactor}`,
       category: 'tech',
       stance: p.stance,
@@ -543,7 +542,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
       why: published ? published.why : null,
       textSource: published ? 'published' : 'none',
       topicLabel: p.theme.label,
-      factLine: published ? null : facts[0]!,
+      factLine: published ? null : techPrimaryFact(p),
       chips: [],
       weight: weightOf(f, `${FORM_FACTORS[p.formFactor].labelKo} 사례`),
       sheetId: null,

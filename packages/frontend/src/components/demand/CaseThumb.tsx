@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Play } from 'lucide-react';
+import { FileText, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DEMAND_TEXT, safeExternalHref, safeThumbnailSrc } from '@/lib/demand-view';
 
@@ -52,7 +52,14 @@ export function CaseThumb({
   );
 }
 
-/** 영상이 아닌 사례의 자리 표시 — 썸네일과 같은 크기·바탕이라 왼쪽 칸이 비어 보이지 않고 글이 같은 줄에서 시작한다. 좁은 화면에서는 숨긴다 */
-export function CaseThumbPlaceholder({ className }: { className?: string }) {
-  return <span aria-hidden className={cn('hidden aspect-video w-full rounded-[8px] bg-ink-800 min-[480px]:block', className)} data-testid="demand-thumb-placeholder" />;
+/**
+ * 영상이 아닌 사례(기사·문서)의 자리 표시 — 썸네일과 같은 칸 크기를 쓰되 재생 표시가 없는 문서 아이콘 타일이라 영상으로 오해하지 않는다.
+ * 영상 썸네일의 대체 표시(`demand-thumb-placeholder`)와 테스트 id 를 따로 둔다. 좁은 화면에서는 숨긴다.
+ */
+export function CaseDocTile({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn('hidden aspect-video w-full place-items-center rounded-[8px] border border-ink-200 bg-ink-50 min-[480px]:grid', className)} data-testid="demand-doc-tile">
+      <FileText className="h-6 w-6 text-ink-400" strokeWidth={1.5} />
+    </span>
+  );
 }

@@ -198,6 +198,11 @@ export interface SheetValues {
   conditions: DemandCondition[];
   /** DB 대체에 쓰인 표본 수 (대체된 조건만) */
   dbSamples: Record<string, number>;
+  /**
+   * 환산 근거 줄에 보이는 값. 식의 입력을 이 줄에 보이는 값(유효숫자 CALC_DIGITS 자리)으로 두고 다시 계산한 결과라서,
+   * 독자가 줄의 숫자로 계산하면 그 줄의 결과와 끝자리까지 같다. 반올림 후 화면 값이 달라지는 드문 경우에만 계산에 쓴 값 그대로 둔다
+   */
+  shown: Record<string, number>;
   /** 단계별 결과를 맞춘 규칙 (환산 근거 문구에 밝힌다) */
   rounding: Record<string, StepRounding>;
 }
@@ -214,6 +219,7 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
   const conditions: DemandCondition[] = [];
   const dbSamples: Record<string, number> = {};
   const rounding: Record<string, StepRounding> = {};
+  const shown: Record<string, number> = {};
 
   for (const c of sheet.conditions) {
     let value = c.value;
@@ -248,32 +254,39 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
     conditions.push({ text, kind, kindLabel: kind === 'public' ? '공개' : '가정', source: kind === 'public' ? source : null, rationale });
   }
 
+  Object.assign(shown, raw);
   for (const s of sheet.steps) {
     const v = evaluateExpression(s.expr, raw);
     raw[s.id] = v;
     display[s.id] = s.round ? roundTo(v, s.round.mode, s.round.step) : Number(v.toFixed(s.decimals ?? 2));
-    rounding[s.id] = s.round ?? { mode: 'nearest', step: Number((10 ** -(s.decimals ?? 2)).toFixed(4)) };
+    const r = s.round ?? { mode: 'nearest' as const, step: Number((10 ** -(s.decimals ?? 2)).toFixed(4)) };
+    rounding[s.id] = r;
+    const again = Number(evaluateExpression(s.expr, shown).toPrecision(CALC_DIGITS));
+    shown[s.id] = roundTo(again, r.mode, r.step) === display[s.id] ? again : Number(v.toPrecision(CALC_DIGITS));
   }
-  return { raw, display, conditions, dbSamples, rounding };
+  return { raw, display, conditions, dbSamples, rounding, shown };
 }
 
 /**
  * 환산 근거 문구의 자리표시자를 값으로 바꾼다.
  *  - `{id}`: 화면 값(반올림 후)
- *  - `{id.raw}`: 계산에 실제로 쓴 값. 유효숫자 4자리로 보이되, 그 값을 같은 규칙으로 맞췄을 때 화면 값과 달라지면 자리를 늘린다
+ *  - `{id.raw}`: 계산에 실제로 쓴 값. 유효숫자 6자리로 보이되, 그 값을 같은 규칙으로 맞췄을 때 화면 값과 달라지면 자리를 늘린다
  *  - `{id.rule}`: 결과를 맞춘 규칙 (예: `5 단위 반올림`)
  * 독자가 줄에 보이는 숫자로 다시 계산해도 보이는 결과가 나오게 하려는 것이다.
  */
-export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'> & Partial<Pick<SheetValues, 'rounding'>>): string {
-  return template.replace(/\{([a-z][a-z0-9_]*)(\.raw|\.rule)?\}/g, (_m, id: string, kind: string | undefined) => {
+/** 계산에 쓴 값을 보일 유효숫자 자리. 줄에 보이는 입력값으로 다시 계산했을 때 보이는 결과와 끝자리까지 맞도록 넉넉히 잡는다 */
+export const CALC_DIGITS = 6;
+
+export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'> & Partial<Pick<SheetValues, 'rounding' | 'shown'>>): string {
+  const out = template.replace(/\{([a-z][a-z0-9_]*)(\.raw|\.rule)?\}/g, (_m, id: string, kind: string | undefined) => {
     if (kind === '.rule') {
       const r = values.rounding?.[id];
       return r ? roundingRuleText(r) : '';
     }
     if (kind === '.raw') {
-      const raw = values.raw[id] ?? NaN;
+      const raw = values.shown?.[id] ?? values.raw[id] ?? NaN;
       const r = values.rounding?.[id];
-      let digits = 4;
+      let digits = CALC_DIGITS;
       if (r && Number.isFinite(raw)) {
         const want = roundTo(raw, r.mode, r.step);
         while (digits < 9 && roundTo(Number(raw.toPrecision(digits)), r.mode, r.step) !== want) digits += 1;
@@ -282,6 +295,8 @@ export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | '
     }
     return fmtNum(values.display[id] ?? NaN, 3);
   });
+  if (/[{}]/.test(out)) throw new Error(`calc template has an unresolved placeholder: ${template}`);
+  return out;
 }
 
 // ── 경쟁 제품 범위 ────────────────────────────────────────────────

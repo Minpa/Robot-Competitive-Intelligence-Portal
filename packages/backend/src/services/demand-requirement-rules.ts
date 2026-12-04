@@ -107,6 +107,12 @@ const themeSchema = z
     factClause: z.string().min(1),
     /** 같은 대상을 가리키는 사양 항목 id. 있으면 그 항목의 경쟁 제품 범위 비교 결과가 이 주제의 입장을 정한다 */
     linkedItem: z.string().min(1).optional(),
+    /**
+     * linkedItem 의 비교 결과로 입장이 정해진 카드의 사실 줄 문장. 자리표시자: {n} 표본 수, {item} 항목 이름, {edge} 경쟁 범위의 끝(최대 또는 최소),
+     * {range} 경쟁 범위, {sheet} 사양서 이름, {req} 요구 수준(단위 포함). 조사가 필요하면 `{item@은/는}` 처럼 쓴다.
+     * lead: 요구가 범위보다 높음, inside: 범위 안, met: 경쟁 제품이 이미 충족
+     */
+    linkedFact: z.object({ lead: z.string().min(1), inside: z.string().min(1), met: z.string().min(1) }).strict().optional(),
   })
   .strict();
 
@@ -138,6 +144,10 @@ export type RequirementStep = RequirementSheetRule['steps'][number];
 export type RequirementItemRule = RequirementSheetRule['items'][number];
 export type TechThemeRule = RequirementRules['techThemes'][number];
 
+export const LINKED_FACT_FIELDS = ['n', 'item', 'edge', 'range', 'sheet', 'req'] as const;
+const LINKED_PLACEHOLDER_RE = /\{([a-z]+)(?:@([^}]+))?\}/g;
+const CALC_TOKEN_RE = /\{[^{}]*\}/g;
+const CALC_TOKEN_OK = /^\{[a-z][a-z0-9_]*(?:\.raw|\.rule)?\}$/;
 const PLACEHOLDER_RE = /\{([a-z][a-z0-9_]*)(?:\.raw|\.rule)?\}/g;
 
 /** 사람이 읽는 모든 문자열을 모은다 (금칙어 검사용) */
@@ -150,7 +160,7 @@ export function ruleStrings(rules: RequirementRules): string[] {
     for (const i of s.items) out.push(i.label, i.unit, ...(i.leadPhrase ? [i.leadPhrase] : []));
     for (const t of s.textItems) out.push(t.label, t.requirement);
   }
-  for (const t of rules.techThemes) out.push(t.label, t.factTarget, t.factClause);
+  for (const t of rules.techThemes) out.push(t.label, t.factTarget, t.factClause, ...(t.linkedFact ? [t.linkedFact.lead, t.linkedFact.inside, t.linkedFact.met] : []));
   return out;
 }
 
@@ -192,7 +202,11 @@ export function validateRequirementRules(rules: RequirementRules): string[] {
     }
     for (const need of ['peak', 'weight']) if (!stepIds.has(need)) problems.push(`${where}: step ${need} is required for the cohort`);
     if (!defined.has(sheet.anchor.ref)) problems.push(`${where}: anchor ref ${sheet.anchor.ref} undefined`);
+    const stepWithRule = new Set(sheet.steps.map((x) => x.id));
     for (const c of sheet.calc) {
+      if (c.text.replace(CALC_TOKEN_RE, '').match(/[{}]/)) problems.push(`${where}: calc has a stray brace`);
+      for (const tok of c.text.match(CALC_TOKEN_RE) ?? []) if (!CALC_TOKEN_OK.test(tok)) problems.push(`${where}: calc has unknown placeholder ${tok}`);
+      for (const m of c.text.matchAll(/\{([a-z][a-z0-9_]*)\.rule\}/g)) if (!stepWithRule.has(m[1]!)) problems.push(`${where}: calc ${m[0]} needs a step`);
       for (const m of c.text.matchAll(PLACEHOLDER_RE)) if (!defined.has(m[1]!)) problems.push(`${where}: calc placeholder ${m[1]} undefined`);
     }
     const itemIds = new Set<string>();
@@ -205,6 +219,12 @@ export function validateRequirementRules(rules: RequirementRules): string[] {
   }
   const numericItemIds = new Set(rules.sheets.flatMap((s) => s.items.filter((i) => i.range !== null).map((i) => i.id)));
   for (const t of rules.techThemes) {
+    if (t.linkedItem && !t.linkedFact) problems.push(`theme ${t.id}: linkedItem needs linkedFact sentences`);
+    if (t.linkedFact && !t.linkedItem) problems.push(`theme ${t.id}: linkedFact needs linkedItem`);
+    for (const text of t.linkedFact ? [t.linkedFact.lead, t.linkedFact.inside, t.linkedFact.met] : []) {
+      for (const m of text.matchAll(LINKED_PLACEHOLDER_RE)) if (!(LINKED_FACT_FIELDS as readonly string[]).includes(m[1]!)) problems.push(`theme ${t.id}: linkedFact unknown placeholder ${m[0]}`);
+      if (text.replace(LINKED_PLACEHOLDER_RE, '').match(/[{}]/)) problems.push(`theme ${t.id}: linkedFact has a stray brace`);
+    }
     if (t.linkedItem && !numericItemIds.has(t.linkedItem)) problems.push(`theme ${t.id}: linkedItem ${t.linkedItem} must be a sheet item with a competitor range`);
   }
   const all = ruleStrings(rules);

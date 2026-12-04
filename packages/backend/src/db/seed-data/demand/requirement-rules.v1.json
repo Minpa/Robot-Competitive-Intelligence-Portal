@@ -293,7 +293,7 @@
         },
         {
           "label": "관절 속도",
-          "text": "= {speed} m/s ÷ {reach} m × 9.549 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
+          "text": "= {speed} m/s ÷ {reach} m × 9.5493 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
         },
         {
           "label": "정격 속도",
@@ -730,7 +730,7 @@
         },
         {
           "label": "각도 정밀도",
-          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.296 (rad을 도로 환산) = {angle_deg.raw}° → 출력단 ±{angle_deg}° 이하 ({angle_deg.rule})"
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.29578 (rad을 도로 환산) = {angle_deg.raw}° → 출력단 ±{angle_deg}° 이하 ({angle_deg.rule})"
         },
         {
           "label": "토크 측정 오차",
@@ -1077,7 +1077,7 @@
         },
         {
           "label": "최대 속도",
-          "text": "= 무릎 최대 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
+          "text": "= 무릎 최대 {knee_rad_s} rad/s × 9.5493 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
         }
       ],
       "items": [
@@ -1391,7 +1391,7 @@
         },
         {
           "label": "최대 속도",
-          "text": "= 무릎 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
+          "text": "= 무릎 {knee_rad_s} rad/s × 9.5493 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
         }
       ],
       "items": [
@@ -1701,7 +1701,7 @@
         },
         {
           "label": "관절 속도",
-          "text": "= {tcp_speed} m/s ÷ {reach} m × 9.549 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
+          "text": "= {tcp_speed} m/s ÷ {reach} m × 9.5493 (rad/s를 rpm으로 환산) = {joint_rpm.raw} rpm"
         },
         {
           "label": "정격 속도",
@@ -1709,7 +1709,7 @@
         },
         {
           "label": "각도 정밀도",
-          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.296 (rad을 도로 환산) = {angle_deg.raw}°"
+          "text": "= {tip_tol} mm ÷ {reach_mm} mm × 57.29578 (rad을 도로 환산) = {angle_deg.raw}°"
         },
         {
           "label": "백래시",
@@ -1862,7 +1862,12 @@
       },
       "factTarget": "휴머노이드 로봇",
       "factClause": "4시간 이상 연속 가동할 수 있는 제품은",
-      "linkedItem": "duty"
+      "linkedItem": "duty",
+      "linkedFact": {
+        "lead": "공개된 같은 급 경쟁 제품 {n}종의 {item@은/는} {edge}에 머물러 있으며, {sheet} 사양서의 요구 수준은 {req}입니다.",
+        "inside": "공개된 같은 급 경쟁 제품 {n}종의 {item@은/는} {range}에 걸쳐 있으며, {sheet} 사양서의 요구 수준 {req@은/는} 이 범위 안에 있습니다.",
+        "met": "공개된 같은 급 경쟁 제품 {n}종의 {item@은/는} {range}에 걸쳐 있으며, {sheet} 사양서의 요구 수준 {req@은/는} 경쟁 제품이 이미 충족하는 수준입니다."
+      }
     },
     {
       "id": "backdrivable_direct",

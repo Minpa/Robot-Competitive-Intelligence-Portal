@@ -69,6 +69,23 @@ describe('requirement rules v1 file', () => {
     expect(validateRequirementRules(parseLoose(g)).join('|')).toContain('linkedItem backlash');
     expect(rules.techThemes.find((t) => t.id === 'continuous_duty')!.linkedItem).toBe('duty');
   });
+  it('rejects unknown placeholder suffixes in calc lines and in linked facts', () => {
+    const a = JSON.parse(JSON.stringify(rules));
+    a.sheets[0].calc[1].text = '= {peak.xyz} Nm';
+    expect(validateRequirementRules(parseLoose(a)).join('|')).toContain('unknown placeholder {peak.xyz}');
+    const b = JSON.parse(JSON.stringify(rules));
+    b.sheets[0].calc[1].text = '= {peak Nm';
+    expect(validateRequirementRules(parseLoose(b)).join('|').length).toBeGreaterThan(0);
+    const c = JSON.parse(JSON.stringify(rules));
+    c.techThemes[0].linkedFact.lead = '경쟁 제품 {n}종의 {nope} 입니다';
+    expect(validateRequirementRules(parseLoose(c)).join('|')).toContain('linkedFact unknown placeholder {nope}');
+    const d = JSON.parse(JSON.stringify(rules));
+    d.techThemes[0].linkedFact.met = '이 문장에는 신호가 있습니다 {n}';
+    expect(validateRequirementRules(parseLoose(d)).join('|')).toContain('banned word');
+    const e = JSON.parse(JSON.stringify(rules));
+    delete e.techThemes[0].linkedFact;
+    expect(validateRequirementRules(parseLoose(e)).join('|')).toContain('linkedItem needs linkedFact');
+  });
   it('the json file is not modified by loading (v1 is frozen)', () => {
     const file = path.join(resolveRulesDir(), 'requirement-rules.v1.json');
     expect(fs.existsSync(file)).toBe(true);
