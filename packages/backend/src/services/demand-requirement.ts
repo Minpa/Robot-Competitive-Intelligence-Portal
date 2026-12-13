@@ -266,7 +266,21 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
   // 표시값 연쇄: 각 단계의 값을 사람이 읽는 자리(유효숫자 digits, 기본 CALC_DIGITS)로 맞추고, 다음 단계는 그 표시값을 입력으로 쓴다.
   // 그래서 화면에 보이는 환산 근거 줄을 위에서부터 차례로 계산한 결과가 곧 요구 수준이다.
   for (const s of sheet.steps) {
-    const v = Number(evaluateExpression(s.expr, raw).toPrecision(s.digits ?? CALC_DIGITS));
+    let scope = raw;
+    if (s.fromDisplay) {
+      // 이 단계는 앞 단계의 화면 값으로 계산한다 (단계 id 만 표시값으로 덮어쓴다)
+      scope = { ...raw };
+      for (const id of Object.keys(display)) if (sheet.steps.some((p) => p.id === id)) scope[id] = display[id]!;
+    }
+    let value: number;
+    try {
+      value = evaluateExpression(s.expr, scope);
+    } catch (e) {
+      // 화면 값이 0 이라 나눌 수 없는 경우에만 맞추기 전 값으로 되돌린다. 그래도 안 되면 오류를 그대로 낸다
+      if (!s.fromDisplay) throw e;
+      value = evaluateExpression(s.expr, raw);
+    }
+    const v = Number(value.toPrecision(s.digits ?? CALC_DIGITS));
     raw[s.id] = v;
     display[s.id] = s.round ? roundTo(v, s.round.mode, s.round.step) : v;
     rounding[s.id] = s.round ?? { mode: 'nearest', step: 0 };
@@ -282,7 +296,13 @@ export function computeSheetValues(sheet: RequirementSheetRule, rules: Requireme
  * 알 수 없는 표시자가 남으면 오류로 처리한다.
  */
 export function renderCalc(template: string, values: Pick<SheetValues, 'raw' | 'display'> & Partial<Pick<SheetValues, 'rounding'>>): string {
-  const out = template.replace(/\{([a-z][a-z0-9_]*)(\.raw|\.rule)?\}/g, (_m, id: string, kind: string | undefined) => {
+  // 맞춤 전후 값이 같으면 `→ {id} … ({id.rule})` 부분을 줄에서 뺀다 (예: `= 10 Nm × 1.2 = 12 Nm`)
+  const trimmed = template.replace(/= \{([a-z][a-z0-9_]*)\.raw\}([^{}→=]*?) → \{\1\}([^{}→=]*?) \(\{\1\.rule\}\)/g, (m, id: string, unitA: string, unitB: string) => {
+    const a = values.raw[id];
+    const b = values.display[id];
+    return a !== undefined && b !== undefined && a === b && unitA === unitB ? `= {${id}.raw}${unitA}` : m;
+  });
+  const out = trimmed.replace(/\{([a-z][a-z0-9_]*)(\.raw|\.rule)?\}/g, (_m, id: string, kind: string | undefined) => {
     if (kind === '.rule') {
       const r = values.rounding?.[id];
       return r && r.step > 0 ? roundingRuleText(r) : '';

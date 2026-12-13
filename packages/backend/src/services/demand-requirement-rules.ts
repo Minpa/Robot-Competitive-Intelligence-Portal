@@ -2,6 +2,7 @@
  * 요구 수준 규칙 파일 로더 — `src/db/seed-data/demand/requirement-rules.v1.json` 을 읽어 zod 로 검증한다.
  *
  * 값 변경은 v2 파일을 새로 만들어서 하고 v1 은 고치지 않는다 (골든 값 테스트가 감시한다).
+ * 예외: 토크 밀도를 화면의 피크 토크 ÷ 무게 한도로 맞추는 정정은 v1 에 직접 반영했다 (토크 밀도 골든 값만 바뀜).
  * 파일 위치는 apply-actuator-data-update.ts 와 같은 방식(`import.meta.url` 기준 `seed-data` 디렉터리)으로 찾는다.
  * 계산은 demand-requirement.ts 가 한다. 이 파일은 읽기와 검증만 한다.
  */
@@ -43,6 +44,11 @@ const stepSchema = z
     round: z.object({ mode: z.enum(['nearest', 'ceil']), step: z.number().positive() }).strict().optional(),
     /** 이 단계의 값을 보일 유효숫자 자리 (기본 4). 다음 단계는 이 표시값을 입력으로 쓴다 */
     digits: z.number().int().min(2).max(6).optional(),
+    /**
+     * true 이면 이 단계의 식은 앞 단계의 결과를 맞춘 뒤 값(화면에 보이는 값)으로 계산한다. 화면의 두 숫자를 나눈 값이 항상 재현되어야 하는 단계(토크 밀도)에 쓴다.
+     * 맞춘 값이 0 이어서 계산할 수 없으면 맞추기 전 값으로 계산한다.
+     */
+    fromDisplay: z.boolean().optional(),
   })
   .strict();
 

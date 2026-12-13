@@ -16,7 +16,7 @@ export function KeyFigures({ kpis }: { kpis: DemandKpi[] }) {
           </div>
           <div className="mt-0.5 text-[28px] font-bold leading-[1.15] tracking-tight text-ink-900 tabular-nums">
             {k.jump ? <JumpButton jump={k.jump} label={k.label}>{k.valueText}</JumpButton> : k.valueText}
-            {k.unit && <small className="ml-[3px] text-[14px] font-medium tracking-normal text-ink-600">{k.unit}</small>}
+            {k.unit && <small className="text-[14px] font-medium tracking-normal text-ink-600">{k.unit}</small>}
           </div>
           <div className="mt-0.5 text-[12.5px] text-ink-700">{k.note}</div>
         </div>

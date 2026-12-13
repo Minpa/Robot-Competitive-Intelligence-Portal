@@ -60,6 +60,19 @@ describe('i explanations', () => {
   });
 });
 
+describe('key figure number and unit', () => {
+  it('writes the number and its unit next to each other, with no gap class', () => {
+    const m = html(h(KeyFigures, { kpis: R.kpis }));
+    const withUnit = R.kpis.filter((k) => k.unit);
+    expect(withUnit.length).toBeGreaterThan(0);
+    expect(m).not.toContain('ml-[3px]');
+    for (const k of withUnit) expect(m).toMatch(new RegExp(`${k.valueText}(</button>)?<small[^>]*>${k.unit}</small>`));
+    const held = html(h(KeyFigures, { kpis: [{ ...R.kpis[0]!, valueText: '판단 보류', unit: '', jump: null }] }));
+    expect(held).toContain('판단 보류');
+    expect(held).not.toContain('<small');
+  });
+});
+
 describe('jump buttons', () => {
   it('carry data-count and an aria-label, and zero counts are plain text', () => {
     const b = html(h(JumpButton, { jump: { count: 9, label: '바퀴형 휴머노이드', filter: { formFactor: ['wheeled_humanoid'] } } }));
@@ -351,6 +364,22 @@ describe('the sample fixture mirrors the current server output', () => {
     expect(all).not.toContain('형태별 비교의 사례');
     expect(R.head.newCases!.jump.label).toBe('최근 30일 동안 새로 확인된 사례');
     expect(REQ.sheets.find((s) => s.id === 'biped_walking')!.calc[0]!.text).toContain('운반 10 kg');
+  });
+  it('torque density is the shown peak divided by the shown weight, and arrows appear only when the value changes', () => {
+    for (const s of REQ.sheets) {
+      const val = (id: string) => s.items.find((i) => i.id === id)!.value as number;
+      expect(val('density'), s.id).toBe(Math.round(Number((val('peak') / val('weight')).toPrecision(4))));
+      const last = s.calc[s.calc.length - 1]!;
+      expect(last.label).toBe('토크 밀도');
+      expect(last.text).toContain(`${val('peak')} Nm ÷ 무게 한도 ${val('weight')} kg`);
+      expect(last.text.endsWith(`${val('density')} Nm/kg`) || last.text.includes(`→ ${val('density')} Nm/kg (1 단위 반올림)`)).toBe(true);
+      for (const c of s.calc) {
+        const m = /= ([\d.]+)[^=→]*→ ([\d.]+)/.exec(c.text);
+        if (m) expect(Number(m[1]), c.text).not.toBe(Number(m[2]));
+      }
+    }
+    expect(JSON.stringify(R)).toContain('× 9.81 (중력가속도)');
+    expect(JSON.stringify(R)).toContain('÷ 3 (측정 오차를 허용폭의 삼분의 일 이내로 두는 계측 관례)');
   });
 });
 

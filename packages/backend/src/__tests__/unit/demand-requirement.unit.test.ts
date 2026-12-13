@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
 import {
-  EMPTY_SPEC_FACTS, anchorText, buildSheet, cohortProducts, computeSheetValues, fmtNum, headlineOf, judgeVerdict, median, percentile, rangeOfValues, roundTo,
+  EMPTY_SPEC_FACTS, anchorText, buildSheet, cohortProducts, computeSheetValues, fmtNum, headlineOf, judgeVerdict, renderCalc, median, percentile, rangeOfValues, roundTo,
   sameClassByTorque, sameClassByWeight, type SpecFacts, type SpecProduct, type SpecRobot,
 } from '../../services/demand-requirement.js';
 import type { DemandJump } from '../../types/demand-report.js';
@@ -18,10 +18,10 @@ const robot = (o: Partial<SpecRobot> = {}): SpecRobot => ({ id: Math.random().to
 
 describe('golden values with every DB substitution at its default (section 4.3)', () => {
   const golden: Record<string, Record<string, number>> = {
-    tote_transport: { peak: 130, rated: 65, rated_speed: 30, weight: 1.8, density: 71, backlash: 3.5 },
-    fastening_assembly: { peak: 60, rated: 30, rated_speed: 60, weight: 1.0, density: 55, angle_deg: 0.02, backlash: 1.0, meas_err: 3 },
+    tote_transport: { peak: 130, rated: 65, rated_speed: 30, weight: 1.8, density: 72, backlash: 3.5 },
+    fastening_assembly: { peak: 60, rated: 30, rated_speed: 60, weight: 1.0, density: 60, angle_deg: 0.02, backlash: 1.0, meas_err: 3 },
     biped_walking: { peak: 250, rated: 80, max_rpm: 110, weight: 2.6, density: 96, friction: 3.0 },
-    quadruped_patrol: { peak: 45, rated: 15, max_rpm: 190, weight: 0.6, density: 74, friction: 0.5 },
+    quadruped_patrol: { peak: 45, rated: 15, max_rpm: 190, weight: 0.6, density: 75, friction: 0.5 },
     mobile_manipulator_tending: { peak: 215, rated: 70, rated_speed: 35, weight: 4.0, density: 54, angle_deg: 0.01, backlash: 0.5 },
   };
   for (const [id, expected] of Object.entries(golden)) {
@@ -40,7 +40,7 @@ describe('golden values with every DB substitution at its default (section 4.3)'
 describe('calc strings carry the real numbers', () => {
   it('sheet A', () => {
     const b = buildSheet(sheetOf('tote_transport'), rules, EMPTY_SPEC_FACTS, jump);
-    expect(b.sheet.calc[0]).toEqual({ label: '정적 토크', text: '= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 = 64.4 Nm' });
+    expect(b.sheet.calc[0]).toEqual({ label: '정적 토크', text: '= (한 팔 하중 7.5 kg × 0.65 m + 팔 무게 5.2 kg × 0.325 m) × 9.81 (중력가속도) = 64.4 Nm' });
     expect(b.sheet.calc[1]!.text).toBe('= 64.4 Nm × 가속·안전 계수 2 = 128.8 Nm → 130 Nm (5 단위 반올림)');
     expect(b.sheet.calc[3]!.text).toBe('= 0.5 m/s ÷ 0.65 m × 9.549 (rad/s를 rpm으로 환산) = 7.345 rpm');
     expect(b.sheet.calc[4]!.text).toBe('= 7.345 rpm × 속도 여유 4배 = 29.38 rpm → 30 rpm (5 단위 반올림)');
@@ -49,7 +49,43 @@ describe('calc strings carry the real numbers', () => {
   it('sheet B angle uses the raw then the rounded value', () => {
     const b = buildSheet(sheetOf('fastening_assembly'), rules, EMPTY_SPEC_FACTS, jump);
     expect(b.sheet.calc[4]!.text).toBe('= 0.1 mm ÷ 350 mm × 57.3 (rad을 도로 환산) = 0.0164° → 출력단 ±0.02° 이하 (0.01 단위 올림)');
-    expect(b.sheet.calc[5]!.text).toBe('= 체결 허용 ±10% ÷ 3 = 3.33% → 3% (1 단위 반올림)');
+    expect(b.sheet.calc[5]!.text).toBe('= 체결 허용 ±10% ÷ 3 (측정 오차를 허용폭의 삼분의 일 이내로 두는 계측 관례) = 3.33% → 3% (1 단위 반올림)');
+  });
+  it('torque density line is the shown peak divided by the shown weight, in every sheet', () => {
+    const want: Record<string, string> = {
+      tote_transport: '= 피크 토크 130 Nm ÷ 무게 한도 1.8 kg = 72.22 Nm/kg → 72 Nm/kg (1 단위 반올림)',
+      fastening_assembly: '= 피크 토크 60 Nm ÷ 무게 한도 1 kg = 60 Nm/kg',
+      biped_walking: '= 피크 토크 250 Nm ÷ 무게 한도 2.6 kg = 96.15 Nm/kg → 96 Nm/kg (1 단위 반올림)',
+      quadruped_patrol: '= 피크 토크 45 Nm ÷ 무게 한도 0.6 kg = 75 Nm/kg',
+      mobile_manipulator_tending: '= 피크 토크 215 Nm ÷ 무게 한도 4 kg = 53.75 Nm/kg → 54 Nm/kg (1 단위 반올림)',
+    };
+    for (const [id, text] of Object.entries(want)) {
+      const b = buildSheet(sheetOf(id), rules, EMPTY_SPEC_FACTS, jump);
+      const last = b.sheet.calc[b.sheet.calc.length - 1]!;
+      expect(last, id).toEqual({ label: '토크 밀도', text });
+      expect(b.sheet.items.find((i) => i.id === 'density')!.value, id).toBe(b.values.display.density);
+    }
+  });
+  it('gravity and the divisor of 3 are explained on their lines', () => {
+    for (const s of rules.sheets) {
+      const b = buildSheet(s, rules, EMPTY_SPEC_FACTS, jump);
+      const g = b.sheet.calc.filter((c) => c.text.includes('× 9.81'));
+      expect(g.length, s.id).toBe(1);
+      expect(g[0]!.text, s.id).toContain('× 9.81 (중력가속도)');
+    }
+  });
+  it('drops the arrow when the rounded value equals the shown value', () => {
+    const v = { raw: { x: 12, y: 3.333 }, display: { x: 12, y: 3 }, rounding: { x: { mode: 'nearest' as const, step: 1 }, y: { mode: 'nearest' as const, step: 1 } } };
+    expect(renderCalc('= 10 Nm × 1.2 = {x.raw} Nm → {x} Nm ({x.rule})', v)).toBe('= 10 Nm × 1.2 = 12 Nm');
+    expect(renderCalc('= 10 ÷ 3 = {y.raw}% → {y}% ({y.rule})', v)).toBe('= 10 ÷ 3 = 3.333% → 3% (1 단위 반올림)');
+  });
+  it('a displayed weight of zero does not break the sheet', () => {
+    const sheet = sheetOf('tote_transport');
+    const tiny = { ...sheet, conditions: sheet.conditions.map((c) => (c.id === 'robot_weight' ? { ...c, value: 0.2, db: undefined } : c)) };
+    const v = computeSheetValues(tiny, rules, EMPTY_SPEC_FACTS);
+    expect(v.display.weight).toBe(0);
+    expect(Number.isFinite(v.display.density)).toBe(true);
+    expect(() => buildSheet(tiny, rules, EMPTY_SPEC_FACTS, jump)).not.toThrow();
   });
   it('anchors and headlines', () => {
     const a = buildSheet(sheetOf('tote_transport'), rules, EMPTY_SPEC_FACTS, jump);

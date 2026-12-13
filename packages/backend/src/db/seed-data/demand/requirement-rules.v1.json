@@ -262,7 +262,8 @@
           "round": {
             "mode": "nearest",
             "step": 1
-          }
+          },
+          "fromDisplay": true
         },
         {
           "id": "backlash",
@@ -276,7 +277,7 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (한 팔 하중 {per_arm.raw} kg × {reach} m + 팔 무게 {arm_mass.raw} kg × {arm_com.raw} m) × 9.81 = {static.raw} Nm"
+          "text": "= (한 팔 하중 {per_arm.raw} kg × {reach} m + 팔 무게 {arm_mass.raw} kg × {arm_com.raw} m) × 9.81 (중력가속도) = {static.raw} Nm"
         },
         {
           "label": "피크 토크",
@@ -297,6 +298,10 @@
         {
           "label": "무게 한도",
           "text": "= 로봇 {robot_weight} kg × 팔 {arm_share} × 어깨 몫 {joint_share} = {weight.raw} kg → {weight} kg ({weight.rule})"
+        },
+        {
+          "label": "토크 밀도",
+          "text": "= 피크 토크 {peak} Nm ÷ 무게 한도 {weight} kg = {density.raw} Nm/kg → {density} Nm/kg ({density.rule})"
         }
       ],
       "items": [
@@ -673,7 +678,8 @@
           "round": {
             "mode": "nearest",
             "step": 1
-          }
+          },
+          "fromDisplay": true
         },
         {
           "id": "reach_mm",
@@ -714,7 +720,7 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (공구 {tool_mass} kg × {reach} m + 전완 {fore_mass.raw} kg × {fore_com.raw} m) × 9.81 = {static.raw} Nm"
+          "text": "= (공구 {tool_mass} kg × {reach} m + 전완 {fore_mass.raw} kg × {fore_com.raw} m) × 9.81 (중력가속도) = {static.raw} Nm"
         },
         {
           "label": "체결 반력",
@@ -734,7 +740,11 @@
         },
         {
           "label": "토크 측정 오차",
-          "text": "= 체결 허용 ±{fasten_tol}% ÷ 3 = {meas_err.raw}% → {meas_err}% ({meas_err.rule})"
+          "text": "= 체결 허용 ±{fasten_tol}% ÷ 3 (측정 오차를 허용폭의 삼분의 일 이내로 두는 계측 관례) = {meas_err.raw}% → {meas_err}% ({meas_err.rule})"
+        },
+        {
+          "label": "토크 밀도",
+          "text": "= 피크 토크 {peak} Nm ÷ 무게 한도 {weight} kg = {density.raw} Nm/kg → {density} Nm/kg ({density.rule})"
         }
       ],
       "items": [
@@ -1049,7 +1059,8 @@
           "round": {
             "mode": "nearest",
             "step": 1
-          }
+          },
+          "fromDisplay": true
         },
         {
           "id": "friction",
@@ -1063,7 +1074,7 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (로봇 {robot_weight} kg + 운반 {carry.raw} kg) × 9.81 × {lever} m = {static.raw} Nm (한 다리 지지)"
+          "text": "= (로봇 {robot_weight} kg + 운반 {carry.raw} kg) × 9.81 (중력가속도) × {lever} m = {static.raw} Nm (한 다리 지지)"
         },
         {
           "label": "피크 토크",
@@ -1076,6 +1087,10 @@
         {
           "label": "최대 속도",
           "text": "= 무릎 최대 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
+        },
+        {
+          "label": "토크 밀도",
+          "text": "= 피크 토크 {peak} Nm ÷ 무게 한도 {weight} kg = {density.raw} Nm/kg → {density} Nm/kg ({density.rule})"
         }
       ],
       "items": [
@@ -1361,7 +1376,8 @@
           "round": {
             "mode": "nearest",
             "step": 1
-          }
+          },
+          "fromDisplay": true
         },
         {
           "id": "friction",
@@ -1375,7 +1391,7 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= {per_leg.raw} kg × 9.81 × {lever} m = {static.raw} Nm (대각선 두 다리 지지)"
+          "text": "= {per_leg.raw} kg × 9.81 (중력가속도) × {lever} m = {static.raw} Nm (대각선 두 다리 지지)"
         },
         {
           "label": "피크 토크",
@@ -1388,6 +1404,10 @@
         {
           "label": "최대 속도",
           "text": "= 무릎 {knee_rad_s} rad/s × 9.549 (rad/s를 rpm으로 환산) = {max_rpm.raw} rpm → {max_rpm} rpm ({max_rpm.rule})"
+        },
+        {
+          "label": "토크 밀도",
+          "text": "= 피크 토크 {peak} Nm ÷ 무게 한도 {weight} kg = {density.raw} Nm/kg → {density} Nm/kg ({density.rule})"
         }
       ],
       "items": [
@@ -1655,7 +1675,8 @@
           "round": {
             "mode": "nearest",
             "step": 1
-          }
+          },
+          "fromDisplay": true
         },
         {
           "id": "reach_mm",
@@ -1687,7 +1708,7 @@
       "calc": [
         {
           "label": "정적 토크",
-          "text": "= (가반 {payload} kg × {reach} m + 팔 {arm_mass} kg × {arm_com.raw} m) × 9.81 = {static.raw} Nm"
+          "text": "= (가반 {payload} kg × {reach} m + 팔 {arm_mass} kg × {arm_com.raw} m) × 9.81 (중력가속도) = {static.raw} Nm"
         },
         {
           "label": "피크 토크",
@@ -1712,6 +1733,10 @@
         {
           "label": "백래시",
           "text": "= {angle_raw.raw}° × 60 (도를 arcmin으로 환산) = {backlash.raw} arcmin → 백래시 {backlash} arcmin 이하 ({backlash.rule})"
+        },
+        {
+          "label": "토크 밀도",
+          "text": "= 피크 토크 {peak} Nm ÷ 무게 한도 {weight} kg = {density.raw} Nm/kg → {density} Nm/kg ({density.rule})"
         }
       ],
       "items": [

@@ -136,7 +136,7 @@ describe('spec cards', () => {
   });
   it('lead when a key item is harder than the competitor range, respond otherwise', () => {
     const b = built('tote_transport', facts(100));
-    expect(b.leadItem?.item.id).toBe('density'); // 요구 71 Nm/kg, 경쟁 제품은 최대 58 Nm/kg
+    expect(b.leadItem?.item.id).toBe('density'); // 요구 72 Nm/kg, 경쟁 제품은 최대 58 Nm/kg
     expect(sheetStance(b)).toBe('lead');
     const noLead = built('tote_transport', { products: facts(130).products, robots: [] }); // 경쟁 제품의 토크 밀도가 요구 수준 이상
     expect(noLead.hasComparableKey).toBe(true);

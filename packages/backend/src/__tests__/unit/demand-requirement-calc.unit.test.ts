@@ -88,6 +88,9 @@ describe('calc line recomputation (helper self-check)', () => {
     expect(recheck('= 32 Nm × 가속·안전 계수 1.8 = 57.4 Nm → 55 Nm (5 단위 반올림)')).not.toBeNull();
     expect(recheck('= (로봇 62 kg + 운반 8 kg) × 9.81 × 0.17 m = 115.9 Nm')).not.toBeNull();
     expect(recheck('= 12 rad/s × 9.549 (rad/s를 rpm으로 환산) = 114.6 rpm → 110 rpm (10 단위 반올림)')).toBeNull();
+    expect(recheck('= 피크 토크 45 Nm ÷ 무게 한도 0.6 kg = 75 Nm/kg')).toBeNull(); // 화살표 없는 줄
+    expect(recheck('= 피크 토크 130 Nm ÷ 무게 한도 1.8 kg = 72.22 Nm/kg → 72 Nm/kg (1 단위 반올림)')).toBeNull();
+    expect(recheck('= 피크 토크 130 Nm ÷ 무게 한도 1.8 kg = 71.5 Nm/kg')).not.toBeNull();
   });
 });
 
@@ -125,6 +128,15 @@ function sweepProblems(sheet: RequirementSheetRule): string[] {
     if (p) out.push(p);
   }
   const v = built.values;
+  if (v.display.weight > 0 && v.display.peak > 0) {
+    const wantRaw = Number((v.display.peak / v.display.weight).toPrecision(4));
+    if (v.raw.density !== wantRaw) out.push(`${sheet.id}.density: raw ${v.raw.density} is not shown peak / shown weight ${wantRaw}`);
+    if (v.display.density !== roundTo(wantRaw, 'nearest', 1)) out.push(`${sheet.id}.density: display ${v.display.density} is not the rounded ${wantRaw}`);
+  }
+  for (const c of built.sheet.calc) if (/→/.test(c.text)) {
+    const m = /= ([\d.]+)[^=→]*→ ([\d.]+)/.exec(c.text);
+    if (m && Number(m[1]) === Number(m[2])) out.push(`arrow kept although the value does not change: ${c.text}`);
+  }
   for (const st of sheet.steps) {
     const r = v.rounding[st.id]!;
     const want = st.round ? roundTo(v.raw[st.id]!, r.mode, r.step) : v.raw[st.id]!;
