@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { componentService } from '../services/index.js';
+import { specRangeStore } from '../services/spec-range.store.js';
 
 export async function componentRoutes(fastify: FastifyInstance) {
   // List components with filters
@@ -22,6 +23,16 @@ export async function componentRoutes(fastify: FastifyInstance) {
     } catch (error) {
       console.error('Error listing components:', error);
       reply.status(500).send({ error: 'Failed to list components' });
+    }
+  });
+
+  // 공개 사양 범위 막대 (액추에이터 사양, 핸드는 참고) — '/:id' 보다 앞에 등록한다
+  fastify.get('/analytics/spec-ranges', async (_request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      return await specRangeStore.getResponse();
+    } catch (error) {
+      console.error('Error getting spec ranges:', error);
+      reply.status(500).send({ error: 'Failed to get spec ranges' });
     }
   });
 

@@ -1,0 +1,1675 @@
+{
+ "schemaVersion": 1,
+ "rulesVersion": "v1",
+ "generatedAt": "2026-01-01T00:00:00.000Z",
+ "text": {
+  "readHow": "옅은 띠는 공개 제품의 범위이고 세로선은 중앙값입니다. 묶음마다 눈금이 달라 오른쪽 숫자로 비교합니다.",
+  "methodTitle": "이 숫자를 센 방법",
+  "handIntro": "참고 자료입니다. 어떤 로봇이 어떤 핸드를 쓰는지 근거 목록에서 확인할 수 있습니다.",
+  "noSourceUrl": "출처 표기만 있고 주소는 확인되지 않았습니다."
+ },
+ "actuator": {
+  "metrics": [
+   {
+    "id": "peak_torque",
+    "label": "피크 토크",
+    "unit": "Nm",
+    "groupBy": "driveType",
+    "headline": "공개된 준직접 구동(QDD) 액추에이터 33종의 피크 토크는 대부분 14.6~360 Nm 범위에 있습니다",
+    "groups": [
+     {
+      "id": "qdd",
+      "label": "준직접 구동(QDD)",
+      "n": 33,
+      "vendorCount": 7,
+      "evidence": [
+       {
+        "componentId": "e35435b7-d6f6-443a-bb9b-46c6f8e1bb53",
+        "name": "AgiBot integrated joint (PowerFlow)",
+        "vendor": "AgiBot",
+        "value": 512,
+        "valueText": "512 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/A2",
+        "robots": [
+         {
+          "id": "39cbffc8-8542-44ff-b9b8-5a35963b98e8",
+          "name": "Yuanzheng A2"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "2e1c9e77-acb7-48f4-9965-898c911bde26",
+        "name": "MyActuator RMD-X15-450",
+        "vendor": "MyActuator",
+        "value": 450,
+        "valueText": "450 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/downloads-xseries",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "1ea4eb8d-0e7d-4d98-87e9-f398fb65ab84",
+        "name": "Fourier FSA 2.0 (series, 7 variants)",
+        "vendor": "Fourier",
+        "value": 380,
+        "valueText": "380 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://support.fftai.com/en/getting-started/general-information",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "75b466f6-e7ee-4efc-8824-a9036a7c6517",
+        "name": "H2 leg joint motor",
+        "vendor": "Unitree",
+        "value": 360,
+        "valueText": "360 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/H2plus/",
+        "robots": [
+         {
+          "id": "c70ce15a-10ff-4fff-b21e-fd50d8c99a5d",
+          "name": "H2"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "1457e8d7-f68d-4bec-af0c-28ff602f5483",
+        "name": "M107 joint motor",
+        "vendor": "Unitree",
+        "value": 360,
+        "valueText": "360 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/h1/",
+        "robots": [
+         {
+          "id": "3d6b1849-973c-4ff8-8994-b1afe3aaa8da",
+          "name": "H1"
+         },
+         {
+          "id": "e3b6d172-ff2e-441b-948f-abca5b20bef1",
+          "name": "H1-2"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "e6448476-0ae1-4927-a307-c7b9aca902d9",
+        "name": "Unitree M107 Joint Motor (H1)",
+        "vendor": "Unitree",
+        "value": 360,
+        "valueText": "360 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/g1/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "87bafef4-a6c9-44fe-acf2-aa072b369bdb",
+        "name": "MyActuator RMD-X12-320",
+        "vendor": "MyActuator",
+        "value": 320,
+        "valueText": "320 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://files.seeedstudio.com/products/Myactuator/User_Manual_X_Series_Products_V1.1.pdf",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "dd5faf05-c033-4596-a72c-8ae45be6bdde",
+        "name": "AgiBot PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 200,
+        "valueText": "200 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "88ab0255-2b2a-41e4-bcad-b5010f3085cd",
+        "name": "MyActuator RMD-X10-P20-200 (V4.1-X10-200)",
+        "vendor": "MyActuator",
+        "value": 200,
+        "valueText": "200 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x10-200-details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9d3f2a1e-3c96-419b-bfa8-5fedb53e714d",
+        "name": "PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 150,
+        "valueText": "150 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://agibot.com/products/X1",
+        "robots": [
+         {
+          "id": "bfcad919-5b23-47d2-87a8-a86701c54a59",
+          "name": "Genie G1"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "4b31ebce-2216-4790-99a3-c60de778c1e8",
+        "name": "CubeMars AK80-64 KV80",
+        "vendor": "CubeMars",
+        "value": 120,
+        "valueText": "120 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-64-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9b758e84-3501-4d68-b60b-39704414dee1",
+        "name": "H2 arm joint motor",
+        "vendor": "Unitree",
+        "value": 120,
+        "valueText": "120 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/H2plus/",
+        "robots": [
+         {
+          "id": "c70ce15a-10ff-4fff-b21e-fd50d8c99a5d",
+          "name": "H2"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "ea37f1a2-afa6-4d16-b526-6f1eda123db2",
+        "name": "MyActuator RMD-X8-120 (V4-X8-120)",
+        "vendor": "MyActuator",
+        "value": 120,
+        "valueText": "120 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x8-120details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "40183ca5-d06a-427c-b0c4-c891fdbb8555",
+        "name": "RobStride 04 (RS-04)",
+        "vendor": "RobStride Dynamics",
+        "value": 120,
+        "valueText": "120 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride04",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "c44486a8-48a7-4882-9ef5-71e75151af7f",
+        "name": "X2 joint motor",
+        "vendor": "AgiBot",
+        "value": 120,
+        "valueText": "120 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://x2-aimdk.agibot.com/en/latest/about_agibot_X2/robot_specifications.html",
+        "robots": [
+         {
+          "id": "98d6ba85-23e6-45d0-af46-d1b437377fec",
+          "name": "Lingxi X2"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "58b269d6-46c8-4ee5-aa25-166f65d8600b",
+        "name": "G1 joint motor",
+        "vendor": "Unitree",
+        "value": 90,
+        "valueText": "90 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/g1/",
+        "robots": [
+         {
+          "id": "b7c16890-ed7e-4139-9bba-35b13f645cd6",
+          "name": "G1"
+         },
+         {
+          "id": "a6107ae2-2a7e-4fba-8159-fe5223d93ee6",
+          "name": "G1-D"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "35f00089-13f7-4f6f-b5d3-a9df52fff6df",
+        "name": "AgiBot PowerFlow R86-2",
+        "vendor": "AgiBot",
+        "value": 80,
+        "valueText": "80 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "cb880bc0-af51-4f08-93ea-65f826ddbca6",
+        "name": "RobStride 03 (RS-03)",
+        "vendor": "RobStride Dynamics",
+        "value": 60,
+        "valueText": "60 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride03",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "60aaa6b5-70e3-4a1b-855a-4709b7642730",
+        "name": "CubeMars AK10-9 V3.0 KV60",
+        "vendor": "CubeMars",
+        "value": 53,
+        "valueText": "53 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak10-9-v3-0-kv60-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "26ada5f5-6048-4751-b1b0-6fc2f321e180",
+        "name": "MyActuator RMD-X10-P7-40 (V3-X10-40)",
+        "vendor": "MyActuator",
+        "value": 40,
+        "valueText": "40 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x10-40-details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "39901bc6-f721-4e6e-ac33-09bc5f8d7308",
+        "name": "MyActuator RMD-X6-40 (V2-X6-40)",
+        "vendor": "MyActuator",
+        "value": 40,
+        "valueText": "40 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x6-40-details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "6d67dda5-e314-46a1-8690-db418bd920e2",
+        "name": "RobStride 06 (RS-06)",
+        "vendor": "RobStride Dynamics",
+        "value": 36,
+        "valueText": "36 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride06",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "e6af6272-9ceb-432d-95f2-6f65efb6b1a6",
+        "name": "MyActuator RMD-X8 Pro V2 (RMD-X8-P9-25-C-N)",
+        "vendor": "MyActuator",
+        "value": 25,
+        "valueText": "25 Nm",
+        "confidence": "A",
+        "sourceUrl": null,
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "49f78337-e9bd-4840-81d9-d149e4040947",
+        "name": "CubeMars AK70-10 KV100",
+        "vendor": "CubeMars",
+        "value": 24.8,
+        "valueText": "24.8 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak70-10-kv100-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "93d912af-0db8-46e9-822a-ba8ba2e7632e",
+        "name": "Unitree GO-M8010-6",
+        "vendor": "Unitree",
+        "value": 23.7,
+        "valueText": "23.7 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/mobile/go1/motor/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "f7625aba-955b-422f-83dd-b8e496041d5e",
+        "name": "CubeMars AK80-9 V3.0 KV100",
+        "vendor": "CubeMars",
+        "value": 22,
+        "valueText": "22 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-9-v3-0-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "42b04a3e-a2d6-4847-8378-1b9873c4219c",
+        "name": "AgiBot PowerFlow R52",
+        "vendor": "AgiBot",
+        "value": 19,
+        "valueText": "19 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "459058eb-65e3-4552-82f1-f36b7c8db864",
+        "name": "RobStride 01 (RS-01)",
+        "vendor": "RobStride Dynamics",
+        "value": 17,
+        "valueText": "17 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride01",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "940cf764-5b29-4a69-8280-2851e411096f",
+        "name": "RobStride 02 (RS-02)",
+        "vendor": "RobStride Dynamics",
+        "value": 17,
+        "valueText": "17 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "fe1eead5-031f-4848-a7f1-5772b3d72685",
+        "name": "RobStride 00 (RS-00)",
+        "vendor": "RobStride Dynamics",
+        "value": 14,
+        "valueText": "14 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "25a9dbef-e9fd-4aad-9a66-a078fad55e62",
+        "name": "Xiaomi CyberGear Micro Motor",
+        "vendor": "Xiaomi",
+        "value": 12,
+        "valueText": "12 Nm",
+        "confidence": "B",
+        "sourceUrl": "https://news.metal.com/newscontent/102352716",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "771c1e0d-82a2-472c-9e00-004734140f0b",
+        "name": "CubeMars AK60-6 V3.0 KV80",
+        "vendor": "CubeMars",
+        "value": 9,
+        "valueText": "9 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak60-6-v3-0-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "d7e3fb5d-1151-4d7a-b7c0-d37ec9e2516e",
+        "name": "RobStride 05 (RS-05)",
+        "vendor": "RobStride Dynamics",
+        "value": 5.5,
+        "valueText": "5.5 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride05",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 14.6,
+      "hi": 360,
+      "median": 80,
+      "rangeText": "14.6~360 Nm",
+      "medianText": "80 Nm",
+      "basisText": "제품 33종, 공급사 7곳, 하위 10%~상위 90%"
+     },
+     {
+      "id": "harmonic",
+      "label": "하모닉",
+      "n": 4,
+      "vendorCount": 3,
+      "evidence": [
+       {
+        "componentId": "885d0ad3-180f-4a4d-8799-6db980824549",
+        "name": "Kepler Robotics Forerunner rotary actuator",
+        "vendor": "Kepler Robotics",
+        "value": 200,
+        "valueText": "200 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.gotokepler.com/productDetail",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "29865f5f-2413-4b05-9956-84c0daef1d75",
+        "name": "Tesla Optimus rotary actuator (3 classes)",
+        "vendor": "Tesla",
+        "value": 180,
+        "valueText": "180 Nm",
+        "confidence": "C",
+        "sourceUrl": "https://www.firgelliauto.com/en-nl/blogs/actuators/how-do-tesla-bot-actuators-actually-work",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2ee3ccd3-7f87-4561-8f5a-9c66d7087b8d",
+        "name": "Harmonic Drive SHA20A-160CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 120,
+        "valueText": "120 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2030d8bd-0538-4510-ad7c-bf7512482a95",
+        "name": "Harmonic Drive SHA20A-50CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 73,
+        "valueText": "73 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 73,
+      "hi": 200,
+      "median": 150,
+      "rangeText": "73~200 Nm",
+      "medianText": "150 Nm",
+      "basisText": "제품 4종, 공급사 3곳, 최소~최대"
+     },
+     {
+      "id": "cycloidal",
+      "label": "사이클로이드",
+      "n": 2,
+      "vendorCount": 1,
+      "evidence": [
+       {
+        "componentId": "7d4e31e0-0422-4e7f-9392-150f3dc77843",
+        "name": "Nabtesco RH-700N",
+        "vendor": "Nabtesco",
+        "value": 17500,
+        "valueText": "17,500 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://precision.nabtesco.com/en/products/detail/RH-N",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9d7445f0-1507-416a-a42e-6df67689d804",
+        "name": "Nabtesco RH-500N",
+        "vendor": "Nabtesco",
+        "value": 12250,
+        "valueText": "12,250 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://precision.nabtesco.com/en/products/detail/RH-N",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "insufficient",
+      "lo": null,
+      "hi": null,
+      "median": null,
+      "rangeText": "공개 자료 부족",
+      "medianText": null,
+      "basisText": "공개 자료 부족: 피크 토크를 밝힌 제품이 2종이어서 범위를 보이지 않습니다. 3종 이상이어야 범위를 보입니다."
+     },
+     {
+      "id": "planetary",
+      "label": "유성",
+      "n": 1,
+      "vendorCount": 1,
+      "evidence": [
+       {
+        "componentId": "5bc4e44a-d7c3-4f18-bbec-db37d72bbd77",
+        "name": "Optimus rotary actuator (3 sizes)",
+        "vendor": "Tesla",
+        "value": 180,
+        "valueText": "180 Nm",
+        "confidence": "C",
+        "sourceUrl": "https://humanoid.guide/?p=16316",
+        "robots": [
+         {
+          "id": "50d6e062-8f4d-4570-b5c5-5c327bb79d9e",
+          "name": "Optimus Gen 2"
+         }
+        ],
+        "detail": null
+       }
+      ],
+      "status": "insufficient",
+      "lo": null,
+      "hi": null,
+      "median": null,
+      "rangeText": "공개 자료 부족",
+      "medianText": null,
+      "basisText": "공개 자료 부족: 피크 토크를 밝힌 제품이 1종이어서 범위를 보이지 않습니다. 3종 이상이어야 범위를 보입니다."
+     }
+    ]
+   },
+   {
+    "id": "rated_torque",
+    "label": "정격 토크",
+    "unit": "Nm",
+    "groupBy": "torqueClass",
+    "headline": "피크 토크 100 Nm 이상 급 공개 제품 10종의 정격 토크는 대부분 42.7~5,110 Nm 범위에 있습니다",
+    "groups": [
+     {
+      "id": "under20",
+      "label": "20 Nm 미만",
+      "n": 4,
+      "vendorCount": 4,
+      "evidence": [
+       {
+        "componentId": "42b04a3e-a2d6-4847-8378-1b9873c4219c",
+        "name": "AgiBot PowerFlow R52",
+        "vendor": "AgiBot",
+        "value": 6,
+        "valueText": "6 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "fe1eead5-031f-4848-a7f1-5772b3d72685",
+        "name": "RobStride 00 (RS-00)",
+        "vendor": "RobStride Dynamics",
+        "value": 5,
+        "valueText": "5 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "25a9dbef-e9fd-4aad-9a66-a078fad55e62",
+        "name": "Xiaomi CyberGear Micro Motor",
+        "vendor": "Xiaomi",
+        "value": 4,
+        "valueText": "4 Nm",
+        "confidence": "B",
+        "sourceUrl": "https://news.metal.com/newscontent/102352716",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "771c1e0d-82a2-472c-9e00-004734140f0b",
+        "name": "CubeMars AK60-6 V3.0 KV80",
+        "vendor": "CubeMars",
+        "value": 3,
+        "valueText": "3 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak60-6-v3-0-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 3,
+      "hi": 6,
+      "median": 4.5,
+      "rangeText": "3~6 Nm",
+      "medianText": "4.5 Nm",
+      "basisText": "제품 4종, 공급사 4곳, 최소~최대"
+     },
+     {
+      "id": "from20",
+      "label": "20~100 Nm",
+      "n": 9,
+      "vendorCount": 5,
+      "evidence": [
+       {
+        "componentId": "2030d8bd-0538-4510-ad7c-bf7512482a95",
+        "name": "Harmonic Drive SHA20A-50CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 21,
+        "valueText": "21 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "35f00089-13f7-4f6f-b5d3-a9df52fff6df",
+        "name": "AgiBot PowerFlow R86-2",
+        "vendor": "AgiBot",
+        "value": 20,
+        "valueText": "20 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "cb880bc0-af51-4f08-93ea-65f826ddbca6",
+        "name": "RobStride 03 (RS-03)",
+        "vendor": "RobStride Dynamics",
+        "value": 20,
+        "valueText": "20 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride03",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "60aaa6b5-70e3-4a1b-855a-4709b7642730",
+        "name": "CubeMars AK10-9 V3.0 KV60",
+        "vendor": "CubeMars",
+        "value": 18,
+        "valueText": "18 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak10-9-v3-0-kv60-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "39901bc6-f721-4e6e-ac33-09bc5f8d7308",
+        "name": "MyActuator RMD-X6-40 (V2-X6-40)",
+        "vendor": "MyActuator",
+        "value": 18,
+        "valueText": "18 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x6-40-details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "26ada5f5-6048-4751-b1b0-6fc2f321e180",
+        "name": "MyActuator RMD-X10-P7-40 (V3-X10-40)",
+        "vendor": "MyActuator",
+        "value": 15,
+        "valueText": "15 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x10-40-details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "e6af6272-9ceb-432d-95f2-6f65efb6b1a6",
+        "name": "MyActuator RMD-X8 Pro V2 (RMD-X8-P9-25-C-N)",
+        "vendor": "MyActuator",
+        "value": 13,
+        "valueText": "13 Nm",
+        "confidence": "A",
+        "sourceUrl": null,
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "f7625aba-955b-422f-83dd-b8e496041d5e",
+        "name": "CubeMars AK80-9 V3.0 KV100",
+        "vendor": "CubeMars",
+        "value": 9,
+        "valueText": "9 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-9-v3-0-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "49f78337-e9bd-4840-81d9-d149e4040947",
+        "name": "CubeMars AK70-10 KV100",
+        "vendor": "CubeMars",
+        "value": 8.3,
+        "valueText": "8.3 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak70-10-kv100-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 8.86,
+      "hi": 20.2,
+      "median": 18,
+      "rangeText": "8.86~20.2 Nm",
+      "medianText": "18 Nm",
+      "basisText": "제품 9종, 공급사 5곳, 하위 10%~상위 90%"
+     },
+     {
+      "id": "from100",
+      "label": "100 Nm 이상",
+      "n": 10,
+      "vendorCount": 6,
+      "evidence": [
+       {
+        "componentId": "7d4e31e0-0422-4e7f-9392-150f3dc77843",
+        "name": "Nabtesco RH-700N",
+        "vendor": "Nabtesco",
+        "value": 7000,
+        "valueText": "7,000 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://precision.nabtesco.com/en/products/detail/RH-N",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9d7445f0-1507-416a-a42e-6df67689d804",
+        "name": "Nabtesco RH-500N",
+        "vendor": "Nabtesco",
+        "value": 4900,
+        "valueText": "4,900 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://precision.nabtesco.com/en/products/detail/RH-N",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2e1c9e77-acb7-48f4-9965-898c911bde26",
+        "name": "MyActuator RMD-X15-450",
+        "vendor": "MyActuator",
+        "value": 145,
+        "valueText": "145 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/downloads-xseries",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "87bafef4-a6c9-44fe-acf2-aa072b369bdb",
+        "name": "MyActuator RMD-X12-320",
+        "vendor": "MyActuator",
+        "value": 85,
+        "valueText": "85 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://files.seeedstudio.com/products/Myactuator/User_Manual_X_Series_Products_V1.1.pdf",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "dd5faf05-c033-4596-a72c-8ae45be6bdde",
+        "name": "AgiBot PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 60,
+        "valueText": "60 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9d3f2a1e-3c96-419b-bfa8-5fedb53e714d",
+        "name": "PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 60,
+        "valueText": "60 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://agibot.com/products/X1",
+        "robots": [
+         {
+          "id": "bfcad919-5b23-47d2-87a8-a86701c54a59",
+          "name": "Genie G1"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "4b31ebce-2216-4790-99a3-c60de778c1e8",
+        "name": "CubeMars AK80-64 KV80",
+        "vendor": "CubeMars",
+        "value": 48,
+        "valueText": "48 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-64-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2ee3ccd3-7f87-4561-8f5a-9c66d7087b8d",
+        "name": "Harmonic Drive SHA20A-160CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 48,
+        "valueText": "48 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "ea37f1a2-afa6-4d16-b526-6f1eda123db2",
+        "name": "MyActuator RMD-X8-120 (V4-X8-120)",
+        "vendor": "MyActuator",
+        "value": 43,
+        "valueText": "43 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x8-120details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "40183ca5-d06a-427c-b0c4-c891fdbb8555",
+        "name": "RobStride 04 (RS-04)",
+        "vendor": "RobStride Dynamics",
+        "value": 40,
+        "valueText": "40 Nm",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride04",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 42.7,
+      "hi": 5110,
+      "median": 60,
+      "rangeText": "42.7~5,110 Nm",
+      "medianText": "60 Nm",
+      "basisText": "제품 10종, 공급사 6곳, 하위 10%~상위 90%"
+     }
+    ]
+   },
+   {
+    "id": "weight",
+    "label": "무게",
+    "unit": "kg",
+    "groupBy": "torqueClass",
+    "headline": "피크 토크 20~100 Nm 급 공개 제품 9종의 무게는 대부분 0.515~1.27 kg 범위에 있습니다",
+    "groups": [
+     {
+      "id": "under20",
+      "label": "20 Nm 미만",
+      "n": 7,
+      "vendorCount": 4,
+      "evidence": [
+       {
+        "componentId": "42b04a3e-a2d6-4847-8378-1b9873c4219c",
+        "name": "AgiBot PowerFlow R52",
+        "vendor": "AgiBot",
+        "value": 0.45,
+        "valueText": "0.45 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "771c1e0d-82a2-472c-9e00-004734140f0b",
+        "name": "CubeMars AK60-6 V3.0 KV80",
+        "vendor": "CubeMars",
+        "value": 0.38,
+        "valueText": "0.38 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak60-6-v3-0-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "459058eb-65e3-4552-82f1-f36b7c8db864",
+        "name": "RobStride 01 (RS-01)",
+        "vendor": "RobStride Dynamics",
+        "value": 0.38,
+        "valueText": "0.38 kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride01",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "940cf764-5b29-4a69-8280-2851e411096f",
+        "name": "RobStride 02 (RS-02)",
+        "vendor": "RobStride Dynamics",
+        "value": 0.38,
+        "valueText": "0.38 kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "25a9dbef-e9fd-4aad-9a66-a078fad55e62",
+        "name": "Xiaomi CyberGear Micro Motor",
+        "vendor": "Xiaomi",
+        "value": 0.317,
+        "valueText": "0.317 kg",
+        "confidence": "B",
+        "sourceUrl": "https://news.metal.com/newscontent/102352716",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "fe1eead5-031f-4848-a7f1-5772b3d72685",
+        "name": "RobStride 00 (RS-00)",
+        "vendor": "RobStride Dynamics",
+        "value": 0.31,
+        "valueText": "0.31 kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "d7e3fb5d-1151-4d7a-b7c0-d37ec9e2516e",
+        "name": "RobStride 05 (RS-05)",
+        "vendor": "RobStride Dynamics",
+        "value": 0.191,
+        "valueText": "0.191 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride05",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 0.191,
+      "hi": 0.45,
+      "median": 0.38,
+      "rangeText": "0.191~0.45 kg",
+      "medianText": "0.38 kg",
+      "basisText": "제품 7종, 공급사 4곳, 최소~최대"
+     },
+     {
+      "id": "from20",
+      "label": "20~100 Nm",
+      "n": 9,
+      "vendorCount": 6,
+      "evidence": [
+       {
+        "componentId": "2030d8bd-0538-4510-ad7c-bf7512482a95",
+        "name": "Harmonic Drive SHA20A-50CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 2.6,
+        "valueText": "2.6 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "60aaa6b5-70e3-4a1b-855a-4709b7642730",
+        "name": "CubeMars AK10-9 V3.0 KV60",
+        "vendor": "CubeMars",
+        "value": 0.94,
+        "valueText": "0.94 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak10-9-v3-0-kv60-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "cb880bc0-af51-4f08-93ea-65f826ddbca6",
+        "name": "RobStride 03 (RS-03)",
+        "vendor": "RobStride Dynamics",
+        "value": 0.88,
+        "valueText": "0.88 kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride03",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "35f00089-13f7-4f6f-b5d3-a9df52fff6df",
+        "name": "AgiBot PowerFlow R86-2",
+        "vendor": "AgiBot",
+        "value": 0.81,
+        "valueText": "0.81 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "e6af6272-9ceb-432d-95f2-6f65efb6b1a6",
+        "name": "MyActuator RMD-X8 Pro V2 (RMD-X8-P9-25-C-N)",
+        "vendor": "MyActuator",
+        "value": 0.71,
+        "valueText": "0.71 kg",
+        "confidence": "A",
+        "sourceUrl": null,
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "6d67dda5-e314-46a1-8690-db418bd920e2",
+        "name": "RobStride 06 (RS-06)",
+        "vendor": "RobStride Dynamics",
+        "value": 0.621,
+        "valueText": "0.621 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride06",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "93d912af-0db8-46e9-822a-ba8ba2e7632e",
+        "name": "Unitree GO-M8010-6",
+        "vendor": "Unitree",
+        "value": 0.53,
+        "valueText": "0.53 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/mobile/go1/motor/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "49f78337-e9bd-4840-81d9-d149e4040947",
+        "name": "CubeMars AK70-10 KV100",
+        "vendor": "CubeMars",
+        "value": 0.521,
+        "valueText": "0.521 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak70-10-kv100-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "f7625aba-955b-422f-83dd-b8e496041d5e",
+        "name": "CubeMars AK80-9 V3.0 KV100",
+        "vendor": "CubeMars",
+        "value": 0.49,
+        "valueText": "0.49 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-9-v3-0-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 0.5148,
+      "hi": 1.272,
+      "median": 0.71,
+      "rangeText": "0.515~1.27 kg",
+      "medianText": "0.71 kg",
+      "basisText": "제품 9종, 공급사 6곳, 하위 10%~상위 90%"
+     },
+     {
+      "id": "from100",
+      "label": "100 Nm 이상",
+      "n": 8,
+      "vendorCount": 5,
+      "evidence": [
+       {
+        "componentId": "2e1c9e77-acb7-48f4-9965-898c911bde26",
+        "name": "MyActuator RMD-X15-450",
+        "vendor": "MyActuator",
+        "value": 3.5,
+        "valueText": "3.5 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/downloads-xseries",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2ee3ccd3-7f87-4561-8f5a-9c66d7087b8d",
+        "name": "Harmonic Drive SHA20A-160CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 2.6,
+        "valueText": "2.6 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "87bafef4-a6c9-44fe-acf2-aa072b369bdb",
+        "name": "MyActuator RMD-X12-320",
+        "vendor": "MyActuator",
+        "value": 2.37,
+        "valueText": "2.37 kg",
+        "confidence": "A",
+        "sourceUrl": "https://files.seeedstudio.com/products/Myactuator/User_Manual_X_Series_Products_V1.1.pdf",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "40183ca5-d06a-427c-b0c4-c891fdbb8555",
+        "name": "RobStride 04 (RS-04)",
+        "vendor": "RobStride Dynamics",
+        "value": 1.42,
+        "valueText": "1.42 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride04",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "ea37f1a2-afa6-4d16-b526-6f1eda123db2",
+        "name": "MyActuator RMD-X8-120 (V4-X8-120)",
+        "vendor": "MyActuator",
+        "value": 1.4,
+        "valueText": "1.4 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x8-120details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "dd5faf05-c033-4596-a72c-8ae45be6bdde",
+        "name": "AgiBot PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 1.28,
+        "valueText": "1.28 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9d3f2a1e-3c96-419b-bfa8-5fedb53e714d",
+        "name": "PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 1.25,
+        "valueText": "1.25 kg",
+        "confidence": "A",
+        "sourceUrl": "https://agibot.com/products/X1",
+        "robots": [
+         {
+          "id": "bfcad919-5b23-47d2-87a8-a86701c54a59",
+          "name": "Genie G1"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "4b31ebce-2216-4790-99a3-c60de778c1e8",
+        "name": "CubeMars AK80-64 KV80",
+        "vendor": "CubeMars",
+        "value": 0.85,
+        "valueText": "0.85 kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-64-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 1.13,
+      "hi": 2.87,
+      "median": 1.41,
+      "rangeText": "1.13~2.87 kg",
+      "medianText": "1.41 kg",
+      "basisText": "제품 8종, 공급사 5곳, 하위 10%~상위 90%"
+     }
+    ]
+   },
+   {
+    "id": "torque_density",
+    "label": "토크 밀도",
+    "unit": "Nm/kg",
+    "groupBy": "torqueClass",
+    "headline": "피크 토크 20~100 Nm 급 공개 제품 9종의 토크 밀도는 대부분 33.8~74.3 Nm/kg 범위에 있습니다",
+    "groups": [
+     {
+      "id": "under20",
+      "label": "20 Nm 미만",
+      "n": 7,
+      "vendorCount": 4,
+      "evidence": [
+       {
+        "componentId": "fe1eead5-031f-4848-a7f1-5772b3d72685",
+        "name": "RobStride 00 (RS-00)",
+        "vendor": "RobStride Dynamics",
+        "value": 45.1613,
+        "valueText": "45.2 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "459058eb-65e3-4552-82f1-f36b7c8db864",
+        "name": "RobStride 01 (RS-01)",
+        "vendor": "RobStride Dynamics",
+        "value": 44.7368,
+        "valueText": "44.7 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride01",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "940cf764-5b29-4a69-8280-2851e411096f",
+        "name": "RobStride 02 (RS-02)",
+        "vendor": "RobStride Dynamics",
+        "value": 44.7368,
+        "valueText": "44.7 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "42b04a3e-a2d6-4847-8378-1b9873c4219c",
+        "name": "AgiBot PowerFlow R52",
+        "vendor": "AgiBot",
+        "value": 42.2222,
+        "valueText": "42.2 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "25a9dbef-e9fd-4aad-9a66-a078fad55e62",
+        "name": "Xiaomi CyberGear Micro Motor",
+        "vendor": "Xiaomi",
+        "value": 37.8549,
+        "valueText": "37.9 Nm/kg",
+        "confidence": "B",
+        "sourceUrl": "https://news.metal.com/newscontent/102352716",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "d7e3fb5d-1151-4d7a-b7c0-d37ec9e2516e",
+        "name": "RobStride 05 (RS-05)",
+        "vendor": "RobStride Dynamics",
+        "value": 28.7958,
+        "valueText": "28.8 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride05",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "771c1e0d-82a2-472c-9e00-004734140f0b",
+        "name": "CubeMars AK60-6 V3.0 KV80",
+        "vendor": "CubeMars",
+        "value": 23.6842,
+        "valueText": "23.7 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak60-6-v3-0-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 23.6842,
+      "hi": 45.1613,
+      "median": 42.2222,
+      "rangeText": "23.7~45.2 Nm/kg",
+      "medianText": "42.2 Nm/kg",
+      "basisText": "제품 7종, 공급사 4곳, 최소~최대"
+     },
+     {
+      "id": "from20",
+      "label": "20~100 Nm",
+      "n": 9,
+      "vendorCount": 6,
+      "evidence": [
+       {
+        "componentId": "35f00089-13f7-4f6f-b5d3-a9df52fff6df",
+        "name": "AgiBot PowerFlow R86-2",
+        "vendor": "AgiBot",
+        "value": 98.7654,
+        "valueText": "98.8 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "cb880bc0-af51-4f08-93ea-65f826ddbca6",
+        "name": "RobStride 03 (RS-03)",
+        "vendor": "RobStride Dynamics",
+        "value": 68.1818,
+        "valueText": "68.2 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://robstride.com/products/robStride03",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "6d67dda5-e314-46a1-8690-db418bd920e2",
+        "name": "RobStride 06 (RS-06)",
+        "vendor": "RobStride Dynamics",
+        "value": 57.971,
+        "valueText": "58 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride06",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "60aaa6b5-70e3-4a1b-855a-4709b7642730",
+        "name": "CubeMars AK10-9 V3.0 KV60",
+        "vendor": "CubeMars",
+        "value": 56.383,
+        "valueText": "56.4 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak10-9-v3-0-kv60-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "49f78337-e9bd-4840-81d9-d149e4040947",
+        "name": "CubeMars AK70-10 KV100",
+        "vendor": "CubeMars",
+        "value": 47.6008,
+        "valueText": "47.6 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak70-10-kv100-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "f7625aba-955b-422f-83dd-b8e496041d5e",
+        "name": "CubeMars AK80-9 V3.0 KV100",
+        "vendor": "CubeMars",
+        "value": 44.898,
+        "valueText": "44.9 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-9-v3-0-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "93d912af-0db8-46e9-822a-ba8ba2e7632e",
+        "name": "Unitree GO-M8010-6",
+        "vendor": "Unitree",
+        "value": 44.717,
+        "valueText": "44.7 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.unitree.com/mobile/go1/motor/",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "e6af6272-9ceb-432d-95f2-6f65efb6b1a6",
+        "name": "MyActuator RMD-X8 Pro V2 (RMD-X8-P9-25-C-N)",
+        "vendor": "MyActuator",
+        "value": 35.2113,
+        "valueText": "35.2 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": null,
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2030d8bd-0538-4510-ad7c-bf7512482a95",
+        "name": "Harmonic Drive SHA20A-50CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 28.0769,
+        "valueText": "28.1 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 33.7844,
+      "hi": 74.2985,
+      "median": 47.6008,
+      "rangeText": "33.8~74.3 Nm/kg",
+      "medianText": "47.6 Nm/kg",
+      "basisText": "제품 9종, 공급사 6곳, 하위 10%~상위 90%"
+     },
+     {
+      "id": "from100",
+      "label": "100 Nm 이상",
+      "n": 8,
+      "vendorCount": 5,
+      "evidence": [
+       {
+        "componentId": "dd5faf05-c033-4596-a72c-8ae45be6bdde",
+        "name": "AgiBot PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 156.25,
+        "valueText": "156 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.agibot.com/products/X1",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "4b31ebce-2216-4790-99a3-c60de778c1e8",
+        "name": "CubeMars AK80-64 KV80",
+        "vendor": "CubeMars",
+        "value": 141.1765,
+        "valueText": "141 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.cubemars.com/product/ak80-64-kv80-robotic-actuator.html",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "87bafef4-a6c9-44fe-acf2-aa072b369bdb",
+        "name": "MyActuator RMD-X12-320",
+        "vendor": "MyActuator",
+        "value": 135.0211,
+        "valueText": "135 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://files.seeedstudio.com/products/Myactuator/User_Manual_X_Series_Products_V1.1.pdf",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2e1c9e77-acb7-48f4-9965-898c911bde26",
+        "name": "MyActuator RMD-X15-450",
+        "vendor": "MyActuator",
+        "value": 128.5714,
+        "valueText": "129 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/downloads-xseries",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "9d3f2a1e-3c96-419b-bfa8-5fedb53e714d",
+        "name": "PowerFlow R86-3",
+        "vendor": "AgiBot",
+        "value": 120,
+        "valueText": "120 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://agibot.com/products/X1",
+        "robots": [
+         {
+          "id": "bfcad919-5b23-47d2-87a8-a86701c54a59",
+          "name": "Genie G1"
+         }
+        ],
+        "detail": null
+       },
+       {
+        "componentId": "ea37f1a2-afa6-4d16-b526-6f1eda123db2",
+        "name": "MyActuator RMD-X8-120 (V4-X8-120)",
+        "vendor": "MyActuator",
+        "value": 85.7143,
+        "valueText": "85.7 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.myactuator.com/x8-120details",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "40183ca5-d06a-427c-b0c4-c891fdbb8555",
+        "name": "RobStride 04 (RS-04)",
+        "vendor": "RobStride Dynamics",
+        "value": 84.507,
+        "valueText": "84.5 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.robstride.com/products/robStride04",
+        "robots": [],
+        "detail": null
+       },
+       {
+        "componentId": "2ee3ccd3-7f87-4561-8f5a-9c66d7087b8d",
+        "name": "Harmonic Drive SHA20A-160CG (200 VAC)",
+        "vendor": "Harmonic Drive",
+        "value": 46.1538,
+        "valueText": "46.2 Nm/kg",
+        "confidence": "A",
+        "sourceUrl": "https://www.harmonicdrive.net/products/rotary-actuators/hollow-shaft-servo-actuators/sha-cg",
+        "robots": [],
+        "detail": null
+       }
+      ],
+      "status": "ok",
+      "lo": 73.0011,
+      "hi": 145.6985,
+      "median": 124.2857,
+      "rangeText": "73~146 Nm/kg",
+      "medianText": "124 Nm/kg",
+      "basisText": "제품 8종, 공급사 5곳, 하위 10%~상위 90%"
+     }
+    ]
+   }
+  ],
+  "excluded": {
+   "lg": 2,
+   "predicted": 0,
+   "lowConfidence": 16,
+   "gearOnly": 3,
+   "motorOnly": 4,
+   "duplicate": 0,
+   "unknownType": 4,
+   "noPeakTorque": 23
+  },
+  "methodLines": [
+   "집계 대상은 DB에 등록된 액추에이터 부품의 제조사 공개 사양이며, 공급사와 이름이 같은 제품은 한 건으로 셉니다.",
+   "LG 계열, 감속기 단품, 모터 단품, 신뢰 등급 D 이하는 집계에서 뺐습니다.",
+   "뺀 제품은 LG 계열 2종, 예측 로봇 전용 0종, 신뢰 등급 D 이하 또는 미표기 16종, 감속기 단품 3종, 모터 단품 4종이며, 한 건으로 합친 중복은 0종입니다.",
+   "범위는 제품이 8종 이상이면 하위 10%~상위 90%, 3~7종이면 최소~최대로 잡고, 3종 미만이면 막대 없이 사유를 적습니다.",
+   "토크 급은 피크 토크 기준으로 20 Nm 미만, 20~100 Nm, 100 Nm 이상의 세 구간입니다. 피크 토크를 밝히지 않은 제품 23종은 급을 정할 수 없어 정격 토크, 무게, 토크 밀도에서 뺐습니다.",
+   "구동 방식을 알 수 없는 제품 4종은 피크 토크의 구동 방식별 행에서 뺐습니다.",
+   "토크 밀도는 피크 토크를 무게로 나눈 값입니다."
+  ]
+ },
+ "hand": {
+  "metric": {
+   "id": "hand_dof",
+   "label": "핸드 자유도",
+   "unit": "개",
+   "groupBy": "handType",
+   "headline": "다지형 핸드를 쓰는 공개 로봇 4종의 핸드 자유도는 11~25개 범위에 있습니다",
+   "groups": [
+    {
+     "id": "multi_finger",
+     "label": "다지형 핸드",
+     "n": 4,
+     "vendorCount": 4,
+     "evidence": [
+      {
+       "componentId": "ae28744f-9511-49b2-a6d1-965f992584d1",
+       "name": "NEO",
+       "vendor": "1X Technologies",
+       "value": 25,
+       "valueText": "25개",
+       "confidence": "A",
+       "sourceUrl": "https://www.1x.tech/discover/neos-hands",
+       "robots": [],
+       "detail": "5지"
+      },
+      {
+       "componentId": "e4dc2935-a42c-4fe1-be56-caf163692fd1",
+       "name": "Figure 02",
+       "vendor": "Figure AI",
+       "value": 16,
+       "valueText": "16개",
+       "confidence": "A",
+       "sourceUrl": null,
+       "robots": [],
+       "detail": "5지"
+      },
+      {
+       "componentId": "17880738-a8a8-4dbe-809e-881003fd9a9f",
+       "name": "Atlas (Electric)",
+       "vendor": "Boston Dynamics",
+       "value": 13,
+       "valueText": "13개",
+       "confidence": "A",
+       "sourceUrl": "https://bostondynamics.com/blog/robot-hands-for-modern-ai-and-real-work/",
+       "robots": [],
+       "detail": null
+      },
+      {
+       "componentId": "50d6e062-8f4d-4570-b5c5-5c327bb79d9e",
+       "name": "Optimus Gen 2",
+       "vendor": "Tesla",
+       "value": 11,
+       "valueText": "11개",
+       "confidence": "B",
+       "sourceUrl": null,
+       "robots": [],
+       "detail": "5지"
+      }
+     ],
+     "status": "ok",
+     "lo": 11,
+     "hi": 25,
+     "median": 14.5,
+     "rangeText": "11~25개",
+     "medianText": "14.5개",
+     "basisText": "로봇 4종, 공급사 4곳, 최소~최대"
+    },
+    {
+     "id": "interchangeable",
+     "label": "교체형 핸드",
+     "n": 0,
+     "vendorCount": 0,
+     "evidence": [],
+     "status": "insufficient",
+     "lo": null,
+     "hi": null,
+     "median": null,
+     "rangeText": "공개 자료 부족",
+     "medianText": null,
+     "basisText": "공개 자료 부족: 핸드 자유도를 밝힌 로봇이 0종이어서 범위를 보이지 않습니다. 3종 이상이어야 범위를 보입니다."
+    },
+    {
+     "id": "gripper",
+     "label": "그리퍼",
+     "n": 0,
+     "vendorCount": 0,
+     "evidence": [],
+     "status": "insufficient",
+     "lo": null,
+     "hi": null,
+     "median": null,
+     "rangeText": "공개 자료 부족",
+     "medianText": null,
+     "basisText": "공개 자료 부족: 핸드 자유도를 밝힌 로봇이 0종이어서 범위를 보이지 않습니다. 3종 이상이어야 범위를 보입니다."
+    }
+   ]
+  },
+  "gripForce": {
+   "id": "grip_force",
+   "label": "파지력",
+   "n": 0,
+   "vendorCount": 0,
+   "evidence": [],
+   "status": "insufficient",
+   "lo": null,
+   "hi": null,
+   "median": null,
+   "rangeText": "공개 자료 부족",
+   "medianText": null,
+   "basisText": "공개 자료 부족: 파지력을 밝힌 로봇이 0종이어서 범위를 보이지 않습니다. 3종 이상이어야 범위를 보입니다."
+  },
+  "excluded": {
+   "lg": 1,
+   "predicted": 0,
+   "noSource": 40,
+   "lowConfidence": 0,
+   "unknownType": 0,
+   "noDof": 1
+  },
+  "methodLines": [
+   "집계 대상은 DB에 확정 자료로 등록된 로봇의 핸드 자유도이며, 핸드 자유도 출처 행이 있고 신뢰 등급이 A~C인 로봇만 셉니다.",
+   "뺀 로봇은 LG 계열 1종, 예측 로봇 0종, 출처 행이 없는 로봇 40종, 신뢰 등급 D 이하 0종, 손 유형 미상 0종, 자유도 미기재 1종입니다.",
+   "범위는 제품이 8종 이상이면 하위 10%~상위 90%, 3~7종이면 최소~최대로 잡고, 3종 미만이면 막대 없이 사유를 적습니다.",
+   "파지력은 핸드 전체를 한 묶음으로 세며 같은 범위 기준을 따릅니다."
+  ]
+ }
+}

@@ -30,6 +30,7 @@ import type {
   DemandSignalListResponse,
   DemandSignalQuery,
 } from '@/types/demand';
+import type { SpecRangeResponse } from '@/types/spec-range';
 import type { DemandAnalysisDetail, DemandAnalysisStatus, DemandAnalysisSummary, DemandReport } from '@/types/demand-report';
 import { buildSignalQueryString } from '@/lib/demand-view';
 const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -1424,6 +1425,11 @@ class ApiClient {
         components: Array<{ id: string; name: string; tops: number }>;
       }>;
     }>('/components/analytics/tops-timeline');
+  }
+
+  // 공개 사양 범위 막대 (액추에이터 사양, 핸드는 참고)
+  async getSpecRanges() {
+    return this.request<SpecRangeResponse>('/components/analytics/spec-ranges');
   }
 
   // ============================================

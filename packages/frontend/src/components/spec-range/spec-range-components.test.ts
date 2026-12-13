@@ -1,0 +1,120 @@
+/**
+ * 공개 사양 범위 구역 화면 조각 — 서버 렌더(renderToStaticMarkup)로 확인한다.
+ *  - 구역 id·탭·지표 단추, 막대의 role="img"·aria-label, 제품 수 단추의 aria-expanded·aria-controls
+ *  - 표본 부족 묶음은 막대 없이 사유, 근거 항목의 출처 링크(새 창·rel)와 주소 없음 문구, 새 색 값 없음
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import sample from '@/test/fixtures/spec-range.sample.json';
+import type { SpecRangeResponse } from '@/types/spec-range';
+import { SpecRangeEvidence } from './SpecRangeEvidence';
+import { SpecRangeRow } from './SpecRangeRow';
+import { SpecRangeView } from './SpecRangeSection';
+
+const R = sample as unknown as SpecRangeResponse;
+const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
+const count = (s: string, needle: string) => s.split(needle).length - 1;
+const noop = () => undefined;
+const NO_SRC = R.text.noSourceUrl;
+
+describe('SpecRangeView first render (actuator, peak torque)', () => {
+  const out = html(h(SpecRangeView, { data: R }));
+  it('has two tab buttons and four metric buttons, one pressed each, and one figure', () => {
+    expect(count(out, 'aria-pressed="true"')).toBe(2);
+    expect(count(out, 'aria-pressed="false"')).toBe(4);
+    for (const t of ['액추에이터', '핸드(참고)', '피크 토크', '정격 토크', '무게', '토크 밀도']) expect(out).toContain(`>${t}</button>`);
+    expect(count(out, 'data-testid="spec-range-title"')).toBe(1);
+    expect(out).toContain(R.actuator.metrics[0]!.headline);
+  });
+  it('draws one bar with role img and an aria-label per ok group, and a reason instead of a bar for the others', () => {
+    const peak = R.actuator.metrics[0]!;
+    const ok = peak.groups.filter((g) => g.status === 'ok');
+    expect(count(out, 'role="img"')).toBe(ok.length);
+    for (const g of ok) expect(out).toContain(`aria-label="${g.label} 피크 토크 ${g.rangeText}, 중앙값 ${g.medianText}"`);
+    for (const g of peak.groups.filter((x) => x.status === 'insufficient')) expect(out).toContain(g.basisText);
+    expect(count(out, 'data-testid="spec-range-missing"')).toBe(peak.groups.length - ok.length);
+    expect(out).toContain(peak.groups[0]!.rangeText);
+    expect(out).toContain(`중앙값 ${peak.groups[0]!.medianText}`);
+  });
+  it('shows N종 buttons collapsed with aria-controls pointing at a hidden region, and the reading guide and method details', () => {
+    expect(count(out, 'aria-expanded="false"')).toBe(R.actuator.metrics[0]!.groups.filter((g) => g.n > 0).length);
+    expect(out).not.toContain('data-testid="spec-range-evidence"');
+    expect(out).toMatch(/id="spec-range-evidence-peak_torque-qdd" hidden=""/);
+    expect(out).toContain('aria-controls="spec-range-evidence-peak_torque-qdd"');
+    expect(out).toContain(R.text.readHow);
+    expect(out).toContain(`<summary`);
+    expect(out).toContain(R.text.methodTitle);
+    expect(out).toContain('공급사 7곳');
+  });
+  it('the details block is closed by default', () => {
+    expect(out).not.toMatch(/<details[^>]* open/);
+  });
+});
+
+describe('SpecRangeRow', () => {
+  const metric = { id: 'peak_torque', label: '피크 토크', groupBy: 'driveType' as const };
+  const qdd = R.actuator.metrics[0]!.groups[0]!;
+  it('expanded: aria-expanded true, evidence rendered inside the visible region', () => {
+    const out = html(h('ul', null, h(SpecRangeRow, { metric, group: qdd, expanded: true, onToggle: noop, noSourceText: NO_SRC })));
+    expect(out).toContain('aria-expanded="true"');
+    expect(out).not.toMatch(/id="spec-range-evidence-peak_torque-qdd" hidden/);
+    expect(count(out, 'data-testid="spec-range-evidence-item"')).toBe(Math.min(10, qdd.evidence.length));
+  });
+  it('a group with no products has no button', () => {
+    const empty = { ...qdd, n: 0, vendorCount: 0, status: 'insufficient' as const, lo: null, hi: null, median: null, medianText: null, evidence: [], basisText: '공개 자료 부족: 피크 토크를 밝힌 제품이 0종이어서 범위를 보이지 않습니다. 3종 이상이어야 범위를 보입니다.' };
+    const out = html(h('ul', null, h(SpecRangeRow, { metric, group: empty, expanded: false, onToggle: noop, noSourceText: NO_SRC })));
+    expect(out).not.toContain('<button');
+    expect(out).toContain('0종');
+  });
+});
+
+describe('SpecRangeEvidence', () => {
+  const item = { componentId: 'a', name: '제품 A', vendor: '공급사', value: 5, valueText: '5 Nm', confidence: 'A', sourceUrl: 'https://example.com/a', robots: [{ id: 'r', name: '로봇 R' }], detail: null };
+  it('links to the source in a new window with rel noopener noreferrer, and says so when there is no address', () => {
+    const out = html(h(SpecRangeEvidence, { label: '그룹', items: [item, { ...item, componentId: 'b', name: '제품 B', sourceUrl: null, robots: [] }], noSourceText: NO_SRC }));
+    expect(out).toContain('href="https://example.com/a"');
+    expect(out).toContain('target="_blank"');
+    expect(out).toContain('rel="noopener noreferrer"');
+    expect(out).toContain('원문 보기');
+    expect(out).toContain('적용 로봇 로봇 R');
+    expect(count(out, NO_SRC)).toBe(1);
+    expect(out).toContain('5 Nm');
+  });
+  it('more than 10 items: 10 first and a more button with the rest count', () => {
+    const items = Array.from({ length: 13 }, (_, i) => ({ ...item, componentId: `c${i}`, name: `제품 ${i}` }));
+    const out = html(h(SpecRangeEvidence, { label: '그룹', items, noSourceText: NO_SRC }));
+    expect(count(out, 'data-testid="spec-range-evidence-item"')).toBe(10);
+    expect(out).toContain('나머지 3종 더 보기');
+  });
+});
+
+describe('real fixture: every group of every metric renders without breaking, with all evidence labelled', () => {
+  it('renders each row expanded', () => {
+    for (const m of [...R.actuator.metrics, R.hand.metric]) {
+      for (const g of m.groups) {
+        const out = html(h('ul', null, h(SpecRangeRow, { metric: m, group: g, expanded: true, onToggle: noop, noSourceText: NO_SRC })));
+        expect(out).not.toMatch(/undefined|NaN|null/);
+        if (g.n > 0) expect(count(out, '원문 보기') + count(out, NO_SRC)).toBe(Math.min(10, g.evidence.length));
+      }
+    }
+  });
+});
+
+describe('colors and links', () => {
+  const dir = path.dirname(new URL(import.meta.url).pathname);
+  const files = ['SpecRangeSection.tsx', 'SpecRangeRow.tsx', 'SpecRangeEvidence.tsx', '../../lib/spec-range-view.ts'].map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
+  it('adds no new color values: no hex (white on the dark button only, as elsewhere in the report), rgb or hsl literals and no arbitrary color classes', () => {
+    for (const src of files) {
+      expect(src.replace(/text-\[#fff\]/g, '')).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+      expect(src.replace(/text-\[#fff\]/g, '')).not.toMatch(/(?:bg|text|border|outline)-\[#/);
+    }
+  });
+  it('every external link has rel noopener noreferrer', () => {
+    const src = files.join('\n');
+    expect(src).toContain('target="_blank"');
+    expect(src).toContain("EXTERNAL_LINK_REL = 'noopener noreferrer'");
+  });
+});

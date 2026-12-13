@@ -1,0 +1,88 @@
+/**
+ * 공개 사양 범위 막대 화면 계산 — 문구, aria-label, 근거 목록 자르기, 지표 선택 (순수 함수).
+ * 숫자·단위 글자는 서버가 withUnit 으로 만들어 준 것을 그대로 쓰고, 여기서 새로 붙이는 숫자는 joinUnit 규칙을 따른다.
+ */
+
+import type { SpecRangeEvidence, SpecRangeGroup, SpecRangeGroupBy, SpecRangeMetric, SpecRangeResponse } from '@/types/spec-range';
+import { joinUnit } from '@/lib/demand-report-view';
+
+export type SpecRangeTab = 'actuator' | 'hand';
+
+/** 묶음 목록을 그릴 때 필요한 지표 정보 (파지력처럼 지표 목록 밖의 줄도 같은 모양으로 그린다) */
+export interface RowMetric {
+  id: string;
+  label: string;
+  groupBy: SpecRangeGroupBy;
+}
+
+export const SPEC_RANGE_SECTION_ID = 'spec-range';
+export const SPEC_RANGE_QUERY_KEY = ['spec-ranges'] as const;
+/** 근거 목록에서 처음 보이는 개수 */
+export const EVIDENCE_PAGE = 10;
+
+export const SPEC_RANGE_TEXT = {
+  kicker: '경쟁 제품의 공개 사양 범위',
+  tabsLabel: '부품 구분',
+  tabActuator: '액추에이터',
+  tabHand: '핸드(참고)',
+  metricsLabel: '지표',
+  figureLabel: '묶음별 공개 범위',
+  loading: '공개 사양 범위를 불러오는 중입니다.',
+  error: '공개 사양 범위를 불러오지 못했습니다.',
+  robotsLabel: '적용 로봇',
+  sourceLink: '원문 보기',
+  gripHeading: '파지력',
+  evidenceLabel: '근거 제품',
+  medianLabel: '중앙값',
+} as const;
+
+const GROUP_HEADING: Record<SpecRangeGroupBy, string> = {
+  driveType: '구동 방식',
+  torqueClass: '피크 토크 급',
+  handType: '손 유형',
+};
+export const groupHeading = (by: SpecRangeGroupBy): string => GROUP_HEADING[by];
+
+export const countText = (n: number): string => joinUnit(String(n), '종');
+export const vendorText = (n: number): string => `공급사 ${joinUnit(String(n), '곳')}`;
+export const moreText = (rest: number): string => `나머지 ${countText(rest)} 더 보기`;
+export const lessText = '처음 10종만 보기';
+
+/** 막대의 aria-label — 같은 정보가 오른쪽 글자로도 보인다. 예: '준직접 구동(QDD) 피크 토크 14.6~360 Nm, 중앙값 80 Nm' */
+export function barAriaLabel(metric: Pick<RowMetric, 'label' | 'groupBy'>, group: Pick<SpecRangeGroup, 'label' | 'rangeText' | 'medianText'>): string {
+  const subject = metric.groupBy === 'torqueClass' ? `피크 토크 ${group.label} 급 ${metric.label}` : `${group.label} ${metric.label}`;
+  const median = group.medianText ? `, ${SPEC_RANGE_TEXT.medianLabel} ${group.medianText}` : '';
+  return `${subject} ${group.rangeText}${median}`;
+}
+
+/** 근거 목록 단추의 이름 — 보이는 글자('26종')로 시작한다 */
+export const evidenceButtonLabel = (group: Pick<SpecRangeGroup, 'n' | 'label'>): string => `${countText(group.n)}, ${group.label} 근거 제품 목록`;
+
+export const evidenceDomId = (metricId: string, groupId: string): string => `spec-range-evidence-${metricId}-${groupId}`;
+
+/** 근거 목록: 값이 큰 순서는 서버가 정했다. 펼치지 않으면 처음 10개만 */
+export function visibleEvidence(list: readonly SpecRangeEvidence[], showAll: boolean): { shown: SpecRangeEvidence[]; rest: number } {
+  if (showAll || list.length <= EVIDENCE_PAGE) return { shown: [...list], rest: 0 };
+  return { shown: list.slice(0, EVIDENCE_PAGE), rest: list.length - EVIDENCE_PAGE };
+}
+
+/** 선택한 탭과 지표에 해당하는 지표. 없는 id 면 첫 지표 */
+export function activeMetric(res: SpecRangeResponse, tab: SpecRangeTab, metricId: string): SpecRangeMetric {
+  if (tab === 'hand') return res.hand.metric;
+  return res.actuator.metrics.find((m) => m.id === metricId) ?? res.actuator.metrics[0]!;
+}
+
+export function methodLinesOf(res: SpecRangeResponse, tab: SpecRangeTab): string[] {
+  return tab === 'hand' ? res.hand.methodLines : res.actuator.methodLines;
+}
+
+/** 근거 항목의 둘째 줄 — 적용 로봇 또는 덧붙임(손가락 수, 파지력) */
+export function evidenceSubline(e: SpecRangeEvidence): string | null {
+  const parts: string[] = [];
+  if (e.robots.length > 0) parts.push(`${SPEC_RANGE_TEXT.robotsLabel} ${e.robots.map((r) => r.name).join(', ')}`);
+  if (e.detail) parts.push(e.detail);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** 새 창으로 여는 링크에 붙이는 속성 */
+export const EXTERNAL_LINK_REL = 'noopener noreferrer';

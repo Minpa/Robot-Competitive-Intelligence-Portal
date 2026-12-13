@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { SpecRangeSection } from '@/components/spec-range/SpecRangeSection';
 import Link from 'next/link';
 import {
   Cpu, Cog, Eye, Battery, Bot, ChevronRight, Filter,
@@ -106,12 +107,12 @@ export default function ComponentsTrendPage() {
     return [];
   }, [mapTab, torqueData, socScatterData, components]);
 
-  // 연도별 채택 로봇 수 데이터
+  // 연도별 채택 로봇 수 데이터 — 서버가 준 값만 쓰고, 값이 없으면 0 으로 둔다 (임의 값을 만들지 않는다)
   const adoptionData = useMemo(() => {
     if (!topsData?.data) return [];
     return topsData.data.map((d: any) => ({
       year: d.year,
-      count: d.count || Math.floor(Math.random() * 10) + 1,
+      count: typeof d.count === 'number' && Number.isFinite(d.count) && d.count > 0 ? d.count : 0,
       avgPerformance: d.avgTops || 0,
       maxPerformance: d.maxTops || 0,
     }));
@@ -273,24 +274,33 @@ export default function ComponentsTrendPage() {
                 <TrendingUp className="w-4 h-4" />
                 연도별 채택 로봇 수
               </h3>
-              <div className="flex items-end gap-2 h-24">
-                {adoptionData.slice(-6).map((d: any, idx: number) => {
-                  const maxCount = Math.max(...adoptionData.map((a: any) => a.count)) || 1;
-                  const height = (d.count / maxCount) * 100;
-                  return (
-                    <div key={d.year} className="flex-1 flex flex-col items-center">
-                      <div
-                        className="w-full bg-gradient-to-t from-green-500 to-emerald-400 rounded-t"
-                        style={{ height: `${height}%` }}
-                      />
-                      <span className="text-[10px] text-ink-400 mt-1">{d.year}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              {adoptionData.some((a: any) => a.count > 0) ? (
+                <div className="flex items-end gap-2 h-24">
+                  {adoptionData.slice(-6).map((d: any, idx: number) => {
+                    const maxCount = Math.max(...adoptionData.map((a: any) => a.count)) || 1;
+                    const height = (d.count / maxCount) * 100;
+                    return (
+                      <div key={d.year} className="flex-1 flex flex-col items-center">
+                        <div
+                          className="w-full bg-gradient-to-t from-green-500 to-emerald-400 rounded-t"
+                          style={{ height: `${height}%` }}
+                        />
+                        <span className="text-[10px] text-ink-400 mt-1">{d.year}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="m-0 text-sm text-ink-600" data-testid="adoption-empty">
+                  집계된 채택 사례가 아직 없습니다.
+                </p>
+              )}
             </div>
           </div>
         </div>
+
+        {/* 공개 사양 범위 (아래 부품 목록 필터와 독립) */}
+        <SpecRangeSection />
 
         {/* 필터 바 */}
         <div className="bg-white backdrop-blur rounded-xl border border-ink-100 p-4 mb-6">

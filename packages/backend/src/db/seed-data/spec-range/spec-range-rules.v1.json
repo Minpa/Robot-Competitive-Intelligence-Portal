@@ -1,0 +1,109 @@
+{
+  "version": "v1",
+  "label": "공개 사양 범위 막대 규칙 v1",
+  "extraExcludeIntegration": [
+    "motor_only"
+  ],
+  "torqueClasses": [
+    {
+      "id": "under20",
+      "label": "20 Nm 미만",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "from20",
+      "label": "20~100 Nm",
+      "min": 20,
+      "max": 100
+    },
+    {
+      "id": "from100",
+      "label": "100 Nm 이상",
+      "min": 100,
+      "max": null
+    }
+  ],
+  "metrics": [
+    {
+      "id": "peak_torque",
+      "label": "피크 토크",
+      "unit": "Nm",
+      "field": "maxTorqueNm",
+      "groupBy": "driveType"
+    },
+    {
+      "id": "rated_torque",
+      "label": "정격 토크",
+      "unit": "Nm",
+      "field": "ratedTorqueNm",
+      "groupBy": "torqueClass"
+    },
+    {
+      "id": "weight",
+      "label": "무게",
+      "unit": "kg",
+      "field": "weightKg",
+      "groupBy": "torqueClass"
+    },
+    {
+      "id": "torque_density",
+      "label": "토크 밀도",
+      "unit": "Nm/kg",
+      "field": "density",
+      "groupBy": "torqueClass"
+    }
+  ],
+  "hand": {
+    "metric": {
+      "id": "hand_dof",
+      "label": "핸드 자유도",
+      "unit": "개"
+    },
+    "gripForce": {
+      "label": "파지력",
+      "unit": "N"
+    },
+    "types": [
+      {
+        "id": "multi_finger",
+        "label": "다지형 핸드"
+      },
+      {
+        "id": "interchangeable",
+        "label": "교체형 핸드"
+      },
+      {
+        "id": "gripper",
+        "label": "그리퍼"
+      }
+    ]
+  },
+  "text": {
+    "readHow": "옅은 띠는 공개 제품의 범위이고 세로선은 중앙값입니다. 묶음마다 눈금이 달라 오른쪽 숫자로 비교합니다.",
+    "methodTitle": "이 숫자를 센 방법",
+    "handIntro": "참고 자료입니다. 어떤 로봇이 어떤 핸드를 쓰는지 근거 목록에서 확인할 수 있습니다.",
+    "insufficient": "공개 자료 부족: {metric@을/를} 밝힌 {subject@이/가} {n}종이어서 범위를 보이지 않습니다. {min}종 이상이어야 범위를 보입니다.",
+    "basisTrimmed": "{subject} {n}종, 공급사 {v}곳, 하위 {p10}%~상위 {p90}%",
+    "basisFull": "{subject} {n}종, 공급사 {v}곳, 최소~최대",
+    "basisSame": "{subject} {n}종, 공급사 {v}곳, 모두 같은 값이어서 범위가 없음",
+    "leadDrive": "공개된 {group} 액추에이터 {n}종",
+    "leadClass": "피크 토크 {group} 급 공개 제품 {n}종",
+    "leadHand": "{group@을/를} 쓰는 공개 로봇 {n}종",
+    "headlineRange": "{lead}의 {metric@은/는} {most}{range} 범위에 있습니다",
+    "headlineSame": "{lead}의 {metric@은/는} 모두 {range}입니다",
+    "headlineNone": "{metric@은/는} 공개 자료가 부족해 범위를 보이지 못했습니다",
+    "mostWord": "대부분 ",
+    "methodSource": "집계 대상은 DB에 등록된 액추에이터 부품의 제조사 공개 사양이며, 공급사와 이름이 같은 제품은 한 건으로 셉니다.",
+    "methodExclude": "LG 계열, 감속기 단품, 모터 단품, 신뢰 등급 D 이하는 집계에서 뺐습니다.",
+    "methodExcludeCount": "뺀 제품은 LG 계열 {lg}종, 예측 로봇 전용 {predicted}종, 신뢰 등급 D 이하 또는 미표기 {low}종, 감속기 단품 {gear}종, 모터 단품 {motor}종이며, 한 건으로 합친 중복은 {dup}종입니다.",
+    "methodRange": "범위는 표본이 {trimMin}종 이상이면 하위 {p10}%~상위 {p90}%, {min}~{trimMax}종이면 최소~최대로 잡고, {min}종 미만이면 막대 없이 사유를 적습니다.",
+    "methodClass": "토크 급은 피크 토크 기준으로 {classes}의 세 구간입니다. 피크 토크를 밝히지 않은 제품 {n}종은 급을 정할 수 없어 정격 토크, 무게, 토크 밀도에서 뺐습니다.",
+    "methodUnknown": "구동 방식을 알 수 없는 제품 {n}종은 피크 토크의 구동 방식별 행에서 뺐습니다.",
+    "methodDensity": "토크 밀도는 피크 토크를 무게로 나눈 값입니다.",
+    "handSource": "집계 대상은 DB에 확정 자료로 등록된 로봇의 핸드 자유도이며, 핸드 자유도 출처 행이 있고 신뢰 등급이 A~C인 로봇만 셉니다.",
+    "handExcludeCount": "뺀 로봇은 LG 계열 {lg}종, 예측 로봇 {predicted}종, 출처 행이 없는 로봇 {nosrc}종, 신뢰 등급 D 이하 {low}종, 손 유형 미상 {unk}종, 자유도 미기재 {nodof}종입니다.",
+    "handGrip": "파지력은 핸드 전체를 한 묶음으로 세며 같은 범위 기준을 따릅니다.",
+    "noSourceUrl": "출처 표기만 있고 주소는 확인되지 않았습니다."
+  }
+}

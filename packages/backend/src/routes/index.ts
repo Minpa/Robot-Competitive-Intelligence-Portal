@@ -44,6 +44,7 @@ import { argosIRequestsRoutes } from './argos-i-requests.js';
 import { dataCoverageAdminRoutes } from './data-coverage.js';
 import { demandRoutes, demandSignalsAdminRoutes } from './demand.js';
 import { demandAnalysisAdminRoutes } from './demand-analysis-admin.js';
+import { specRangeAdminRoutes } from './spec-range-admin.js';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   fastify.register(companyRoutes, { prefix: '/api/companies' });
@@ -139,4 +140,5 @@ export async function registerRoutes(fastify: FastifyInstance) {
   fastify.register(demandRoutes, { prefix: '/api/demand' });
   fastify.register(demandSignalsAdminRoutes, { prefix: '/api/admin/demand-signals' });
   fastify.register(demandAnalysisAdminRoutes, { prefix: '/api/admin/demand-analysis' });
+  fastify.register(specRangeAdminRoutes, { prefix: '/api/admin/spec-ranges' });
 }
