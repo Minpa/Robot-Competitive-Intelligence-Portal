@@ -2,32 +2,27 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { EmptyChartPlaceholder } from '../shared/EmptyChartPlaceholder';
+import { LegendChip } from '../share/timeline-shared';
+import { CHART_HUE, CHART_HUE_MUTED } from '@/app/events/wrc2026/components/chartColors';
 import { api } from '@/lib/api';
 import { X, Bot, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-
-interface TimelineEvent {
-  month: string;
-  year: number;
-  eventCount: number;
-  newProducts: number;
-  investments: number;
-  pocs: number;
-  productions: number;
-}
+import {
+  buildTimelineSeries,
+  type TimelineEvent,
+  type PeriodFilter,
+  type GroupBy,
+} from './timeline-trend-series';
 
 interface TimelineTrendPanelProps {
   data: TimelineEvent[];
   isLoading?: boolean;
   onBarClick?: (month: string, year: number) => void;
 }
-
-type PeriodFilter = '3m' | '6m' | '12m' | '24m' | '36m';
-type GroupBy = 'month' | 'quarter' | 'year';
 
 interface DrillDownRobot {
   id: string;
@@ -46,11 +41,27 @@ const categoryLabels: Record<CategoryKey, string> = {
   newProducts: '신규 제품',
 };
 
+// 색 배정: PoC = 연한 회색, 양산 = CHART_HUE, 신규 제품 = ink-600(#5C636E). 색에만 의존하지 않고 글자·단위를 함께 표시한다.
+const INK_600 = '#5C636E';
 const categoryColors: Record<CategoryKey, string> = {
-  pocs: 'bg-yellow-500',
-  productions: 'bg-purple-500',
-  newProducts: 'bg-orange-500',
+  pocs: CHART_HUE_MUTED,
+  productions: CHART_HUE,
+  newProducts: INK_600,
 };
+
+const unitTitles: Record<GroupBy, string> = { year: '연도', quarter: '분기', month: '월' };
+const unitNames: Record<GroupBy, string> = { year: '연도별', quarter: '분기별', month: '월별' };
+
+const TICK_STYLE = { fontSize: 11, fill: INK_600 };
+const Y_AXIS_WIDTH = 36;
+const CHART_MARGIN = { top: 4, right: 8, bottom: 4, left: 0 };
+const TOOLTIP_STYLE = {
+  backgroundColor: '#ffffff',
+  border: '1px solid #cbd5e1',
+  borderRadius: '8px',
+  fontSize: '12px',
+};
+const TOOLTIP_LABEL_STYLE = { color: '#1e293b', fontWeight: 600, marginBottom: 4 };
 
 export function TimelineTrendPanel({
   data,
@@ -114,53 +125,10 @@ export function TimelineTrendPanel({
     setDrillDownRobots([]);
   }, []);
 
-  const chartData = useMemo(() => {
-    const months = periodFilter === '3m' ? 3 : periodFilter === '6m' ? 6 : periodFilter === '12m' ? 12 : periodFilter === '24m' ? 24 : 36;
-    const sliced = data.slice(-months);
-
-    if (groupBy === 'month') {
-      return sliced.map(item => ({
-        ...item,
-        label: `${item.month}월`,
-      }));
-    }
-
-    if (groupBy === 'quarter') {
-      const quarterMap = new Map<string, TimelineEvent & { label: string }>();
-      for (const item of sliced) {
-        const monthNum = parseInt(item.month);
-        const q = Math.ceil(monthNum / 3);
-        const key = `${item.year}-Q${q}`;
-        const existing = quarterMap.get(key);
-        if (existing) {
-          existing.eventCount += item.eventCount;
-          existing.newProducts += item.newProducts;
-          existing.investments += item.investments;
-          existing.pocs += item.pocs;
-          existing.productions += item.productions;
-        } else {
-          quarterMap.set(key, { ...item, month: `Q${q}`, label: `${item.year} Q${q}` });
-        }
-      }
-      return Array.from(quarterMap.values());
-    }
-
-    // year
-    const yearMap = new Map<number, TimelineEvent & { label: string }>();
-    for (const item of sliced) {
-      const existing = yearMap.get(item.year);
-      if (existing) {
-        existing.eventCount += item.eventCount;
-        existing.newProducts += item.newProducts;
-        existing.investments += item.investments;
-        existing.pocs += item.pocs;
-        existing.productions += item.productions;
-      } else {
-        yearMap.set(item.year, { ...item, label: `${item.year}` });
-      }
-    }
-    return Array.from(yearMap.values());
-  }, [data, periodFilter, groupBy]);
+  const chartData = useMemo(
+    () => buildTimelineSeries(data, periodFilter, groupBy),
+    [data, periodFilter, groupBy],
+  );
 
   if (isLoading) {
     return (
@@ -171,7 +139,8 @@ export function TimelineTrendPanel({
             <div key={i} className="h-8 bg-white rounded w-16" />
           ))}
         </div>
-        <div className="h-48 bg-white rounded" />
+        <div className="h-[200px] bg-white rounded mb-3" />
+        <div className="h-[150px] bg-white rounded" />
       </div>
     );
   }
@@ -210,19 +179,19 @@ export function TimelineTrendPanel({
       {/* Header */}
       <div className="mb-4">
         <h3 className="text-lg font-semibold text-ink-900 flex items-center gap-2">
-          월별 이벤트/신규 제품 트렌드
+          PoC·양산 건수와 신규 제품 수 추이
         </h3>
-        <p className="text-xs text-ink-500 mt-1">이벤트 수(막대) vs 신규 제품(라인) · 차트 클릭 시 카테고리별 로봇 목록 표시</p>
+        <p className="text-xs text-ink-500 mt-1">위 그림은 PoC·양산 건수, 아래 그림은 신규 제품 수입니다. 막대를 선택하면 해당 연도의 로봇 목록을 표시합니다.</p>
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap gap-2 mb-4">
-        <div className="flex bg-ink-100 rounded-lg p-1">
+        <div className="flex flex-wrap max-w-full bg-ink-100 rounded-lg p-1">
           {(['3m', '6m', '12m', '24m', '36m'] as PeriodFilter[]).map((period) => (
             <button
               key={period}
               onClick={() => setPeriodFilter(period)}
-              className={`px-3 py-1 text-xs rounded-md transition-colors ${
+              className={`px-3 py-1 text-xs whitespace-nowrap rounded-md transition-colors ${
                 periodFilter === period ? 'bg-blue-600 text-white' : 'text-ink-500 hover:text-ink-900'
               }`}
             >
@@ -231,7 +200,7 @@ export function TimelineTrendPanel({
           ))}
         </div>
 
-        <div className="flex bg-ink-100 rounded-lg p-1">
+        <div className="flex flex-wrap max-w-full bg-ink-100 rounded-lg p-1">
           {([
             { key: 'month' as GroupBy, label: '월별' },
             { key: 'quarter' as GroupBy, label: '분기별' },
@@ -240,7 +209,7 @@ export function TimelineTrendPanel({
             <button
               key={key}
               onClick={() => setGroupBy(key)}
-              className={`px-3 py-1 text-xs rounded-md transition-colors ${
+              className={`px-3 py-1 text-xs whitespace-nowrap rounded-md transition-colors ${
                 groupBy === key ? 'bg-emerald-600 text-white' : 'text-ink-500 hover:text-ink-900'
               }`}
             >
@@ -251,8 +220,8 @@ export function TimelineTrendPanel({
 
         <div className="flex gap-1">
           {([
-            { key: 'pocs' as const, label: 'PoC', color: 'bg-yellow-500' },
-            { key: 'productions' as const, label: '양산', color: 'bg-purple-500' },
+            { key: 'pocs' as const, label: 'PoC', color: categoryColors.pocs },
+            { key: 'productions' as const, label: '양산', color: categoryColors.productions },
           ]).map(({ key, label, color }) => (
             <button
               key={key}
@@ -261,94 +230,163 @@ export function TimelineTrendPanel({
                 eventTypes[key] ? 'bg-ink-200 text-ink-900' : 'bg-ink-100 text-ink-500'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${color}`} />
+              <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
               {label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Recharts ComposedChart */}
-      <div className="flex-1 min-h-[280px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart
-            data={chartData}
-            margin={{ top: 10, right: 10, bottom: 10, left: -10 }}
-            onClick={handleChartClick}
-            style={{ cursor: 'pointer' }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: 11, fill: '#64748b' }}
-              axisLine={{ stroke: '#cbd5e1' }}
-              tickLine={false}
-            />
-            <YAxis
-              yAxisId="left"
-              tick={{ fontSize: 11, fill: '#64748b' }}
-              axisLine={false}
-              tickLine={false}
-              allowDecimals={false}
-            />
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              tick={{ fontSize: 11, fill: '#F97316' }}
-              axisLine={false}
-              tickLine={false}
-              allowDecimals={false}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                fontSize: '12px',
-              }}
-              labelStyle={{ color: '#1e293b', fontWeight: 600, marginBottom: 4 }}
-              formatter={(value: number, name: string) => {
-                const labels: Record<string, string> = {
-                  pocs: 'PoC',
-                  productions: '양산',
-                  newProducts: '신규 제품',
-                };
-                const units: Record<string, string> = {
-                  pocs: '건',
-                  productions: '건',
-                  newProducts: '개',
-                };
-                return [`${value}${units[name] || ''}`, labels[name] || name];
-              }}
-            />
-            <Legend
-              wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
-              formatter={(value: string) => {
-                const labels: Record<string, string> = {
-                  pocs: 'PoC',
-                  productions: '양산',
-                  newProducts: '신규 제품',
-                };
-                return <span style={{ color: '#64748b' }}>{labels[value] || value}</span>;
-              }}
-            />
-            {eventTypes.pocs && (
-              <Bar yAxisId="left" dataKey="pocs" stackId="events" fill="#EAB308" maxBarSize={40} />
-            )}
-            {eventTypes.productions && (
-              <Bar yAxisId="left" dataKey="productions" stackId="events" fill="#A855F7" radius={[4, 4, 0, 0]} maxBarSize={40} />
-            )}
-            <Line
-              yAxisId="right"
-              type="monotone"
-              dataKey="newProducts"
-              stroke="#F97316"
-              strokeWidth={2}
-              dot={{ r: 5, fill: '#F97316', stroke: '#0F172A', strokeWidth: 2 }}
-              activeDot={{ r: 7 }}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
+      {/* 위: PoC·양산 건수 */}
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1">
+          <h4 className="text-sm font-semibold text-ink-900">PoC·양산 건수</h4>
+          <div className="flex items-center gap-3">
+            <LegendChip color={categoryColors.pocs} label="PoC" />
+            <LegendChip color={categoryColors.productions} label="양산" />
+          </div>
+        </div>
+        <div
+          role="img"
+          aria-label={`${unitNames[groupBy]} PoC·양산 건수 쌓은 막대 차트`}
+          className="relative min-w-0"
+          style={{ height: 200 }}
+        >
+          <div className="text-[11px] text-ink-600 absolute left-0 top-0">건수(건)</div>
+          {!eventTypes.pocs && !eventTypes.productions ? (
+            <div className="h-full flex items-center justify-center text-xs text-ink-500">
+              PoC 또는 양산을 선택하면 건수를 표시합니다.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={chartData}
+                syncId="timeline-trend"
+                margin={{ ...CHART_MARGIN, top: 18 }}
+                onClick={handleChartClick}
+                style={{ cursor: 'pointer' }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis
+                  dataKey="label"
+                  tick={false}
+                  axisLine={{ stroke: '#cbd5e1' }}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                  minTickGap={16}
+                  height={8}
+                />
+                <YAxis
+                  width={Y_AXIS_WIDTH}
+                  tick={TICK_STYLE}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  labelStyle={TOOLTIP_LABEL_STYLE}
+                  formatter={(value: number, name: string) => [`${value}건`, categoryLabels[name as CategoryKey] || name]}
+                />
+                {eventTypes.pocs && (
+                  <Bar dataKey="pocs" stackId="events" fill={categoryColors.pocs} maxBarSize={40} />
+                )}
+                {eventTypes.productions && (
+                  <Bar dataKey="productions" stackId="events" fill={categoryColors.productions} radius={[4, 4, 0, 0]} maxBarSize={40} />
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+        <table className="sr-only">
+          <caption>{unitNames[groupBy]} PoC·양산 건수</caption>
+          <thead>
+            <tr>
+              <th scope="col">{unitTitles[groupBy]}</th>
+              <th scope="col">PoC(건)</th>
+              <th scope="col">양산(건)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {chartData.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">{row.label}</th>
+                <td>{row.pocs}건</td>
+                <td>{row.productions}건</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* 아래: 신규 제품 수 */}
+      <div className="min-w-0 mt-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1">
+          <h4 className="text-sm font-semibold text-ink-900">신규 제품 수</h4>
+          <LegendChip color={categoryColors.newProducts} label="신규 제품" />
+        </div>
+        <div
+          role="img"
+          aria-label={`${unitNames[groupBy]} 신규 제품 수 막대 차트`}
+          className="relative min-w-0"
+          style={{ height: 150 }}
+        >
+          <div className="text-[11px] text-ink-600 absolute left-0 top-0">제품 수(개)</div>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              syncId="timeline-trend"
+              margin={{ ...CHART_MARGIN, top: 18 }}
+              onClick={handleChartClick}
+              style={{ cursor: 'pointer' }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis
+                dataKey="label"
+                tick={TICK_STYLE}
+                axisLine={{ stroke: '#cbd5e1' }}
+                tickLine={false}
+                interval={chartData.length <= 6 ? 0 : 'preserveStartEnd'}
+                minTickGap={16}
+                label={{ value: unitTitles[groupBy], position: 'insideBottom', offset: -2, fontSize: 11, fill: INK_600 }}
+                height={36}
+              />
+              <YAxis
+                width={Y_AXIS_WIDTH}
+                tick={TICK_STYLE}
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                formatter={(value: number, name: string) => [`${value}개`, categoryLabels[name as CategoryKey] || name]}
+              />
+              <Bar dataKey="newProducts" fill={categoryColors.newProducts} radius={[4, 4, 0, 0]} maxBarSize={40} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <table className="sr-only">
+          <caption>{unitNames[groupBy]} 신규 제품 수</caption>
+          <thead>
+            <tr>
+              <th scope="col">{unitTitles[groupBy]}</th>
+              <th scope="col">신규 제품(개)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {chartData.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">{row.label}</th>
+                <td>{row.newProducts}개</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-[11px] text-ink-500 mt-1">
+          신규 제품은 발표 연도 기준입니다. 월·분기 단위는 연간 값을 배분한 값입니다.
+        </p>
       </div>
 
       {/* Category selection popup */}
@@ -374,7 +412,7 @@ export function TimelineTrendPanel({
                   className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-ink-100 hover:bg-ink-200 transition-colors text-left group"
                 >
                   <div className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${categoryColors[key]}`} />
+                    <span aria-hidden className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: categoryColors[key] }} />
                     <span className="text-sm text-ink-900">{categoryLabels[key]}</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -395,7 +433,7 @@ export function TimelineTrendPanel({
         <div className="absolute inset-0 z-10 bg-paper/95 rounded-xl p-6 flex flex-col overflow-hidden">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-lg font-semibold text-ink-900 flex items-center gap-2">
-              <Bot className="w-5 h-5 text-orange-400" />
+              <Bot className="w-5 h-5 text-ink-500" />
               {drillDownYear}년 {drillDownCategory ? categoryLabels[drillDownCategory] : ''} 로봇
               <span className="text-sm text-ink-500 font-normal">({drillDownRobots.length}개)</span>
             </h4>
@@ -409,7 +447,7 @@ export function TimelineTrendPanel({
 
           {drillDownLoading ? (
             <div className="flex-1 flex items-center justify-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-500" />
             </div>
           ) : drillDownRobots.length === 0 ? (
             <div className="flex-1 flex items-center justify-center text-ink-500">
