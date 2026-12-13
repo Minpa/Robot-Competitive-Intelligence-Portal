@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generatedAt": "2026-12-03T00:20:00.000Z",
   "months": 12,
   "periodStart": "2025-12-04",
@@ -38,6 +38,10 @@
       {
         "id": "demand-form",
         "label": "형태별"
+      },
+      {
+        "id": "demand-recent",
+        "label": "최근 변화"
       },
       {
         "id": "demand-quarter",
@@ -945,6 +949,284 @@
           }
         }
       ]
+    },
+    "recent": {
+      "id": "demand-recent",
+      "navLabel": "최근 변화",
+      "title": "최근 2분기에 이족 휴머노이드 사례는 늘고 협동로봇 팔 외 1개 형태는 비슷합니다",
+      "info": "집계 기간 선택과 관계없이 달력 분기 4개를 비교합니다. 앞 2분기와 최근 2분기(이번 분기 포함)에서 도입 계획부터 중단·축소까지 모든 단계의 사례를 사례 날짜 기준으로 세며, 형태별 비교의 흐름과 같은 계산입니다. 최근이 앞보다 30% 이상 많거나 적을 때만 늘었다, 줄었다고 표시하고, 두 구간의 합이 6건에 못 미치면 판단을 보류합니다. 기타·미분류는 제외했습니다.",
+      "how": "왼쪽은 앞 2분기, 오른쪽은 최근 2분기의 사례 건수입니다. 이번 분기는 아직 끝나지 않았습니다.",
+      "vendors": null,
+      "interpretation": null,
+      "media": null,
+      "previousLabel": "26년 1~2분기",
+      "recentLabel": "26년 3~4분기",
+      "recentOngoing": true,
+      "legend": {
+        "emphasis": "가장 많이 늘어난 형태",
+        "falling": "점선은 줄어든 형태",
+        "hold": "선이 없는 형태는 아래에 따로 적었습니다"
+      },
+      "rows": [
+        {
+          "formFactor": "biped_humanoid",
+          "label": "이족 휴머노이드",
+          "previous": {
+            "count": 4,
+            "label": "이족 휴머노이드 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 7,
+            "label": "이족 휴머노이드 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "biped_humanoid"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "direction": {
+            "id": "rising",
+            "label": "증가 추세",
+            "glyph": "▲"
+          },
+          "changeText": "▲ +75%",
+          "emphasis": true
+        },
+        {
+          "formFactor": "cobot_arm",
+          "label": "협동로봇 팔",
+          "previous": {
+            "count": 5,
+            "label": "협동로봇 팔 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "cobot_arm"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 6,
+            "label": "협동로봇 팔 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "cobot_arm"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "direction": {
+            "id": "steady",
+            "label": "비슷한 수준",
+            "glyph": ""
+          },
+          "changeText": "비슷 +20%",
+          "emphasis": false
+        },
+        {
+          "formFactor": "quadruped",
+          "label": "사족 보행 로봇",
+          "previous": {
+            "count": 7,
+            "label": "사족 보행 로봇 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "quadruped"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 5,
+            "label": "사족 보행 로봇 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "quadruped"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "direction": {
+            "id": "steady",
+            "label": "비슷한 수준",
+            "glyph": ""
+          },
+          "changeText": "비슷 −28%",
+          "emphasis": false
+        }
+      ],
+      "holds": [
+        {
+          "formFactor": "wheeled_humanoid",
+          "label": "바퀴형 휴머노이드",
+          "previous": {
+            "count": 0,
+            "label": "바퀴형 휴머노이드 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "wheeled_humanoid"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 4,
+            "label": "바퀴형 휴머노이드 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "wheeled_humanoid"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "total": 4,
+          "text": "바퀴형 휴머노이드는 앞 2분기 0건, 최근 2분기 4건(합계 4건)으로 6건에 못 미쳐 판단 보류입니다."
+        },
+        {
+          "formFactor": "mobile_manipulator",
+          "label": "모바일 매니퓰레이터",
+          "previous": {
+            "count": 0,
+            "label": "모바일 매니퓰레이터 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "mobile_manipulator"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 3,
+            "label": "모바일 매니퓰레이터 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "mobile_manipulator"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "total": 3,
+          "text": "모바일 매니퓰레이터는 앞 2분기 0건, 최근 2분기 3건(합계 3건)으로 6건에 못 미쳐 판단 보류입니다."
+        },
+        {
+          "formFactor": "industrial_arm",
+          "label": "산업용 로봇 팔",
+          "previous": {
+            "count": 1,
+            "label": "산업용 로봇 팔 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "industrial_arm"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 0,
+            "label": "산업용 로봇 팔 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "industrial_arm"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "total": 1,
+          "text": "산업용 로봇 팔은 앞 2분기 1건, 최근 2분기 0건(합계 1건)으로 6건에 못 미쳐 판단 보류입니다."
+        },
+        {
+          "formFactor": "amr",
+          "label": "자율이동로봇",
+          "previous": {
+            "count": 1,
+            "label": "자율이동로봇 26년 1~2분기 사례",
+            "filter": {
+              "formFactor": [
+                "amr"
+              ],
+              "quarter": [
+                "2026-Q1",
+                "2026-Q2"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "recent": {
+            "count": 0,
+            "label": "자율이동로봇 26년 3~4분기 사례",
+            "filter": {
+              "formFactor": [
+                "amr"
+              ],
+              "quarter": [
+                "2026-Q3",
+                "2026-Q4"
+              ],
+              "fullQuarters": true
+            }
+          },
+          "total": 1,
+          "text": "자율이동로봇은 앞 2분기 1건, 최근 2분기 0건(합계 1건)으로 6건에 못 미쳐 판단 보류입니다."
+        }
+      ],
+      "noCaseText": null,
+      "emptyText": null,
+      "tableSummary": "같은 숫자를 표로 보기"
     },
     "quarter": {
       "id": "demand-quarter",

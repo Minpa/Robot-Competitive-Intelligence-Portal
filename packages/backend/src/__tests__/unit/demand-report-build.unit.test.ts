@@ -69,6 +69,7 @@ function queryOf(filter: DemandFilter, months: number): Record<string, string> {
   if (filter.vendor) q.vendor = filter.vendor;
   if (filter.isNew) q.isNew = 'true';
   if (filter.unitsDisclosed) q.unitsDisclosed = 'true';
+  if (filter.fullQuarters && filter.quarter?.length) q.fullQuarters = 'true';
   return q;
 }
 
@@ -80,7 +81,7 @@ function serviceFor(rows: DemandSignalRow[]) {
 describe('empty and period-empty states', () => {
   it('no cases at all -> empty, no crash, every required block present', () => {
     const r = build([]);
-    expect(r).toMatchObject({ schemaVersion: 1, empty: true, periodEmpty: false, months: 12 });
+    expect(r).toMatchObject({ schemaVersion: 2, empty: true, periodEmpty: false, months: 12 });
     expect(r.takeaways).toEqual([]);
     expect(r.kpis.map((k) => k.key)).toEqual(['cases', 'fieldShare', 'customers', 'units']);
     expect(r.head.titleKind).toBe('none');
@@ -108,7 +109,7 @@ describe('a populated report', () => {
     expect(r.head.meta[0]).toBe('최근 12개월');
     expect(r.head.meta[1]).toBe('2026-12-03 갱신');
     expect(r.head.meta[2]).toMatch(/^근거 자료 \d+건$/);
-    expect(r.head.toc.map((t) => t.id)).toEqual(['demand-summary', 'demand-proposals', 'demand-form', 'demand-quarter', 'demand-industry', 'demand-requirement', 'demand-scale', 'demand-counter', 'demand-list']);
+    expect(r.head.toc.map((t) => t.id)).toEqual(['demand-summary', 'demand-proposals', 'demand-form', 'demand-recent', 'demand-quarter', 'demand-industry', 'demand-requirement', 'demand-scale', 'demand-counter', 'demand-list']);
     expect(r.kpis).toHaveLength(4);
     expect(r.kpis[3]).toMatchObject({ key: 'units', valueText: '150', unit: '대' }); // 120 계약 + 30 배치, 계획 500 제외
     expect(r.kpis[2].jump).toBeNull();
@@ -316,7 +317,7 @@ describe('every DemandJump count equals the /signals total for the same filter a
     const report = buildDemandReport({ signals: sig(sampleRows()), now: REPORT_NOW, months: 12, specFacts: specFacts(), rules, analysis: null });
     const keys = new Set<string>();
     for (const j of collectJumps(report)) for (const k of Object.keys(j.filter)) keys.add(k);
-    for (const k of ['formFactor', 'industry', 'signalType', 'quarter', 'vendor', 'isNew', 'unitsDisclosed', 'ids']) expect(keys.has(k), k).toBe(true);
+    for (const k of ['formFactor', 'industry', 'signalType', 'quarter', 'vendor', 'isNew', 'unitsDisclosed', 'ids', 'fullQuarters']) expect(keys.has(k), k).toBe(true);
   });
   it('the SQL path (existing conditions only) and the memory path return the same totals', async () => {
     const rows = sampleRows();

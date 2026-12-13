@@ -116,6 +116,13 @@ describe('buildSignalQueryParams', () => {
     expect(filterToParams(null)).toEqual({});
     expect(filterToParams({ formFactor: Array.from({ length: 12 }, () => 'amr' as const) })).toEqual({ formFactor: 'amr' });
   });
+  it('passes fullQuarters only together with a valid quarter and keeps the chosen months', () => {
+    expect(filterToParams({ formFactor: ['cobot_arm'], quarter: ['2026-Q2', '2026-Q1'], fullQuarters: true })).toEqual({ formFactor: 'cobot_arm', quarter: '2026-Q1,2026-Q2', fullQuarters: 'true' });
+    expect(filterToParams({ fullQuarters: true })).toEqual({});
+    expect(filterToParams({ quarter: ['2026-Q9'], fullQuarters: true })).toEqual({});
+    expect(buildSignalQueryParams({ filter: { quarter: ['2026-Q1', '2026-Q2'], fullQuarters: true }, months: 6 })).toMatchObject({ months: '6', fullQuarters: 'true' });
+    expect(buildSignalQueryString({ filter: { quarter: ['2026-Q1'], fullQuarters: true }, months: 12, page: 1, limit: 6 })).toBe(buildSignalQueryString({ filter: { quarter: ['2026-Q1'], fullQuarters: true }, months: 12, page: 1, limit: 6 }));
+  });
   it('widens the period to all when ids are given and caps them', () => {
     const ids = Array.from({ length: DEMAND_MAX_IDS + 5 }, (_, i) => `id${i}`);
     const q = buildSignalQueryParams({ filter: { ids }, months: 12 });

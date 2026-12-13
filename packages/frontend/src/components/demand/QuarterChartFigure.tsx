@@ -1,29 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { DEMAND_TEXT, REPORT_COLOR, formatCount, jumpAriaLabel } from '@/lib/demand-view';
-import { clampChartWidth, quarterChartLayout } from '@/lib/demand-report-view';
+import { quarterChartLayout } from '@/lib/demand-report-view';
 import type { DemandQuarterSection } from '@/types/demand-report';
 import { JumpButton, useJumpId } from './JumpButton';
 import { useReportNav } from './ReportNav';
 import { ReportSection } from './ReportSection';
-
-/** 컨테이너 폭을 따라 그림 폭을 정한다(서버 렌더와 첫 그리기는 640) */
-function useContainerWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(640);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setWidth(clampChartWidth(el.clientWidth));
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
+import { useContainerWidth } from './useContainerWidth';
 
 type Bar = ReturnType<typeof quarterChartLayout>['bars'][number];
 

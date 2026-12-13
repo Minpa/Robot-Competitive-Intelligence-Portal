@@ -26,8 +26,8 @@ describe('demand report types contract', () => {
     expect(fe).toBe(be);
   });
 
-  it('declares schema version 1 and the report root, jump and filter shapes', () => {
-    expect(DEMAND_REPORT_SCHEMA_VERSION).toBe(1);
+  it('declares schema version 2 and the report root, jump and filter shapes', () => {
+    expect(DEMAND_REPORT_SCHEMA_VERSION).toBe(2);
     const src = fs.readFileSync(backendFile, 'utf-8');
     for (const name of ['DemandReport', 'DemandJump', 'DemandFilter', 'DemandRich', 'DemandProposals', 'DemandSheet', 'DemandAnalysisDetail', 'DemandSpecCoverage']) {
       expect(src, name).toMatch(new RegExp(`export (interface|type) ${name}\\b`));

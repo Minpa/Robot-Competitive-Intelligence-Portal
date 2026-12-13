@@ -14,7 +14,7 @@ import emptySample from '@/test/fixtures/demand-report.empty.json';
 import { CaseListSection } from './CaseListSection';
 import { CaseRow } from './CaseRow';
 import { isListHash, setLocationHash } from './ReportNav';
-import { DEMAND_TEXT, listFilterSentence, rowFromCard } from '@/lib/demand-view';
+import { DEMAND_BANNED_WORDS, DEMAND_TEXT, REPORT_COLOR, listFilterSentence, rowFromCard } from '@/lib/demand-view';
 import { CounterSection } from './CounterSection';
 import { DemandEmptyState } from './DemandEmptyState';
 import { FormCompareFigure } from './FormCompareFigure';
@@ -29,6 +29,7 @@ import { ReportHead } from './ReportHead';
 import { RangeBar } from './RangeBar';
 import { RequirementSection } from './RequirementSection';
 import { ScaleSection } from './ScaleSection';
+import { SlopeChartFigure } from './SlopeChartFigure';
 import { TakeawayList } from './TakeawayList';
 
 const R = sample as unknown as DemandReport;
@@ -45,6 +46,7 @@ describe('i explanations', () => {
     for (const k of R.kpis) expect(k.info.length).toBeGreaterThan(10);
     const secs = [
       html(h(FormCompareFigure, { section: R.sections.form })),
+      html(h(SlopeChartFigure, { section: R.sections.recent })),
       html(h(QuarterChartFigure, { section: R.sections.quarter })),
       html(h(IndustryHeatFigure, { section: R.sections.industry })),
       html(h(RequirementSection, { section: REQ })),
@@ -243,7 +245,7 @@ describe('head, list and empty states', () => {
   it('the sample report has the pieces the spec asks for', () => {
     expect(R.kpis.map((k) => k.key)).toEqual(['cases', 'fieldShare', 'customers', 'units']);
     expect(R.proposals.columns.map((c) => c.title)).toEqual(['산업', '기술', '액추에이터 사양']);
-    expect(R.head.toc.map((t) => t.id)).toEqual(['demand-summary', 'demand-proposals', 'demand-form', 'demand-quarter', 'demand-industry', 'demand-requirement', 'demand-scale', 'demand-counter', 'demand-list']);
+    expect(R.head.toc.map((t) => t.id)).toEqual(['demand-summary', 'demand-proposals', 'demand-form', 'demand-recent', 'demand-quarter', 'demand-industry', 'demand-requirement', 'demand-scale', 'demand-counter', 'demand-list']);
     expect(REQ.sheets.length).toBeGreaterThanOrEqual(3);
   });
 });
@@ -424,5 +426,71 @@ describe('number and unit spacing on the screen', () => {
     expect(m).not.toContain('10~10');
     expect(m).toContain('data-point="true"');
     expect(m).toContain('aria-label="경쟁 제품 10시간, 요구 수준 8시간"');
+  });
+});
+
+describe('recent change section (slope chart)', () => {
+  const S = R.sections.recent;
+  const m = html(h(SlopeChartFigure, { section: S }));
+  it('has the section id, an img role with a text label and one line per row', () => {
+    expect(m).toContain('id="demand-recent"');
+    expect(m).toContain('role="img"');
+    expect(m).toContain('aria-label="최근 2분기에');
+    expect(count(m, 'data-testid="demand-slope-line"')).toBe(S.rows.length);
+    for (const r of S.rows) expect(m).toContain(`${r.label}: 앞 ${r.previous.count}건, 최근 ${r.recent.count}건, ${r.direction.label}`);
+  });
+  it('draws a button for every non-zero end number with its count, in both columns and in the table', () => {
+    const ends = S.rows.flatMap((r) => [r.previous, r.recent]);
+    const holds = S.holds.flatMap((x) => [x.previous, x.recent]);
+    const nonZero = (list: typeof ends) => list.filter((j) => j.count > 0).length;
+    expect(count(m, 'data-count=')).toBe(2 * nonZero(ends) + nonZero(holds));
+    for (const j of ends) if (j.count > 0) expect(m).toContain(`aria-label="${j.label} ${j.count}건 목록으로 이동"`);
+  });
+  it('writes direction in text and uses a dashed line only for falling rows', () => {
+    for (const r of S.rows) expect(m).toContain(r.changeText);
+    expect(m).toMatch(/[▲▼]|비슷/);
+    expect(count(m, 'data-direction="falling"')).toBe(S.rows.filter((r) => r.direction.id === 'falling').length);
+  });
+  it('the emphasis line is the only coloured one, and no new colour appears', () => {
+    expect(count(m, 'data-emphasis="true"')).toBe(S.rows.filter((r) => r.emphasis).length);
+    expect(S.rows.filter((r) => r.emphasis).length).toBeLessThanOrEqual(1);
+    const colours = m.match(/#[0-9a-fA-F]{6}/g) ?? [];
+    const allowed = new Set([REPORT_COLOR.field.toLowerCase()]);
+    for (const c of colours) expect(allowed.has(c.toLowerCase()), c).toBe(true);
+  });
+  it('shows the hold list, the no-case sentence and the table', () => {
+    expect(m).toContain('data-testid="demand-slope-holds"');
+    for (const x of S.holds) expect(m).toContain(x.text);
+    if (S.noCaseText) expect(m).toContain(S.noCaseText);
+    expect(m).toContain('data-testid="demand-slope-table"');
+    expect(m).toContain(S.tableSummary);
+    expect(m).toContain('판단 보류');
+  });
+  it('an empty section shows only the sentence: no svg, no table', () => {
+    const e = html(h(SlopeChartFigure, { section: E.sections.recent }));
+    expect(e).toContain('data-testid="demand-slope-empty"');
+    expect(e).not.toContain('<svg role="img"');
+    expect(e).not.toContain('demand-slope-table');
+    expect(E.sections.recent.rows).toEqual([]);
+  });
+  it('a single row draws one line', () => {
+    const one = { ...S, rows: S.rows.slice(0, 1), holds: [], noCaseText: null };
+    const o = html(h(SlopeChartFigure, { section: one }));
+    expect(count(o, 'data-testid="demand-slope-line"')).toBe(1);
+  });
+  it('contains no banned word', () => {
+    const text = m.replace(/<[^>]+>/g, ' ');
+    for (const w of DEMAND_BANNED_WORDS) expect(text).not.toContain(w);
+  });
+  it('the page puts it between the form and the quarter sections', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../app/demand/page.tsx'), 'utf8');
+    const a = src.indexOf('<FormCompareFigure');
+    const b = src.indexOf('<SlopeChartFigure');
+    const c = src.indexOf('<QuarterChartFigure');
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a);
+    expect(c).toBeGreaterThan(b);
+    const ids = R.head.toc.map((t) => t.id);
+    expect(ids.indexOf('demand-recent')).toBe(ids.indexOf('demand-form') + 1);
   });
 });

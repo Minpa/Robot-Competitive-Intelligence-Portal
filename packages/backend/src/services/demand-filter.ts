@@ -30,9 +30,14 @@ export const FILTER_MAX_QUARTERS = 8;
 
 const has = <T>(arr: readonly T[] | undefined): arr is readonly T[] => Array.isArray(arr) && arr.length > 0;
 
-/** ids 가 있으면 기간을 걸지 않는다 */
+/**
+ * ids 가 있으면 기간을 걸지 않는다.
+ * fullQuarters 가 quarter 와 함께 오면 시작 제한만 풀고 끝(오늘)은 유지한다 — 방향 계산의 `eventDate <= periodEnd` 와 같다.
+ */
 export function periodForFilter(filter: DemandFilter, period: FilterPeriod | null): FilterPeriod | null {
-  return has(filter.ids) ? null : period;
+  if (has(filter.ids)) return null;
+  if (period && filter.fullQuarters === true && has(filter.quarter)) return { periodStart: '0000-01-01', periodEnd: period.periodEnd };
+  return period;
 }
 
 export function matchesFilter(s: ReportSignal, f: DemandFilter, ctx: FilterContext): boolean {
@@ -69,7 +74,7 @@ export function sortForList(signals: readonly ReportSignal[]): ReportSignal[] {
 
 /** 필터가 비어 있는가 (키가 없거나 값이 비어 있음) */
 export function isEmptyFilter(f: DemandFilter): boolean {
-  return !(has(f.formFactor) || has(f.industry) || has(f.task) || has(f.signalType) || has(f.region) || has(f.quarter) || has(f.ids) || (typeof f.vendor === 'string' && f.vendor !== '') || f.isNew === true || f.unitsDisclosed === true);
+  return !(has(f.formFactor) || has(f.industry) || has(f.task) || has(f.signalType) || has(f.region) || has(f.quarter) || has(f.ids) || (typeof f.vendor === 'string' && f.vendor !== '') || f.isNew === true || f.unitsDisclosed === true || f.fullQuarters === true);
 }
 
 // ── 쿼리 문자열 → 필터 ────────────────────────────────────────────
@@ -119,7 +124,8 @@ export function parseFilterQuery(q: RawQuery, vendor: string | null, ids: string
   if (quarterRaw === null || quarterRaw.length > FILTER_MAX_QUARTERS || !quarterRaw.every((x) => QUARTER_RE.test(x))) return null;
   const isNew = onlyTrue(q.isNew);
   const unitsDisclosed = onlyTrue(q.unitsDisclosed);
-  if (isNew === null || unitsDisclosed === null) return null;
+  const fullQuarters = onlyTrue(q.fullQuarters);
+  if (isNew === null || unitsDisclosed === null || fullQuarters === null) return null;
   if (q.vendor !== undefined && q.vendor !== '' && typeof q.vendor !== 'string') return null;
 
   const filter: DemandFilter = {};
@@ -132,7 +138,8 @@ export function parseFilterQuery(q: RawQuery, vendor: string | null, ids: string
   if (vendor) filter.vendor = vendor;
   if (isNew) filter.isNew = true;
   if (unitsDisclosed) filter.unitsDisclosed = true;
+  if (fullQuarters) filter.fullQuarters = true;
   if (ids && ids.length) filter.ids = ids;
   const multi = [formFactor, industry, task, signalType, region].some((a) => a.length > 1);
-  return { filter, needsMemoryPath: multi || quarterRaw.length > 0 || !!vendor || isNew === true || unitsDisclosed === true };
+  return { filter, needsMemoryPath: multi || quarterRaw.length > 0 || !!vendor || isNew === true || unitsDisclosed === true || fullQuarters === true };
 }

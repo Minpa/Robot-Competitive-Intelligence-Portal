@@ -26,6 +26,7 @@ import { QuarterChartFigure } from '@/components/demand/QuarterChartFigure';
 import { PeriodToggle, ReportHead } from '@/components/demand/ReportHead';
 import { ReportNavProvider } from '@/components/demand/ReportNav';
 import { RequirementSection } from '@/components/demand/RequirementSection';
+import { SlopeChartFigure } from '@/components/demand/SlopeChartFigure';
 import { ScaleSection } from '@/components/demand/ScaleSection';
 import { TakeawayList } from '@/components/demand/TakeawayList';
 import { useDemandReport } from '@/components/demand/useDemand';
@@ -97,6 +98,7 @@ export default function DemandPage() {
                 <TakeawayList takeaways={r.takeaways} />
                 <ProposalSection proposals={r.proposals} />
                 <FormCompareFigure section={r.sections.form} />
+                <SlopeChartFigure section={r.sections.recent} />
                 <QuarterChartFigure section={r.sections.quarter} />
                 <IndustryHeatFigure section={r.sections.industry} />
                 {r.sections.requirement && <RequirementSection section={r.sections.requirement} />}

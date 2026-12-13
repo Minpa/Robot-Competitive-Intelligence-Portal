@@ -230,6 +230,8 @@ export function filterToParams(filter: DemandFilter | null | undefined): Record<
     .filter((q) => /^\d{4}-Q[1-4]$/.test(q))
     .sort();
   if (quarters.length > 0) out.quarter = quarters.join(',');
+  // fullQuarters 는 분기가 있을 때만 뜻이 있다 — 집계 기간(months)은 사용자가 고른 값 그대로 둔다
+  if (filter.fullQuarters === true && quarters.length > 0) out.fullQuarters = 'true';
   const vendor = (filter.vendor ?? '').trim().slice(0, 100);
   if (vendor) out.vendor = vendor;
   if (filter.isNew === true) out.isNew = 'true';

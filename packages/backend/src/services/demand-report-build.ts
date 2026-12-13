@@ -41,9 +41,12 @@ import {
   type DemandProposals,
   type DemandQuarterBar,
   type DemandQuarterSection,
+  type DemandRecentSection,
   type DemandReport,
   type DemandRequirementSection,
   type DemandScaleSection,
+  type DemandSlopeHold,
+  type DemandSlopeRow,
   type DemandTakeaway,
   type DemandVendors,
 } from '../types/demand-report.js';
@@ -327,6 +330,66 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     columns: [...T.FORM_COLUMNS],
     legend: { ...T.FORM_LEGEND },
     rows: formRows,
+  };
+
+  // ── 구역: 최근 변화 (앞 2분기 → 최근 2분기) ──
+  // 방향은 형태별 비교와 같은 summarizeFormFactor 결과를 쓴다. 사례 날짜가 오늘 이후인 사례는 두 곳 모두 세지 않는다.
+  const prevQs = period.previousQuarters;
+  const recQs = period.recentQuarters;
+  const prevLabel = T.quarterRangeLabel(prevQs);
+  const recLabel = T.quarterRangeLabel(recQs);
+  const slopeRows: DemandSlopeRow[] = [];
+  const slopeHolds: DemandSlopeHold[] = [];
+  const noCaseLabels: string[] = [];
+  for (const id of FORM_FACTOR_IDS) {
+    if (id === 'other') continue;
+    const dir = summarizeFormFactor(id, all, period).direction;
+    const label = FORM_FACTORS[id].labelKo;
+    const previous = jumpOf(`${label} ${prevLabel} 사례`, { formFactor: [id], quarter: [...prevQs], fullQuarters: true });
+    const recent = jumpOf(`${label} ${recLabel} 사례`, { formFactor: [id], quarter: [...recQs], fullQuarters: true });
+    const total = previous.count + recent.count;
+    if (dir.label === 'insufficient') {
+      if (total === 0) noCaseLabels.push(label);
+      else slopeHolds.push({ formFactor: id, label, previous, recent, total, text: T.slopeHoldText(label, previous.count, recent.count) });
+      continue;
+    }
+    slopeRows.push({
+      formFactor: id,
+      label,
+      previous,
+      recent,
+      direction: { id: dir.label, label: DIRECTION_LABEL_KO[dir.label], glyph: dir.label === 'rising' ? '▲' : dir.label === 'falling' ? '▼' : '' },
+      changeText: T.slopeChangeText(dir.label, recent.count, previous.count),
+      emphasis: false,
+    });
+  }
+  const ffOrder = (id: FormFactorId) => FORM_FACTOR_IDS.indexOf(id);
+  slopeRows.sort((a, b) => b.recent.count - a.recent.count || ffOrder(a.formFactor) - ffOrder(b.formFactor));
+  slopeHolds.sort((a, b) => b.total - a.total || ffOrder(a.formFactor) - ffOrder(b.formFactor));
+  const emphasized = slopeRows
+    .filter((r) => r.direction.id === 'rising')
+    .sort((a, b) => b.recent.count - b.previous.count - (a.recent.count - a.previous.count) || b.recent.count - a.recent.count || ffOrder(a.formFactor) - ffOrder(b.formFactor))[0];
+  if (emphasized) emphasized.emphasis = true;
+  const namesOf = (dir: 'rising' | 'steady' | 'falling') => slopeRows.filter((r) => r.direction.id === dir).map((r) => r.label);
+  const recentSection: DemandRecentSection = {
+    id: 'demand-recent',
+    navLabel: '최근 변화',
+    title: T.recentTitle({ rising: namesOf('rising'), steady: namesOf('steady'), falling: namesOf('falling'), holdCount: slopeHolds.length }),
+    info: T.recentInfo(),
+    how: T.RECENT_HOW,
+    vendors: null,
+    interpretation: null,
+    media: null,
+    previousLabel: prevLabel,
+    recentLabel: recLabel,
+    recentOngoing: true,
+    legend: { ...T.RECENT_LEGEND },
+    rows: slopeRows,
+    holds: slopeHolds,
+    // 그릴 것도 보류할 것도 없으면 형태를 하나씩 나열하지 않고 한 문장(emptyText)으로만 알린다
+    noCaseText: slopeRows.length === 0 && slopeHolds.length === 0 ? null : T.slopeNoCaseText(noCaseLabels),
+    emptyText: slopeRows.length === 0 && slopeHolds.length === 0 ? T.recentEmpty(prevLabel, recLabel) : null,
+    tableSummary: T.RECENT_TABLE_SUMMARY,
   };
 
   // ── 구역: 분기별 ──
@@ -723,7 +786,7 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     kpis,
     takeaways,
     proposals,
-    sections: { form, quarter, industry, requirement, scale },
+    sections: { form, recent: recentSection, quarter, industry, requirement, scale },
     counter,
     method,
   };

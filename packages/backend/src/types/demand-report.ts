@@ -13,7 +13,7 @@ import type {
   TaskId,
 } from './demand-taxonomy.js';
 
-export const DEMAND_REPORT_SCHEMA_VERSION = 1;
+export const DEMAND_REPORT_SCHEMA_VERSION = 2;
 export type DemandMonths = 6 | 12 | 24;
 export type DemandStanceId = 'respond' | 'lead'; // 경쟁사 대응 | 선점 가능
 export type DemandWeightLevel = 1 | 2 | 3; // 근거 부족 | 보통 | 충분
@@ -30,6 +30,7 @@ export interface DemandFilter {
   isNew?: true; // 최근 30일 안에 처음 수집된 사례
   unitsDisclosed?: true; // 대수를 밝힌 사례(units>0 이고 unitsKind 가 deployed|ordered)
   ids?: string[]; // 최대 20. 있으면 months=all 로 조회한다
+  fullQuarters?: true; // quarter 와 함께 쓰면 집계 기간의 시작 제한을 풀고 그 분기 전체를 센다(끝은 오늘까지)
 }
 /** 클릭 가능한 숫자 한 개. count 는 /signals 가 같은 조건으로 돌려줄 total 과 반드시 같다 */
 export interface DemandJump {
@@ -93,7 +94,7 @@ export interface DemandSectionBase {
 }
 
 export interface DemandReport {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string; // ISO
   months: DemandMonths;
   periodStart: string;
@@ -106,6 +107,7 @@ export interface DemandReport {
   proposals: DemandProposals;
   sections: {
     form: DemandFormSection;
+    recent: DemandRecentSection;
     quarter: DemandQuarterSection;
     industry: DemandIndustrySection;
     requirement: DemandRequirementSection | null; // 규칙 파일을 읽지 못했을 때만 null (구역과 목차 항목을 숨긴다)
@@ -188,6 +190,36 @@ export interface DemandFormSection extends DemandSectionBase {
   columns: ['로봇 형태', '사례', '실증 · 현장 사용', '흐름'];
   legend: { cases: string; pilot: string; field: string };
   rows: DemandFormRow[]; // 사례>0 인 폼팩터(other 제외), 사례 많은 순
+}
+// 구역: 최근 변화 (앞 2분기 → 최근 2분기, 슬로프 차트)
+export interface DemandSlopeRow {
+  formFactor: FormFactorId;
+  label: string;
+  previous: DemandJump; // 앞 2분기 사례(필터에 fullQuarters)
+  recent: DemandJump; // 최근 2분기 사례
+  direction: { id: 'rising' | 'steady' | 'falling'; label: string; glyph: '▲' | '▼' | '' };
+  changeText: string; // '▲ +50%' | '비슷 +10%' | '▼ −40%' | '▲ 0건에서 증가'
+  emphasis: boolean; // 전체에서 최대 1개 true
+}
+export interface DemandSlopeHold {
+  formFactor: FormFactorId;
+  label: string;
+  previous: DemandJump;
+  recent: DemandJump;
+  total: number;
+  text: string; // 판단 보류 이유 문장
+}
+export interface DemandRecentSection extends DemandSectionBase {
+  id: 'demand-recent';
+  previousLabel: string; // '26년 1~2분기'
+  recentLabel: string; // '26년 3~4분기'
+  recentOngoing: boolean; // 현재 분기가 최근 구간에 들어 있으면 true
+  legend: { emphasis: string; falling: string; hold: string };
+  rows: DemandSlopeRow[]; // 선을 그리는 형태. 최근 건수 많은 순
+  holds: DemandSlopeHold[]; // 합계 1~5건. 합계 많은 순
+  noCaseText: string | null; // 합계 0건 형태가 있을 때 한 문장
+  emptyText: string | null; // rows·holds 가 모두 비었을 때
+  tableSummary: '같은 숫자를 표로 보기';
 }
 // 구역 2: 분기별
 export interface DemandQuarterBar {

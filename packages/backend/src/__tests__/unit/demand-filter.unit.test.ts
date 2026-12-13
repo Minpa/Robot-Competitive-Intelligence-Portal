@@ -127,3 +127,34 @@ describe('parseFilterQuery', () => {
     expect(ok({ quarter: ['2025-Q1', '2025-Q2', '2025-Q3', '2025-Q4', '2026-Q1', '2026-Q2', '2026-Q3', '2026-Q4'].join(',') })).not.toBeNull();
   });
 });
+
+describe('fullQuarters', () => {
+  const period = { periodStart: '2026-06-03', periodEnd: '2026-12-03' };
+  it('with a quarter it lifts the lower bound but keeps today as the upper bound', () => {
+    expect(periodForFilter({ quarter: ['2026-Q1'], fullQuarters: true }, period)).toEqual({ periodStart: '0000-01-01', periodEnd: '2026-12-03' });
+  });
+  it('without a quarter it has no effect, and ids still win', () => {
+    expect(periodForFilter({ fullQuarters: true }, period)).toEqual(period);
+    expect(periodForFilter({ quarter: ['2026-Q1'] }, period)).toEqual(period);
+    expect(periodForFilter({ quarter: ['2026-Q1'], fullQuarters: true, ids: ['a'] }, period)).toBeNull();
+    expect(periodForFilter({ quarter: ['2026-Q1'], fullQuarters: true }, null)).toBeNull();
+  });
+  it('counts a first-half case with months=6 only when fullQuarters is set, and never a case after today', () => {
+    const rows = [sig({ eventDate: '2026-02-10' }), sig({ eventDate: '2026-05-10' }), sig({ eventDate: '2026-12-20' })];
+    const base = { quarter: ['2026-Q1', '2026-Q2', '2026-Q4'] };
+    const apply = (f: import('../../types/demand-report.js').DemandFilter) => applyFilter(rows, f, { ...ctx(), period: periodForFilter(f, period) });
+    expect(apply(base)).toHaveLength(0);
+    expect(apply({ ...base, fullQuarters: true })).toHaveLength(2);
+  });
+  it('parses only true, rejects other values, and needs the memory path', () => {
+    const ok = parseFilterQuery({ quarter: '2026-Q1,2026-Q2', fullQuarters: 'true' }, null, undefined);
+    expect(ok?.filter).toEqual({ quarter: ['2026-Q1', '2026-Q2'], fullQuarters: true });
+    expect(ok?.needsMemoryPath).toBe(true);
+    expect(parseFilterQuery({ fullQuarters: 'false' }, null, undefined)).toBeNull();
+    expect(parseFilterQuery({ fullQuarters: '1' }, null, undefined)).toBeNull();
+    expect(parseFilterQuery({ quarter: '2026-Q1' }, null, undefined)?.filter.fullQuarters).toBeUndefined();
+  });
+  it('is not an empty filter by itself', () => {
+    expect(isEmptyFilter({ fullQuarters: true })).toBe(false);
+  });
+});

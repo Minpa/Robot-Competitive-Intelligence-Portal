@@ -10,6 +10,10 @@ import {
   joinUnit,
   rangeBarAriaLabel,
   rangeBarLayout,
+  slopeChartLayout,
+  spreadLabels,
+  splitSlopeName,
+  type SlopeInputRow,
   requirementText,
   splitFlex,
   stanceText,
@@ -159,5 +163,82 @@ describe('every jump in the sample converts to its own list query', () => {
       expect(q.months).toBe(j.filter.ids ? 'all' : String(report.months));
       expect(q.limit).toBe('6');
     }
+  });
+});
+
+// ── 슬로프 차트 ───────────────────────────────────────────────────
+
+describe('slopeChartLayout', () => {
+  const IDS = ['biped_humanoid', 'wheeled_humanoid', 'mobile_manipulator', 'quadruped', 'cobot_arm', 'industrial_arm', 'amr'] as const;
+  const mk = (vals: [number, number][], names?: string[]): SlopeInputRow[] =>
+    vals.map(([p, r], i) => ({ formFactor: IDS[i]!, label: names?.[i] ?? `형태${i}`, previous: p, recent: r, direction: r > p ? 'rising' : r < p ? 'falling' : 'steady', emphasis: false }));
+  const gapsOk = (ys: number[], hs: number[], min: number, max: number) => {
+    const order = ys.map((y, i) => i).sort((a, b) => ys[a]! - ys[b]!);
+    for (let k = 1; k < order.length; k++) {
+      const a = order[k - 1]!;
+      const b = order[k]!;
+      expect(ys[b]! - ys[a]! - (hs[a]! + hs[b]!) / 2).toBeGreaterThanOrEqual(2 - 1e-9);
+    }
+    for (const i of order) {
+      expect(ys[i]! - hs[i]! / 2).toBeGreaterThanOrEqual(min - 1e-9);
+      expect(ys[i]! + hs[i]! / 2).toBeLessThanOrEqual(max + 1e-9);
+    }
+  };
+  const cases: Record<string, [number, number][]> = {
+    seven: [[8, 12], [6, 6], [20, 4], [3, 9], [0, 7], [14, 14], [1, 2]],
+    same: [[5, 5], [5, 5], [5, 5], [5, 5], [5, 5], [5, 5], [5, 5]],
+    zeros: [[0, 0], [0, 0], [0, 6], [6, 0]],
+    close: [[10, 11], [10, 12], [11, 11], [12, 10], [11, 10], [10, 10], [12, 12]],
+    one: [[3, 9]],
+  };
+  for (const W of [280, 358, 640]) {
+    for (const [name, vals] of Object.entries(cases)) {
+      it(`${name} stays apart and inside the area at W=${W}`, () => {
+        const L = slopeChartLayout(mk(vals), W, '26년 1~2분기', '26년 3~4분기');
+        expect(L.width).toBe(W);
+        expect(L.rightX).toBe(W - L.labelW - 8);
+        expect(L.rightX).toBeGreaterThan(L.leftX + 80);
+        expect(L.height).toBeGreaterThanOrEqual(220);
+        gapsOk(L.rows.map((r) => r.yRecentLabel), L.rows.map((r) => r.blockH), L.plotTop, L.plotBottom);
+        gapsOk(L.rows.map((r) => r.yPrevLabel), L.rows.map(() => L.leftBoxH), L.plotTop, L.plotBottom);
+        for (const r of L.rows) {
+          expect(r.yPrevPoint).toBeGreaterThanOrEqual(L.plotTop - 1e-9);
+          expect(r.yPrevPoint).toBeLessThanOrEqual(L.plotBottom + 1e-9);
+        }
+      });
+    }
+  }
+  it('keeps the value order of the points and of the labels', () => {
+    const L = slopeChartLayout(mk(cases.seven!), 358, '26년 1~2분기', '26년 3~4분기');
+    const byRecent = [...L.rows].sort((a, b) => a.yRecentPoint - b.yRecentPoint);
+    for (let k = 1; k < byRecent.length; k++) expect(byRecent[k]!.yRecentLabel).toBeGreaterThanOrEqual(byRecent[k - 1]!.yRecentLabel);
+  });
+  it('ties put the larger recent value higher, then taxonomy order', () => {
+    const L = slopeChartLayout(mk([[5, 5], [5, 5], [5, 7]]), 640, '26년 1~2분기', '26년 3~4분기');
+    expect(L.rows[2]!.yPrevLabel).toBeLessThan(L.rows[0]!.yPrevLabel);
+    expect(L.rows[0]!.yPrevLabel).toBeLessThan(L.rows[1]!.yPrevLabel);
+  });
+  it('draws a connector only when the label moved more than 2px from its point', () => {
+    const L = slopeChartLayout(mk([[10, 10]]), 640, '26년 1~2분기', '26년 3~4분기');
+    expect(L.rows[0]!.recentConnector).toBe(Math.abs(L.rows[0]!.yRecentLabel - L.rows[0]!.yRecentPoint) > 2);
+    const same = slopeChartLayout(mk(cases.same!), 640, '26년 1~2분기', '26년 3~4분기');
+    expect(same.rows.some((r) => r.recentConnector)).toBe(true);
+  });
+  it('splits a long name at a space only when it exceeds the width, and long year labels into lines', () => {
+    expect(splitSlopeName('모바일 매니퓰레이터', 9)).toEqual(['모바일', '매니퓰레이터']);
+    expect(splitSlopeName('협동로봇 팔', 9)).toEqual(['협동로봇 팔']);
+    const phone = slopeChartLayout(mk([[3, 9]], ['모바일 매니퓰레이터']), 358, '26년 1~2분기', '26년 3~4분기');
+    expect(phone.rows[0]!.nameLines).toHaveLength(2);
+    expect(phone.rows[0]!.blockH).toBe(16 * 3 + 6);
+    const cross = slopeChartLayout(mk([[3, 9]]), 358, '25년 4분기~26년 1분기', '25년 4분기~26년 1분기');
+    expect(cross.headerLeft).toEqual(['25년 4분기~', '26년 1분기']);
+    expect(cross.top).toBe(56);
+    expect(slopeChartLayout([], 358, '26년 1~2분기', '26년 3~4분기').height).toBe(220);
+  });
+  it('spreadLabels pushes down then back up from the bottom', () => {
+    const y = spreadLabels([100, 100, 100], [20, 20, 20], 0, 110);
+    expect(y[2]).toBe(100);
+    expect(y[1]).toBe(78);
+    expect(y[0]).toBe(56);
   });
 });

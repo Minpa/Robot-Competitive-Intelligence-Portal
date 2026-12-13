@@ -43,7 +43,7 @@ import type { DemandFilter, DemandMonths as ReportMonths, DemandReport } from '.
 import { dataMigrationService } from './data-migration.service.js';
 import { loadRequirementRulesTolerant } from './demand-requirement-rules.js';
 import { buildDemandReport } from './demand-report-build.js';
-import { applyFilter, sortForList, type FilterContext } from './demand-filter.js';
+import { applyFilter, periodForFilter, sortForList, type FilterContext } from './demand-filter.js';
 import { isNewCase, minCreatedAtMs, newCaseContext, type NewCaseContext, type ReportSignal } from './demand-report-defs.js';
 import type { PublishedAnalysis } from './demand-analysis-types.js';
 import { EMPTY_SPEC_FACTS, type SpecFacts } from './demand-requirement.js';
@@ -282,7 +282,8 @@ export class DemandInsightService {
       const signals = rows.map(rowToReportSignal);
       const newCases = newCaseContext(minCreatedAtMs(signals), now);
       const ctx: FilterContext = { period: since && until ? { periodStart: since, periodEnd: until } : null, newCases, q: query.q?.toLowerCase() };
-      const matched = sortForList(applyFilter(signals, { ...query.filter, ...(byIds ? { ids: query.ids } : {}) }, { ...ctx, period: byIds ? null : ctx.period }));
+      const effective = { ...query.filter, ...(byIds ? { ids: query.ids } : {}) };
+      const matched = sortForList(applyFilter(signals, effective, { ...ctx, period: periodForFilter(effective, ctx.period) }));
       const byId = new Map(rows.map((r) => [r.id, r]));
       const pageItems = matched.slice((query.page - 1) * query.limit, query.page * query.limit);
       return { items: pageItems.map((s) => toListItem(byId.get(s.id)!, newCases)), total: matched.length, page: query.page, limit: query.limit };

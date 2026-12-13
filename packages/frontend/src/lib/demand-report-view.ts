@@ -3,7 +3,7 @@
  * 화면 문장은 서버가 만들어 주며, 이 파일은 숫자를 그림 좌표로 바꾸는 일만 한다.
  */
 
-import { DEMAND_STANCE_LABEL_KO } from '@/types/demand-taxonomy';
+import { DEMAND_STANCE_LABEL_KO, FORM_FACTOR_IDS, type FormFactorId } from '@/types/demand-taxonomy';
 import type { DemandQuarterBar, DemandNumericItem, DemandStanceId, DemandWeightLevel } from '@/types/demand-report';
 import { MATRIX_HUE, formatCount } from '@/lib/demand-view';
 
@@ -231,3 +231,162 @@ export function titleIdOf(sectionId: string): string {
 export const LIST_SECTION_ID = 'demand-list';
 export const SUMMARY_SECTION_ID = 'demand-summary';
 export const PROPOSALS_SECTION_ID = 'demand-proposals';
+
+// ── 최근 변화(슬로프 차트) ─────────────────────────────────────────
+
+export const SLOPE_LEFT_X = 44;
+const SLOPE_NAME_LINE = 16;
+const SLOPE_LEFT_H = 18;
+const SLOPE_GAP = 2;
+const SLOPE_BOTTOM = 16;
+const SLOPE_MIN_H = 220;
+
+export interface SlopeInputRow {
+  formFactor: FormFactorId;
+  label: string;
+  previous: number;
+  recent: number;
+  direction: 'rising' | 'steady' | 'falling';
+  emphasis: boolean;
+}
+
+export interface SlopeRowLayout {
+  index: number;
+  formFactor: FormFactorId;
+  nameLines: string[];
+  emphasis: boolean;
+  direction: 'rising' | 'steady' | 'falling';
+  /** 선 끝 점의 y (값 그대로) */
+  yPrevPoint: number;
+  yRecentPoint: number;
+  /** 라벨 가운데 y (밀어내기 결과) */
+  yPrevLabel: number;
+  yRecentLabel: number;
+  /** 오른쪽 라벨 블록 높이 */
+  blockH: number;
+  prevConnector: boolean;
+  recentConnector: boolean;
+}
+
+export interface SlopeLayout {
+  width: number;
+  height: number;
+  labelW: number;
+  leftX: number;
+  rightX: number;
+  top: number;
+  plotTop: number;
+  plotBottom: number;
+  headerLeft: string[];
+  headerRight: string[];
+  leftBoxH: number;
+  rows: SlopeRowLayout[];
+}
+
+/** 이름이 maxChars 를 넘으면 공백에서 두 줄로 나눈다(공백이 없으면 그대로 둔다) */
+export function splitSlopeName(name: string, maxChars: number): string[] {
+  if (name.length <= maxChars) return [name];
+  const spaces: number[] = [];
+  for (let i = 0; i < name.length; i++) if (name[i] === ' ') spaces.push(i);
+  if (spaces.length === 0) return [name];
+  const mid = name.length / 2;
+  const at = spaces.reduce((best, i) => (Math.abs(i - mid) < Math.abs(best - mid) ? i : best), spaces[0]!);
+  return [name.slice(0, at), name.slice(at + 1)];
+}
+
+/** 기간 라벨이 해를 걸치면('25년 4분기~26년 1분기') '~' 뒤에서 두 줄로 나눈다 */
+export function splitSlopeHeader(label: string): string[] {
+  const at = label.indexOf('~');
+  if (label.length > 11 && at > 0) return [label.slice(0, at + 1), label.slice(at + 1)];
+  return [label];
+}
+
+/**
+ * 라벨 세로 밀어내기. 입력은 이상적 y 순으로 정렬되어 있다고 본다.
+ * 위에서 아래로 훑어 간격을 벌리고, 마지막이 바닥을 넘으면 아래에서 위로 되민다.
+ */
+export function spreadLabels(ideal: readonly number[], heights: readonly number[], minY: number, maxY: number, gap = SLOPE_GAP): number[] {
+  const n = ideal.length;
+  const y = ideal.map((v) => v);
+  for (let i = 0; i < n; i++) {
+    const lo = i === 0 ? minY + heights[0]! / 2 : y[i - 1]! + (heights[i - 1]! + heights[i]!) / 2 + gap;
+    y[i] = Math.max(y[i]!, lo);
+  }
+  if (n > 0 && y[n - 1]! > maxY - heights[n - 1]! / 2) {
+    y[n - 1] = maxY - heights[n - 1]! / 2;
+    for (let i = n - 2; i >= 0; i--) y[i] = Math.min(y[i]!, y[i + 1]! - (heights[i]! + heights[i + 1]!) / 2 - gap);
+  }
+  return y;
+}
+
+/** 슬로프 차트 좌표 — DOM 측정 없이 폭과 값만으로 정한다 */
+export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, previousLabel: string, recentLabel: string): SlopeLayout {
+  const W = clampChartWidth(width);
+  const labelW = W < 460 ? 132 : 190;
+  const leftX = SLOPE_LEFT_X;
+  const rightX = W - labelW - 8;
+  const maxChars = Math.floor((labelW - 8) / 13);
+  const headerLeft = splitSlopeHeader(previousLabel);
+  const headerRight = [...splitSlopeHeader(recentLabel), '진행 중'];
+  const top = 8 + SLOPE_NAME_LINE * Math.max(headerLeft.length, headerRight.length);
+  const lines = rows.map((r) => splitSlopeName(r.label, maxChars));
+  const blockH = lines.map((l) => SLOPE_NAME_LINE * (l.length + 1) + 6);
+  const sum = blockH.reduce((a, b) => a + b, 0);
+  const n = rows.length;
+  const height = Math.max(SLOPE_MIN_H, top + sum + SLOPE_GAP * n + 8 + SLOPE_BOTTOM);
+  const plotTop = top;
+  const plotBottom = height - SLOPE_BOTTOM;
+  const max = rows.reduce((m, r) => Math.max(m, r.previous, r.recent), 0);
+  const yOf = (v: number) => (max <= 0 ? plotBottom : plotBottom - (v / max) * (plotBottom - plotTop));
+  const ffIdx = (id: FormFactorId) => FORM_FACTOR_IDS.indexOf(id);
+
+  const place = (key: 'previous' | 'recent', heightOf: (i: number) => number): number[] => {
+    const order = rows
+      .map((r, i) => i)
+      .sort((a, b) => {
+        const ra = rows[a]!;
+        const rb = rows[b]!;
+        return yOf(ra[key]) - yOf(rb[key]) || rb.recent - ra.recent || ffIdx(ra.formFactor) - ffIdx(rb.formFactor);
+      });
+    const ys = spreadLabels(order.map((i) => yOf(rows[i]![key])), order.map(heightOf), plotTop, plotBottom);
+    const out: number[] = new Array(n).fill(0);
+    order.forEach((i, k) => {
+      out[i] = ys[k]!;
+    });
+    return out;
+  };
+  const yPrevLabel = place('previous', () => SLOPE_LEFT_H);
+  const yRecentLabel = place('recent', (i) => blockH[i]!);
+
+  return {
+    width: W,
+    height,
+    labelW,
+    leftX,
+    rightX,
+    top,
+    plotTop,
+    plotBottom,
+    headerLeft,
+    headerRight,
+    leftBoxH: SLOPE_LEFT_H,
+    rows: rows.map((r, i) => {
+      const yp = yOf(r.previous);
+      const yr = yOf(r.recent);
+      return {
+        index: i,
+        formFactor: r.formFactor,
+        nameLines: lines[i]!,
+        emphasis: r.emphasis,
+        direction: r.direction,
+        yPrevPoint: yp,
+        yRecentPoint: yr,
+        yPrevLabel: yPrevLabel[i]!,
+        yRecentLabel: yRecentLabel[i]!,
+        blockH: blockH[i]!,
+        prevConnector: Math.abs(yPrevLabel[i]! - yp) > 2,
+        recentConnector: Math.abs(yRecentLabel[i]! - yr) > 2,
+      };
+    }),
+  };
+}

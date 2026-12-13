@@ -29,6 +29,7 @@ export const TOC: DemandHead['toc'] = [
   { id: 'demand-summary', label: '요약' },
   { id: 'demand-proposals', label: '검토 제안' },
   { id: 'demand-form', label: '형태별' },
+  { id: 'demand-recent', label: '최근 변화' },
   { id: 'demand-quarter', label: '분기별' },
   { id: 'demand-industry', label: '산업별' },
   { id: 'demand-requirement', label: '요구 수준' },
@@ -144,6 +145,72 @@ export function formInfo(months: number, otherCount: number): string {
   let s = `사례 수는 최근 ${months}개월 기준입니다. 흐름은 최근 2개 분기와 그 앞 2개 분기를 비교하여 ${ratio}% 이상 차이가 날 때만 표시하며, 두 구간의 합이 ${DEMAND_RULES.directionMinBase}건보다 적으면 판단을 보류합니다.`;
   if (otherCount > 0) s += ` 기타·미분류 ${otherCount}건은 형태별 비교에서 제외했습니다.`;
   return s;
+}
+
+// ── 최근 변화(슬로프 차트) ────────────────────────────────────────
+
+export const RECENT_HOW = '왼쪽은 앞 2분기, 오른쪽은 최근 2분기의 사례 건수입니다. 이번 분기는 아직 끝나지 않았습니다.';
+export const RECENT_LEGEND = { emphasis: '가장 많이 늘어난 형태', falling: '점선은 줄어든 형태', hold: '선이 없는 형태는 아래에 따로 적었습니다' } as const;
+export const RECENT_TABLE_SUMMARY = '같은 숫자를 표로 보기' as const;
+export const recentEmpty = (previousLabel: string, recentLabel: string): string => `앞 2분기(${previousLabel})와 최근 2분기(${recentLabel})에는 확인된 사례가 없습니다.`;
+
+export function recentInfo(): string {
+  const ratio = Math.round(DEMAND_RULES.directionChangeRatio * 100);
+  const min = DEMAND_RULES.directionMinBase;
+  return `집계 기간 선택과 관계없이 달력 분기 4개를 비교합니다. 앞 2분기와 최근 2분기(이번 분기 포함)에서 도입 계획부터 중단·축소까지 모든 단계의 사례를 사례 날짜 기준으로 세며, 형태별 비교의 흐름과 같은 계산입니다. 최근이 앞보다 ${ratio}% 이상 많거나 적을 때만 늘었다, 줄었다고 표시하고, 두 구간의 합이 ${min}건에 못 미치면 판단을 보류합니다. 기타·미분류는 제외했습니다.`;
+}
+
+/** 'YYYY-Qn' 두 개 → '26년 1~2분기' | '25년 4분기~26년 1분기' */
+export function quarterRangeLabel(qs: readonly [string, string]): string {
+  const [a, b] = qs;
+  const ya = a.slice(2, 4);
+  const yb = b.slice(2, 4);
+  const na = a.slice(6);
+  const nb = b.slice(6);
+  return ya === yb ? `${ya}년 ${na}~${nb}분기` : `${ya}년 ${na}분기~${yb}년 ${nb}분기`;
+}
+
+/** 변화율 표시 — 내림(29.9% 가 30% 로 보이지 않게). 부호는 U+2212 */
+export function slopeChangeText(dir: 'rising' | 'steady' | 'falling', recent: number, previous: number): string {
+  if (dir === 'rising' && previous === 0) return '▲ 0건에서 증가';
+  const raw = ((recent - previous) * 100) / Math.max(previous, 1);
+  const n = Math.trunc(raw + (raw >= 0 ? 1e-9 : -1e-9));
+  const body = n > 0 ? `+${n}%` : n < 0 ? `\u2212${Math.abs(n)}%` : '0%';
+  if (dir === 'rising') return `▲ ${body}`;
+  if (dir === 'falling') return `▼ ${body}`;
+  return `비슷 ${body}`;
+}
+
+export function slopeHoldText(label: string, previous: number, recent: number): string {
+  return `${withParticle(label, '은/는')} 앞 2분기 ${previous}건, 최근 2분기 ${recent}건(합계 ${previous + recent}건)으로 ${DEMAND_RULES.directionMinBase}건에 못 미쳐 판단 보류입니다.`;
+}
+
+export function slopeNoCaseText(labels: readonly string[]): string | null {
+  if (labels.length === 0) return null;
+  return `${withParticle(labels.join(', '), '은/는')} 두 기간 모두 사례가 없습니다.`;
+}
+
+export interface RecentTitleInput {
+  /** 선을 그리는 형태의 이름. 각각 최근 건수 많은 순(정렬은 호출자) */
+  rising: string[];
+  steady: string[];
+  falling: string[];
+  holdCount: number;
+}
+
+export function recentTitle(i: RecentTitleInput): string {
+  const { rising: R, steady: S, falling: F } = i;
+  const group = (list: string[]): string => (list.length > 1 ? `${list[0]} 외 ${list.length - 1}개 형태` : list[0]!);
+  if (R.length === 0 && S.length === 0 && F.length === 0) {
+    return i.holdCount > 0 ? '사례가 아직 적어 최근 변화를 판단하기 어렵습니다' : '앞 2분기와 최근 2분기에 확인된 사례가 없어 변화를 비교할 수 없습니다';
+  }
+  if (R.length > 0) {
+    if (F.length > 0) return `최근 2분기에 ${group(R)} 사례는 늘고 ${withParticle(group(F), '은/는')} 줄었습니다`;
+    if (S.length > 0) return `최근 2분기에 ${group(R)} 사례는 늘고 ${withParticle(group(S), '은/는')} 비슷합니다`;
+    return `최근 2분기에 ${group(R)} 사례가 늘었습니다`;
+  }
+  if (F.length > 0) return `최근 2분기에 늘어난 형태는 없고 ${group(F)} 사례는 줄었습니다`;
+  return '최근 2분기에 판단할 수 있는 형태는 모두 앞 2분기와 비슷한 수준입니다';
 }
 
 export const QUARTER_HOW = '막대 하나는 한 분기의 사례 수이며, 마지막 분기는 아직 끝나지 않았습니다.';
