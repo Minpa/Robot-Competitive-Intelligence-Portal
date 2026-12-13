@@ -29,10 +29,11 @@ for (const r of robots.robots) {
 const { response } = buildSpecRanges(rows, [], loadSpecRangeRules(), loadRequirementRules(), new Date('2026-01-01T00:00:00Z'));
 
 describe('seed sample sizes for the range bars', () => {
-  it('every torque class has at least 3 products for every class-based metric, and the largest drive type is drawn', () => {
+  it('the three classes up to 500 Nm have at least 3 products for every class-based metric, and the largest drive type is drawn', () => {
     for (const id of ['rated_torque', 'weight', 'torque_density']) {
       const m = response.actuator.metrics.find((x) => x.id === id)!;
-      expect(m.groups.map((g) => g.status), id).toEqual(['ok', 'ok', 'ok']);
+      expect(m.groups.map((g) => g.id), id).toEqual(['under20', 'from20', 'from100', 'from500']);
+      expect(m.groups.slice(0, 3).map((g) => g.status), id).toEqual(['ok', 'ok', 'ok']);
     }
     const peak = response.actuator.metrics.find((x) => x.id === 'peak_torque')!;
     expect(peak.groups[0]!.id).toBe('qdd');

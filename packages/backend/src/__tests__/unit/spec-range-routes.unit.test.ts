@@ -52,11 +52,13 @@ describe('GET /api/admin/spec-ranges/status', () => {
     expect(res.headers['cache-control']).toBe('no-store');
     const body = res.json();
     expect(body.minSamples).toBe(3);
-    expect(body.rulesVersion).toBe('v1');
+    expect(body.rulesVersion).toBe('v2');
     expect(body.excluded).toMatchObject({ lg: 0, gearOnly: 0, motorOnly: 0, lowConfidence: 0, predicted: 0 });
     expect(body.handExcluded).toMatchObject({ lg: 0, noSource: 0 });
     expect(body.handDofBelowFingers).toBe(0);
-    expect(body.samples.filter((s: { metric: string }) => s.metric === 'weight')).toHaveLength(3);
+    expect(body.samples.filter((s: { metric: string }) => s.metric === 'weight')).toHaveLength(4);
+    expect(body.mergedPairs).toEqual([]);
+    expect(body.mergedValueConflicts).toEqual([]);
     expect(body.samples.every((s: { status: string; n: number }) => s.status === 'insufficient' && s.n === 0)).toBe(true);
   });
 });

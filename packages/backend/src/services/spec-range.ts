@@ -14,6 +14,7 @@ import type {
   SpecRangeGroup,
   SpecRangeHandExcluded,
   SpecRangeMetric,
+  SpecRangeMetricId,
   SpecRangeResponse,
 } from '../types/spec-range.js';
 import { SPEC_RANGE_SCHEMA_VERSION } from '../types/spec-range.js';
@@ -52,6 +53,10 @@ export interface SpecRangeBuild {
   response: SpecRangeResponse;
   /** 확정·비LG 핸드 중 자유도가 손가락 수보다 작은 행 수 (자동으로 빼지 않고 관리자 점검에만 알린다) */
   handDofBelowFingers: number;
+  /** 같은 제품으로 보고 하나로 합친 쌍 */
+  mergedPairs: MergedPair[];
+  /** 합친 쌍 가운데 값이 서로 다른 것 */
+  mergeConflicts: MergeConflict[];
 }
 
 // ── 문구 도우미 ───────────────────────────────────────────────────
@@ -146,8 +151,21 @@ function makeGroup(ctx: Ctx, args: { id: string; label: string; items: Item[]; u
 
 function headlineOf(ctx: Ctx, args: { groupBy: 'driveType' | 'torqueClass' | 'handType'; metricLabel: string; groups: SpecRangeGroup[] }): string {
   const { rules, req } = ctx;
+  const ok = args.groups.filter((g) => g.status === 'ok');
   let best: SpecRangeGroup | null = null;
-  for (const g of args.groups) if (g.status === 'ok' && (best === null || g.n > best.n)) best = g;
+  if (ok.length > 0) {
+    // 표본이 가장 많은 묶음과 nearTie 종 이내로 가까운 묶음들 가운데 우선 묶음(휴머노이드 관절 급)이 있으면 그 순서대로, 없으면 표본이 가장 많은 묶음
+    const maxN = Math.max(...ok.map((g) => g.n));
+    const eligible = ok.filter((g) => g.n >= maxN - rules.headlinePriority.nearTie);
+    for (const id of rules.headlinePriority.preferGroups) {
+      const hit = eligible.find((g) => g.id === id);
+      if (hit) {
+        best = hit;
+        break;
+      }
+    }
+    best ??= ok.find((g) => g.n === maxN) ?? null;
+  }
   if (!best) return fillTemplate(rules.text.headlineNone, { metric: args.metricLabel });
   const leadKey: SpecRangeTextKey = args.groupBy === 'driveType' ? 'leadDrive' : args.groupBy === 'torqueClass' ? 'leadClass' : 'leadHand';
   const lead = fillTemplate(rules.text[leadKey], { group: best.label, n: best.n });
@@ -184,28 +202,105 @@ function toItem(x: Prepared, value: number): Item {
   return { id: x.row.id, name: x.row.name, vendor: x.row.vendor, value, confidence: x.product.confidence, sourceUrl: x.sourceUrl, robots: x.robots, detail: null };
 }
 
-/** 같은 공급사·같은 정규화 이름은 한 건 — 신뢰 등급이 높은 쪽을 남기고 로봇 목록은 합친다 */
-export function dedupeComponents(rows: readonly SpecRangeComponentRow[]): { rows: SpecRangeComponentRow[]; duplicate: number } {
-  const sorted = [...rows].sort(byIdThenName);
-  const byKey = new Map<string, SpecRangeComponentRow>();
-  for (const r of sorted) {
-    const key = `${normName(r.vendor)}|${normName(r.name)}`;
-    const hit = byKey.get(key);
-    if (!hit) {
-      byKey.set(key, { ...r, robots: [...r.robots] });
-      continue;
-    }
-    const better = rankOf(toSpecProduct(r as unknown as RawComponentRow).confidence) < rankOf(toSpecProduct(hit as unknown as RawComponentRow).confidence);
-    const robots = [...hit.robots];
-    for (const rb of r.robots) if (!robots.some((x) => x.id === rb.id)) robots.push(rb);
-    byKey.set(key, better ? { ...r, robots } : { ...hit, robots });
+const VERSION_TOKEN_RE = /^(v\d+(\.\d+)*|kv\d+)$/;
+
+/**
+ * 이름에서 모델 코드(영문자와 숫자가 함께 든 토큰, 하이픈 포함)를 뽑는다. 괄호 안 설명, 공급사 이름 조각, 연결된 로봇 이름 조각,
+ * 버전 표기(V3.0, KV80)는 코드로 치지 않는다. 코드가 없으면 빈 집합.
+ */
+export function modelCodes(row: Pick<SpecRangeComponentRow, 'name' | 'vendor' | 'robots'>): Set<string> {
+  const skip = new Set<string>();
+  for (const r of row.robots) {
+    skip.add(normName(r.name));
+    for (const t of r.name.split(/[\s/]+/)) skip.add(normName(t));
   }
-  return { rows: [...byKey.values()], duplicate: rows.length - byKey.size };
+  for (const t of (row.vendor ?? '').split(/\s+/)) skip.add(normName(t));
+  skip.delete('');
+  const out = new Set<string>();
+  for (const raw of row.name.replace(/\([^)]*\)/g, ' ').split(/\s+/)) {
+    const tok = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    if (!/[A-Za-z]/.test(tok) || !/\d/.test(tok)) continue;
+    const code = tok.toLowerCase();
+    const key = normName(tok);
+    if (key.length < 3 || skip.has(key) || VERSION_TOKEN_RE.test(code)) continue;
+    out.add(code);
+  }
+  return out;
 }
 
-function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[]): SpecRangeResponse['actuator'] {
+const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((x) => b.has(x));
+
+/** 같은 제품인가: 같은 공급사이고 정규화한 이름이 같거나, 모델 코드 집합이 같거나 한쪽이 다른 쪽의 부분집합 (코드가 없으면 이름 일치만) */
+export function sameProduct(a: SpecRangeComponentRow, b: SpecRangeComponentRow): boolean {
+  if (normName(a.vendor) !== normName(b.vendor)) return false;
+  if (normName(a.name) === normName(b.name)) return true;
+  if (!normName(a.vendor)) return false;
+  const ca = modelCodes(a);
+  const cb = modelCodes(b);
+  return ca.size > 0 && cb.size > 0 && (isSubset(ca, cb) || isSubset(cb, ca));
+}
+
+export interface MergedPair {
+  vendor: string | null;
+  kept: string;
+  merged: string;
+}
+export interface MergeConflict {
+  kept: string;
+  merged: string;
+  metric: SpecRangeMetricId;
+  keptValue: number;
+  mergedValue: number;
+}
+
+const CONFLICT_METRICS: [SpecRangeMetricId, 'maxTorqueNm' | 'ratedTorqueNm' | 'weightKg' | 'density'][] = [
+  ['peak_torque', 'maxTorqueNm'],
+  ['rated_torque', 'ratedTorqueNm'],
+  ['weight', 'weightKg'],
+  ['torque_density', 'density'],
+];
+
+/**
+ * 같은 제품은 한 건으로 합친다 — 대표는 신뢰 등급이 높은 쪽, 같으면 출처 주소가 있는 쪽, 같으면 카탈로그(로봇에 연결되지 않은) 쪽, 그래도 같으면 id 순.
+ * 적용 로봇은 합친다. 한 묶음에 들어가려면 그 묶음의 모든 항목과 같은 제품이어야 한다(A=B, B=C 라고 A=C 로 이어 붙이지 않는다).
+ */
+export function dedupeComponents(rows: readonly SpecRangeComponentRow[]): { rows: SpecRangeComponentRow[]; duplicate: number; merges: MergedPair[]; conflicts: MergeConflict[] } {
+  const sorted = [...rows].sort(byIdThenName);
+  const clusters: SpecRangeComponentRow[][] = [];
+  for (const r of sorted) {
+    const hit = clusters.find((c) => c.every((m) => sameProduct(m, r)));
+    if (hit) hit.push(r);
+    else clusters.push([r]);
+  }
+  const grade = (r: SpecRangeComponentRow) => rankOf(toSpecProduct(r as unknown as RawComponentRow).confidence);
+  const hasUrl = (r: SpecRangeComponentRow) => (httpUrl((r.specifications ?? {}).sourceUrl) ? 0 : 1);
+  const catalog = (r: SpecRangeComponentRow) => (r.robots.length === 0 ? 0 : 1);
+  const out: SpecRangeComponentRow[] = [];
+  const merges: MergedPair[] = [];
+  const conflicts: MergeConflict[] = [];
+  for (const c of clusters) {
+    const ordered = [...c].sort((x, y) => grade(x) - grade(y) || hasUrl(x) - hasUrl(y) || catalog(x) - catalog(y) || byIdThenName(x, y));
+    const rep = ordered[0]!;
+    const robots = [...rep.robots];
+    const repProduct = toSpecProduct(rep as unknown as RawComponentRow);
+    for (const m of ordered.slice(1)) {
+      for (const rb of m.robots) if (!robots.some((x) => x.id === rb.id)) robots.push(rb);
+      merges.push({ vendor: rep.vendor, kept: rep.name, merged: m.name });
+      const mp = toSpecProduct(m as unknown as RawComponentRow);
+      for (const [id, field] of CONFLICT_METRICS) {
+        const a = metricValue(repProduct, field);
+        const b = metricValue(mp, field);
+        if (a !== null && b !== null && Math.abs(a - b) > 1e-9) conflicts.push({ kept: rep.name, merged: m.name, metric: id, keptValue: Number(a.toFixed(4)), mergedValue: Number(b.toFixed(4)) });
+      }
+    }
+    out.push({ ...rep, robots });
+  }
+  return { rows: out, duplicate: rows.length - clusters.length, merges, conflicts };
+}
+
+function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[]): { actuator: SpecRangeResponse['actuator']; merges: MergedPair[]; conflicts: MergeConflict[] } {
   const { rules, req } = ctx;
-  const { rows, duplicate } = dedupeComponents(rawRows);
+  const { rows, duplicate, merges, conflicts } = dedupeComponents(rawRows);
   const excluded: SpecRangeExcluded = { lg: 0, predicted: 0, lowConfidence: 0, gearOnly: 0, motorOnly: 0, duplicate, unknownType: 0, noPeakTorque: 0 };
   const kept: Prepared[] = [];
   for (const row of rows) {
@@ -270,13 +365,14 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[]): Spe
   const methodLines = [
     t.methodSource,
     t.methodExclude,
-    fillTemplate(t.methodExcludeCount, { lg: excluded.lg, predicted: excluded.predicted, low: excluded.lowConfidence, gear: excluded.gearOnly, motor: excluded.motorOnly, dup: excluded.duplicate }),
+    fillTemplate(t.methodExcludeCount, { lg: excluded.lg, predicted: excluded.predicted, low: excluded.lowConfidence, gear: excluded.gearOnly, motor: excluded.motorOnly }),
+    ...(excluded.duplicate > 0 ? [fillTemplate(t.methodDuplicate, { n: excluded.duplicate })] : []),
     fillTemplate(t.methodRange, rangeVars),
-    fillTemplate(t.methodClass, { classes: rules.torqueClasses.map((c) => c.label).join(', '), n: excluded.noPeakTorque }),
+    fillTemplate(t.methodClass, { classes: rules.torqueClasses.map((c) => c.label).join(', '), count: rules.torqueClasses.length, n: excluded.noPeakTorque }),
     ...(excluded.unknownType > 0 ? [fillTemplate(t.methodUnknown, { n: excluded.unknownType })] : []),
     t.methodDensity,
   ];
-  return { metrics, excluded, methodLines };
+  return { actuator: { metrics, excluded, methodLines }, merges, conflicts };
 }
 
 // ── 핸드 ──────────────────────────────────────────────────────────
@@ -350,7 +446,9 @@ function buildHand(ctx: Ctx, rows: readonly SpecRangeHandRow[]): { hand: SpecRan
     fillTemplate(t.methodRange, rangeVars),
     t.handGrip,
   ];
-  return { hand: { metric, gripForce, excluded, methodLines }, below };
+  const coverage = [fillTemplate(t.handCoverage, { n: dofRows.length, m: excluded.noSource })];
+  if (groups.some((g) => g.status === 'insufficient')) coverage.push(fillTemplate(t.handCoverageFew, { min: req.cohort.minSamples }));
+  return { hand: { metric, gripForce, excluded, coverageText: coverage.join(' '), methodLines }, below };
 }
 
 // ── 전체 ──────────────────────────────────────────────────────────
@@ -363,7 +461,7 @@ export function buildSpecRanges(
   now: Date,
 ): SpecRangeBuild {
   const ctx: Ctx = { rules, req };
-  const actuator = buildActuator(ctx, components);
+  const { actuator, merges, conflicts } = buildActuator(ctx, components);
   const { hand, below } = buildHand(ctx, hands);
   return {
     response: {
@@ -375,5 +473,7 @@ export function buildSpecRanges(
       hand,
     },
     handDofBelowFingers: below,
+    mergedPairs: merges,
+    mergeConflicts: conflicts,
   };
 }

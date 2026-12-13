@@ -144,5 +144,7 @@ export function toAdminStatus(build: SpecRangeBuild, minSamples: number): SpecRa
     excluded: r.actuator.excluded,
     handExcluded: r.hand.excluded,
     handDofBelowFingers: build.handDofBelowFingers,
+    mergedPairs: build.mergedPairs,
+    mergedValueConflicts: build.mergeConflicts,
   };
 }

@@ -92,9 +92,14 @@ export function SpecRangeView({ data }: { data: SpecRangeResponse }) {
             ))}
           </div>
         ) : (
-          <p className="m-0 mt-2 break-keep text-[13.5px] text-ink-600" data-testid="spec-range-hand-intro">
-            {data.text.handIntro}
-          </p>
+          <div className="mt-2 grid gap-1 text-[13.5px] text-ink-600">
+            <p className="m-0 break-keep" data-testid="spec-range-hand-intro">
+              {data.text.handIntro}
+            </p>
+            <p className="m-0 break-keep" data-testid="spec-range-hand-coverage">
+              {data.hand.coverageText}
+            </p>
+          </div>
         )}
         <div className="mt-3 grid min-w-0 gap-4" aria-label={SPEC_RANGE_TEXT.figureLabel}>
           <Rows metric={metric} groups={metric.groups} heading={groupHeading(metric.groupBy)} expandedKeys={expandedKeys} toggle={toggle} noSourceText={noSource} />

@@ -28,15 +28,16 @@ export function SpecRangeEvidence({ label, items, noSourceText }: { label: strin
                 </span>
                 <span className="whitespace-nowrap text-[13.5px] tabular-nums text-ink-900">{e.valueText}</span>
               </div>
-              {sub && <p className="m-0 min-w-0 break-words text-[12.5px] text-ink-600">{sub}</p>}
-              <p className="m-0 min-w-0 break-words text-[12.5px] text-ink-600">
+              <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12.5px] text-ink-600" data-testid="spec-range-evidence-meta">
+                {sub && <span className="min-w-0 break-words">{sub}</span>}
+                {sub && <span aria-hidden>·</span>}
                 {e.sourceUrl ? (
-                  <a href={e.sourceUrl} target="_blank" rel={EXTERNAL_LINK_REL} className={cn('rounded-[3px] underline underline-offset-[3px] hover:text-info', FOCUS)}>
+                  <a href={e.sourceUrl} target="_blank" rel={EXTERNAL_LINK_REL} className={cn('whitespace-nowrap rounded-[3px] underline underline-offset-[3px] hover:text-info', FOCUS)}>
                     {SPEC_RANGE_TEXT.sourceLink}
                     <span className="sr-only"> ({e.name}, 새 창)</span>
                   </a>
                 ) : (
-                  noSourceText
+                  <span className="min-w-0 break-keep">{noSourceText}</span>
                 )}
               </p>
             </li>

@@ -113,6 +113,8 @@ export interface SpecRangeResponse {
     /** 파지력 (핸드 전체를 한 묶음으로) */
     gripForce: SpecRangeGroup;
     excluded: SpecRangeHandExcluded;
+    /** 핸드 탭 머리글 아래에 적는 사실 문장(담은 로봇 수, 넣지 않은 로봇 수) */
+    coverageText: string;
     methodLines: string[];
   };
 }
@@ -128,4 +130,22 @@ export interface SpecRangeAdminStatus {
   handExcluded: SpecRangeHandExcluded;
   /** 손가락 수보다 자유도가 작은 핸드 행 수 (자동으로 빼지 않는다) */
   handDofBelowFingers: number;
+  /** 같은 제품으로 보고 하나로 합친 쌍 (남긴 쪽, 합쳐진 쪽) */
+  mergedPairs: SpecRangeMergedPair[];
+  /** 같은 제품으로 합쳤는데 값이 서로 다른 쌍 */
+  mergedValueConflicts: SpecRangeMergeConflict[];
+}
+
+export interface SpecRangeMergedPair {
+  vendor: string | null;
+  kept: string;
+  merged: string;
+}
+
+export interface SpecRangeMergeConflict {
+  kept: string;
+  merged: string;
+  metric: SpecRangeMetricId;
+  keptValue: number;
+  mergedValue: number;
 }

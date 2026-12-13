@@ -53,7 +53,7 @@ export const VIEW_CACHE_CONFIGS: Record<string, ViewCacheConfig> = {
   'demand-report:1:v1:12':   { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
   'demand-report:1:v1:24':   { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
   // 공개 사양 범위 막대 — 키는 spec-ranges:<스키마 버전>:<규칙 버전> (spec-range.store.ts specRangeCacheKey). 규칙 버전을 올리면 여기도 함께 올린다
-  'spec-ranges:1:v1':        { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  'spec-ranges:1:v2':        { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
 };
 
 export class ViewCacheService {

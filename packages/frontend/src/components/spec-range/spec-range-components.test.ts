@@ -54,6 +54,15 @@ describe('SpecRangeView first render (actuator, peak torque)', () => {
   });
 });
 
+describe('SpecRangeView hand tab sentences', () => {
+  it('the fixture carries the coverage sentence with the excluded count, and the section file renders it under the intro', () => {
+    expect(R.hand.coverageText).toBe(`출처가 확인된 로봇 ${R.hand.metric.groups.reduce((a, g) => a + g.n, 0)}종만 담았습니다. 출처가 기록되지 않은 로봇 ${R.hand.excluded.noSource}종은 넣지 않았습니다. 3종 미만인 묶음은 범위 없이 사유만 적었습니다.`);
+    const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'SpecRangeSection.tsx'), 'utf-8');
+    expect(src).toContain('data.hand.coverageText');
+    expect(src).toContain('data.text.handIntro');
+  });
+});
+
 describe('SpecRangeRow', () => {
   const metric = { id: 'peak_torque', label: '피크 토크', groupBy: 'driveType' as const };
   const qdd = R.actuator.metrics[0]!.groups[0]!;
@@ -81,6 +90,8 @@ describe('SpecRangeEvidence', () => {
     expect(out).toContain('원문 보기');
     expect(out).toContain('적용 로봇 로봇 R');
     expect(count(out, NO_SRC)).toBe(1);
+    // 항목마다 제목 줄 하나와 둘째 줄(적용 로봇 또는 덧붙임, 원문 보기 또는 주소 없음 문구) 하나
+    expect(count(out, 'data-testid="spec-range-evidence-meta"')).toBe(2);
     expect(out).toContain('5 Nm');
   });
   it('more than 10 items: 10 first and a more button with the rest count', () => {

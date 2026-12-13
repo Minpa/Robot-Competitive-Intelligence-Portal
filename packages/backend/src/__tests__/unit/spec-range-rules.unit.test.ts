@@ -12,18 +12,18 @@ import { VIEW_CACHE_CONFIGS } from '../../services/view-cache.service.js';
 import { specRangeCacheKey } from '../../services/spec-range.store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const file = path.resolve(here, '../../db/seed-data/spec-range/spec-range-rules.v1.json');
+const file = path.resolve(here, '../../db/seed-data/spec-range/spec-range-rules.v2.json');
 const raw = () => JSON.parse(fs.readFileSync(file, 'utf-8'));
 
-describe('spec-range rules v1', () => {
+describe('spec-range rules v2', () => {
   it('loads and validates', () => {
     const r = loadSpecRangeRules();
-    expect(r.version).toBe('v1');
+    expect(r.version).toBe('v2');
     expect(r.version).toBe(SPEC_RANGE_RULES_VERSION);
     expect(validateSpecRangeRules(r)).toEqual([]);
   });
-  it('torque classes are [0,20), [20,100), [100,open)', () => {
-    expect(loadSpecRangeRules().torqueClasses.map((c) => [c.min, c.max])).toEqual([[0, 20], [20, 100], [100, null]]);
+  it('torque classes are [0,20), [20,100), [100,500), [500,open)', () => {
+    expect(loadSpecRangeRules().torqueClasses.map((c) => [c.min, c.max])).toEqual([[0, 20], [20, 100], [100, 500], [500, null]]);
   });
   it('excludes motor-only here, while the demand rules keep the gear-only rule untouched', () => {
     expect(loadSpecRangeRules().extraExcludeIntegration).toEqual(['motor_only']);
@@ -34,6 +34,12 @@ describe('spec-range rules v1', () => {
   });
   it('has the four actuator metrics in order, with the drive type for peak torque and the torque class for the others', () => {
     expect(loadSpecRangeRules().metrics.map((m) => [m.id, m.groupBy])).toEqual([['peak_torque', 'driveType'], ['rated_torque', 'torqueClass'], ['weight', 'torqueClass'], ['torque_density', 'torqueClass']]);
+  });
+  it('the headline priority prefers the humanoid joint classes, 100~500 Nm first', () => {
+    expect(loadSpecRangeRules().headlinePriority).toEqual({ preferGroups: ['from100', 'from20'], nearTie: 2 });
+    const bad = raw();
+    bad.headlinePriority.preferGroups = ['nope'];
+    expect(() => parseSpecRangeRules(bad)).toThrow(/unknown group/);
   });
   it('rejects unknown keys, gaps in the classes and banned words', () => {
     expect(() => parseSpecRangeRules({ ...raw(), extra: 1 })).toThrow();
@@ -55,7 +61,8 @@ describe('spec-range rules v1', () => {
     }
   });
   it('the cache key follows the schema and rules versions and is configured with a 10 minute TTL', () => {
-    expect(specRangeCacheKey()).toBe('spec-ranges:1:v1');
+    expect(specRangeCacheKey()).toBe('spec-ranges:1:v2');
+    expect(Object.keys(VIEW_CACHE_CONFIGS).filter((k) => k.startsWith('spec-ranges:'))).toEqual(['spec-ranges:1:v2']);
     expect(VIEW_CACHE_CONFIGS[specRangeCacheKey()]).toEqual({ ttlMs: 600_000, staleBadge: true, fallbackType: 'cache' });
   });
 });

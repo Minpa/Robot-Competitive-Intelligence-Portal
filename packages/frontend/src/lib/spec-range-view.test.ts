@@ -77,7 +77,7 @@ describe('wording', () => {
       out.push(m.headline, m.label);
       for (const g of m.groups) out.push(g.label, g.basisText, g.rangeText);
     }
-    out.push(R.hand.gripForce.basisText);
+    out.push(R.hand.gripForce.basisText, R.hand.coverageText);
     return out;
   };
   it('has no banned word, question mark or request form in any text the section shows', () => {

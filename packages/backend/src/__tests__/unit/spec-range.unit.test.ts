@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
 import { loadSpecRangeRules } from '../../services/spec-range-rules.js';
-import { buildSpecRanges, dedupeComponents, fillTemplate, fmtSpec, type SpecRangeComponentRow, type SpecRangeHandRow } from '../../services/spec-range.js';
+import { buildSpecRanges, dedupeComponents, fillTemplate, fmtSpec, modelCodes, sameProduct, type SpecRangeComponentRow, type SpecRangeHandRow } from '../../services/spec-range.js';
 import { wordingProblems } from '../../services/demand-shared.js';
 
 const req = loadRequirementRules();
@@ -121,10 +121,10 @@ describe('counts of products and vendors', () => {
 
 describe('torque classes', () => {
   const at = (peak: number) => comp({ spec: { maxTorqueNm: peak, weightKg: 2 } });
-  it.each([[19.99, 'under20'], [20, 'from20'], [99.99, 'from20'], [100, 'from100'], [12250, 'from100']] as const)('peak %f goes to %s', (peak, cls) => {
+  it.each([[19.99, 'under20'], [20, 'from20'], [99.99, 'from20'], [100, 'from100'], [499.99, 'from100'], [500, 'from500'], [12250, 'from500']] as const)('peak %f goes to %s', (peak, cls) => {
     const rows = [at(peak), at(peak), at(peak)];
     const w = metric(rows, 'weight');
-    expect(w.groups.map((g) => [g.id, g.n])).toEqual(['under20', 'from20', 'from100'].map((id) => [id, id === cls ? 3 : 0]));
+    expect(w.groups.map((g) => [g.id, g.n])).toEqual(['under20', 'from20', 'from100', 'from500'].map((id) => [id, id === cls ? 3 : 0]));
   });
   it('a product without peak torque is counted but cannot be classed; unknown drive type is left only out of the drive-type rows', () => {
     const rows = [comp({ spec: { maxTorqueNm: undefined } }), comp({ spec: { actuatorType: 'unknown' } }), comp({ spec: { actuatorType: undefined } }), ...many(3, () => 30)];
@@ -233,5 +233,103 @@ describe('hand (reference)', () => {
     const rows = [hand({ source: { confidence: 'B', sourceUrl: null } }), hand(), hand()];
     const ev = build([], rows).response.hand.metric.groups.find((g) => g.id === 'multi_finger')!.evidence;
     expect(ev.filter((e) => e.sourceUrl === null)).toHaveLength(1);
+  });
+});
+
+describe('same product detection by model code', () => {
+  const row = (vendor: string, name: string, over: { robots?: SpecRangeComponentRow['robots']; spec?: Record<string, unknown> } = {}) => comp({ vendor, name, ...over });
+  const r1 = { id: 'h1', name: 'H1', dataType: 'confirmed', companyName: 'Unitree' };
+  it('extracts model codes, leaving out parentheses, vendor and robot name pieces and version marks', () => {
+    expect([...modelCodes(row('Unitree', 'Unitree M107 Joint Motor (H1)'))]).toEqual(['m107']);
+    expect([...modelCodes(row('AgiBot', 'AgiBot PowerFlow R86-3'))]).toEqual(['r86-3']);
+    expect([...modelCodes(row('MyActuator', 'MyActuator RMD-X10-P20-200 (V4.1-X10-200)'))]).toEqual(['rmd-x10-p20-200']);
+    expect([...modelCodes(row('CubeMars', 'CubeMars AK80-9 V3.0 KV100'))]).toEqual(['ak80-9']);
+    expect([...modelCodes(row('Unitree', 'H2 leg joint motor', { robots: [{ id: 'h2', name: 'H2', dataType: 'confirmed', companyName: 'Unitree' }] }))]).toEqual([]);
+    expect([...modelCodes(row('Fourier', 'Fourier FSA 2.0 (series, 7 variants)'))]).toEqual([]);
+  });
+  it.each([
+    ['M107 joint motor vs Unitree M107 Joint Motor (H1)', ['Unitree', 'M107 joint motor', [r1]], ['Unitree', 'Unitree M107 Joint Motor (H1)', []]],
+    ['PowerFlow R86-3 vs AgiBot PowerFlow R86-3', ['AgiBot', 'PowerFlow R86-3', []], ['AgiBot', 'AgiBot PowerFlow R86-3', []]],
+    ['code subset: RMD-X8 Pro RMD-X8-P9 vs RMD-X8-P9', ['MyActuator', 'MyActuator RMD-X8-P9 Pro', []], ['MyActuator', 'RMD-X8-P9', []]],
+  ] as const)('merges: %s', (_l, a, b) => {
+    const x = row(a[0], a[1], { robots: [...a[2]] });
+    const y = row(b[0], b[1], { robots: [...b[2]] });
+    expect(sameProduct(x, y)).toBe(true);
+    expect(dedupeComponents([x, y]).duplicate).toBe(1);
+  });
+  it.each([
+    ['RMD-X12-320 vs RMD-X15-450', ['MyActuator', 'MyActuator RMD-X12-320'], ['MyActuator', 'MyActuator RMD-X15-450']],
+    ['same family size variants', ['MyActuator', 'MyActuator RMD-X10-P7-40 (V3-X10-40)'], ['MyActuator', 'MyActuator RMD-X10-P20-200 (V4.1-X10-200)']],
+    ['harmonic sizes', ['Harmonic Drive', 'Harmonic Drive CSD-20-100-2A-GR'], ['Harmonic Drive', 'Harmonic Drive CSD-20-50-2A-GR']],
+    ['AK series', ['CubeMars', 'CubeMars AK80-9 V3.0 KV100'], ['CubeMars', 'CubeMars AK80-64 KV80']],
+    ['same code, different vendor', ['AgiBot', 'PowerFlow R86-3'], ['Other', 'PowerFlow R86-3']],
+    ['no code: only exact name merges', ['Tesla', 'Optimus rotary actuator (3 sizes)'], ['Tesla', 'Tesla Optimus rotary actuator (3 classes)']],
+    ['robot-name-only names', ['Unitree', 'H2 arm joint motor'], ['Unitree', 'H2 leg joint motor']],
+  ] as const)('does not merge: %s', (_l, a, b) => {
+    const x = row(a[0], a[1]);
+    const y = row(b[0], b[1]);
+    expect(sameProduct(x, y)).toBe(false);
+    expect(dedupeComponents([x, y]).duplicate).toBe(0);
+  });
+  it('does not chain: A matches B and B matches C but A and C do not', () => {
+    const a = row('V', 'V X100-1');
+    const b = row('V', 'V X100-1 Y200-2');
+    const c = row('V', 'V Y200-2');
+    expect(sameProduct(a, b) && sameProduct(b, c) && !sameProduct(a, c)).toBe(true);
+    expect(dedupeComponents([a, b, c]).duplicate).toBe(1);
+  });
+  it('the representative is the higher grade, then the one with a source address, then the catalog entry; robots are merged', () => {
+    const robotSide = row('Unitree', 'M107 joint motor', { robots: [r1], spec: { confidence: 'B', sourceUrl: 'https://example.com/r' } });
+    const catalog = row('Unitree', 'Unitree M107 Joint Motor (H1)', { spec: { confidence: 'A' } });
+    expect(dedupeComponents([robotSide, catalog]).rows[0]!.name).toBe('Unitree M107 Joint Motor (H1)');
+    const aRobot = row('Unitree', 'M107 joint motor', { robots: [r1], spec: { confidence: 'A', sourceUrl: 'https://example.com/r' } });
+    const aCatalogNoUrl = row('Unitree', 'Unitree M107 Joint Motor (H1)', { spec: { confidence: 'A' } });
+    const d1 = dedupeComponents([aRobot, aCatalogNoUrl]);
+    expect(d1.rows[0]!.name).toBe('M107 joint motor');
+    const aCatalogUrl = row('Unitree', 'Unitree M107 Joint Motor (H1)', { spec: { confidence: 'A', sourceUrl: 'https://example.com/c' } });
+    const d2 = dedupeComponents([aRobot, aCatalogUrl]);
+    expect(d2.rows[0]!.name).toBe('Unitree M107 Joint Motor (H1)');
+    const aRobotNoUrl = row('Unitree', 'M107 joint motor', { robots: [r1], spec: { confidence: 'A' } });
+    const d3 = dedupeComponents([aRobotNoUrl, aCatalogNoUrl]);
+    expect(d3.rows[0]!.name).toBe('Unitree M107 Joint Motor (H1)');
+    expect(d3.rows[0]!.robots.map((r) => r.id)).toEqual(['h1']);
+  });
+  it('reports merged pairs and the values that differ, counts the merge in excluded.duplicate, and says so in the method lines', () => {
+    const a = row('AgiBot', 'PowerFlow R86-3', { spec: { maxTorqueNm: 150, weightKg: 1.25 }, robots: [{ id: 'g', name: 'Genie G1', dataType: 'confirmed', companyName: 'AgiBot' }] });
+    const b = row('AgiBot', 'AgiBot PowerFlow R86-3', { spec: { maxTorqueNm: 200, weightKg: 1.25 } });
+    const build2 = buildSpecRanges([a, b, ...many(2, (i) => 30 + i)], [], rules, req, NOW);
+    expect(build2.response.actuator.excluded.duplicate).toBe(1);
+    expect(build2.mergedPairs).toEqual([{ vendor: 'AgiBot', kept: expect.any(String), merged: expect.any(String) }]);
+    expect(build2.mergeConflicts.some((c) => c.metric === 'peak_torque' && new Set([c.keptValue, c.mergedValue]).size === 2)).toBe(true);
+    expect(build2.mergeConflicts.some((c) => c.metric === 'weight')).toBe(false);
+    expect(build2.response.actuator.methodLines).toContain('같은 제품으로 보이는 1건은 하나로 합쳤습니다.');
+    expect(JSON.stringify(build2.response)).not.toMatch(/conflict|값이 다른/);
+  });
+});
+
+describe('headline group priority', () => {
+  const classRows = (counts: Record<string, number>) => {
+    const peak: Record<string, number> = { under20: 10, from20: 50, from100: 200, from500: 800 };
+    return Object.entries(counts).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => comp({ spec: { maxTorqueNm: peak[id]! + i * 0.5, weightKg: 1 + i / 10 } })));
+  };
+  it('a near tie goes to 100~500 Nm, then 20~100 Nm; a clear lead goes to the biggest group', () => {
+    expect(metric(classRows({ under20: 8, from20: 9, from100: 7, from500: 3 }), 'weight').headline).toContain('피크 토크 100~500 Nm 급 공개 제품 7종');
+    expect(metric(classRows({ under20: 9, from20: 9, from100: 3, from500: 3 }), 'weight').headline).toContain('피크 토크 20~100 Nm 급 공개 제품 9종');
+    expect(metric(classRows({ under20: 12, from20: 4, from100: 3, from500: 3 }), 'weight').headline).toContain('피크 토크 20 Nm 미만 급 공개 제품 12종');
+  });
+  it('drive-type metrics keep the largest group', () => {
+    expect(metric(many(5, (i) => 10 + i), 'peak_torque').headline).toContain('준직접 구동(QDD) 액추에이터 5종');
+  });
+});
+
+describe('hand coverage sentence', () => {
+  it('says how many robots are included and how many are left out for lack of a source, and mentions groups under the minimum', () => {
+    const mk = (i: number, source: boolean): SpecRangeHandRow => ({ robotId: `k${i}`, robotName: `Bot ${i}`, companyName: `Co ${i}`, dataType: 'confirmed', handType: 'multi_finger', fingerCount: 5, handDof: 10 + i, gripForceN: null, source: source ? { confidence: 'A', sourceUrl: null } : null });
+    const text = build([], [mk(1, true), mk(2, true), mk(3, true), mk(4, true), mk(5, false), mk(6, false)]).response.hand.coverageText;
+    expect(text).toBe('출처가 확인된 로봇 4종만 담았습니다. 출처가 기록되지 않은 로봇 2종은 넣지 않았습니다. 3종 미만인 묶음은 범위 없이 사유만 적었습니다.');
+    expect(wordingProblems(text)).toEqual([]);
+    const none = build([], [mk(1, false)]).response.hand;
+    expect(none.coverageText).toContain('출처가 확인된 로봇 0종만 담았습니다.');
+    expect(none.metric.groups[0]!.basisText).toContain('0종이어서 범위를 보이지 않습니다');
   });
 });

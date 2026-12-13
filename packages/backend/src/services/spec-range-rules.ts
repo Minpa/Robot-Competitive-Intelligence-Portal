@@ -11,13 +11,13 @@ import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { DEMAND_BANNED_WORDS } from './demand-shared.js';
 
-export const SPEC_RANGE_RULES_VERSION = 'v1';
+export const SPEC_RANGE_RULES_VERSION = 'v2';
 
 const textKeys = [
   'readHow', 'methodTitle', 'handIntro', 'insufficient', 'basisTrimmed', 'basisFull', 'basisSame',
   'leadDrive', 'leadClass', 'leadHand', 'headlineRange', 'headlineSame', 'headlineNone', 'mostWord',
   'methodSource', 'methodExclude', 'methodExcludeCount', 'methodRange', 'methodClass', 'methodUnknown', 'methodDensity',
-  'handSource', 'handExcludeCount', 'handGrip', 'noSourceUrl',
+  'handSource', 'handExcludeCount', 'handGrip', 'noSourceUrl', 'methodDuplicate', 'handCoverage', 'handCoverageFew',
 ] as const;
 
 const classSchema = z
@@ -42,6 +42,8 @@ export const specRangeRulesSchema = z
     label: z.string().min(1),
     extraExcludeIntegration: z.array(z.string().min(1)),
     torqueClasses: z.array(classSchema).min(2),
+    /** 제목 대상 묶음 고르기: 표본이 가장 많은 묶음과 nearTie 종 이내로 가까우면 preferGroups 순서를 우선한다 */
+    headlinePriority: z.object({ preferGroups: z.array(z.string().min(1)), nearTie: z.number().int().min(0).max(10) }).strict(),
     metrics: z.array(metricSchema).min(1),
     hand: z
       .object({
@@ -82,6 +84,7 @@ export function validateSpecRangeRules(rules: SpecRangeRules): string[] {
     if (next && c.max !== next.min) problems.push(`torque classes ${c.id} and ${next.id} are not contiguous`);
     if (!next && c.max !== null) problems.push('the last torque class must be open ended');
   });
+  for (const g of rules.headlinePriority.preferGroups) if (!ids.has(g)) problems.push(`headlinePriority: unknown group ${g}`);
   for (const s of specRangeRuleStrings(rules)) {
     for (const w of DEMAND_BANNED_WORDS) if (s.includes(w)) problems.push(`banned word ${w}: ${s}`);
     if (/\?/.test(s)) problems.push(`question mark: ${s}`);
