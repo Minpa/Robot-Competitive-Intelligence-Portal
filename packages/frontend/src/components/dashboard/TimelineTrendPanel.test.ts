@@ -48,7 +48,7 @@ describe('TimelineTrendPanel', () => {
     const html = render({});
     expect(html).toContain('PoC·양산 건수와 신규 제품 수 추이');
     expect(html).toContain('위 그림은 PoC·양산 건수, 아래 그림은 신규 제품 수입니다.');
-    expect(html).toContain('신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기별 고정 비율로 나눠 분기 첫 달에 담은 값이며 실제 발표 월과는 관계가 없습니다.');
+    expect(html).toContain('신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기 첫 달에 나눠 담은 값이며(연간 3개 이하는 1월에 모두 담음) 실제 발표 월과는 관계가 없습니다.');
     expect(html).not.toContain('연 단위 값은 실제 발표 수와 같습니다');
     expect(html).not.toContain('한 해 전체 값입니다');
   });

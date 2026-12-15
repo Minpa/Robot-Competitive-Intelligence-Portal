@@ -151,10 +151,20 @@ export function TimelineTrendPanel({
     [data, periodFilter, groupBy],
   );
   const plotWidth = (chartWidth > 0 ? chartWidth : 390) - Y_AXIS_WIDTH - CHART_MARGIN.right - CHART_MARGIN.left;
-  const ticks = useMemo(() => selectTicks(chartData, groupBy, plotWidth), [chartData, groupBy, plotWidth]);
+  const ticks = useMemo(() => selectTicks(chartData, groupBy, plotWidth, { left: Y_AXIS_WIDTH + CHART_MARGIN.left, right: CHART_MARGIN.right }), [chartData, groupBy, plotWidth]);
   const tickKeys = useMemo(() => ticks.map((t) => t.key), [ticks]);
   const tickLabelByKey = useMemo(() => new Map(ticks.map((t) => [t.key, t.label])), [ticks]);
+  const tickAlignByKey = useMemo(() => new Map(ticks.map((t) => [t.key, t.align])), [ticks]);
   const tickLabelOf = (key: string) => tickLabelByKey.get(key) ?? '';
+  // 가장자리 눈금은 글자를 가장자리 쪽으로 붙여 그림 밖으로 나가지 않게 한다
+  const renderTick = (props: { x?: number; y?: number; payload?: { value: string } }) => {
+    const key = props.payload?.value ?? '';
+    return (
+      <text x={props.x} y={props.y} dy="0.71em" textAnchor={tickAlignByKey.get(key) ?? 'middle'} fontSize={TICK_STYLE.fontSize} fill={TICK_STYLE.fill}>
+        {tickLabelOf(key)}
+      </text>
+    );
+  };
   const eventsLabel = activeEventLabel(eventTypes);
   const partialNote = groupBy === 'year' ? partialYearNote(partialYearsOf(chartData)) : null;
   const windowNote = groupBy === 'year' && eventsLabel ? eventWindowNote(chartData) : null;
@@ -379,7 +389,7 @@ export function TimelineTrendPanel({
                 dataKey="key"
                 ticks={tickKeys}
                 tickFormatter={tickLabelOf}
-                tick={TICK_STYLE}
+                tick={renderTick}
                 axisLine={{ stroke: '#cbd5e1' }}
                 tickLine={false}
                 interval={0}
@@ -456,7 +466,7 @@ export function TimelineTrendPanel({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-ink-500">
-                      {key === 'newProducts' ? `${categoryPopup.newProducts}개` : POPUP_EVENT_HINT}
+                      {key === 'newProducts' && categoryPopup.newProducts !== null ? `${categoryPopup.newProducts}개` : POPUP_EVENT_HINT}
                     </span>
                     <ExternalLink className="w-3 h-3 text-ink-500 group-hover:text-blue-400" />
                   </div>
