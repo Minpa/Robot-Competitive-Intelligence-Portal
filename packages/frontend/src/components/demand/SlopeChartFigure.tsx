@@ -10,8 +10,13 @@ import { useContainerWidth } from './useContainerWidth';
 
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
 
-/** 이 그림 안의 숫자 단추만 터치 영역을 24px 이상으로 넓힌다(보이는 모양은 그대로, 이웃과 겹치지 않도록 칸 높이를 24px 로 잡았다) */
-const TOUCH_CLASS = "relative before:absolute before:-inset-x-2 before:-inset-y-1 before:content-['']";
+/**
+ * 이 그림 안의 숫자 단추만 터치 영역을 24px 이상으로 한다(보이는 모양은 그대로).
+ * 칸 높이가 24px 인 곳(왼쪽 숫자, 한 줄 라벨)은 단추 자체를 24px 높이로 두고 가로로만 넓힌다 — 세로로 넘치지 않아 이웃 칸을 가로채지 않는다.
+ * 두 줄 라벨의 오른쪽 숫자(줄 높이 16px)는 위아래 4px 씩 넓힌다. 블록 아래쪽 여백(6px)과 위쪽 글자 줄 안에 머물러 다른 단추와 겹치지 않는다(slopeTouchBoxes 로 계산·검증).
+ */
+const TOUCH_BOX = "relative inline-flex h-6 items-center before:absolute before:-inset-x-2 before:inset-y-0 before:content-['']";
+const TOUCH_PAD = "relative before:absolute before:-inset-x-2 before:-inset-y-1 before:content-['']";
 
 /** 두 줄 라벨 옆에 붙이는 선 모양 표식 길이 */
 const MARKER_LEN = 12;
@@ -119,7 +124,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                       className="absolute text-right text-[13.5px] font-bold leading-[24px] text-ink-900"
                       style={{ left: 0, width: pct(L.leftX - 8, L.width), top: pct(r.yPrevLabel - L.leftBoxH / 2, L.height), height: L.leftBoxH }}
                     >
-                      <JumpButton jump={src.previous} className={TOUCH_CLASS} />
+                      <JumpButton jump={src.previous} className={TOUCH_BOX} />
                     </div>
                     <div
                       className={`absolute text-[13px] leading-[16px] ${r.emphasis ? 'font-semibold' : 'text-ink-900'}`}
@@ -128,7 +133,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                       {L.oneLine ? (
                         <div className="whitespace-nowrap leading-[24px] tabular-nums" data-testid="demand-slope-oneline">
                           <span>{src.label}</span>{' '}
-                          <JumpButton jump={src.recent} className={cn(TOUCH_CLASS, r.emphasis ? 'font-bold' : 'font-bold text-ink-900')} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
+                          <JumpButton jump={src.recent} className={cn(TOUCH_BOX, r.emphasis ? 'font-bold' : 'font-bold text-ink-900')} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
                         </div>
                       ) : (
                         <>
@@ -138,7 +143,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                             </div>
                           ))}
                           <div className="whitespace-nowrap tabular-nums">
-                            <JumpButton jump={src.recent} className={cn(TOUCH_CLASS, r.emphasis ? 'font-bold' : 'font-bold text-ink-900')} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
+                            <JumpButton jump={src.recent} className={cn(TOUCH_PAD, r.emphasis ? 'font-bold' : 'font-bold text-ink-900')} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
                           </div>
                         </>
                       )}

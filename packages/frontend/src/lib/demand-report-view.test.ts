@@ -12,6 +12,7 @@ import {
   rangeBarLayout,
   slopeChartLayout,
   estimateTextWidth,
+  slopeTouchBoxes,
   spreadLabels,
   splitSlopeName,
   type SlopeInputRow,
@@ -249,6 +250,26 @@ describe('slopeChartLayout', () => {
     expect(wide.oneLine).toBe(true);
     expect(wide.labelOffset).toBe(0);
     expect(slopeChartLayout(mk([[8, 14]]), 358, '26년 1~2분기', '26년 3~4분기').headerRight.slice(-1)).toEqual(['진행 중']);
+  });
+  it('touch boxes of the number buttons are 24px tall and never overlap each other (consecutive, all equal, varied, one line and two lines)', () => {
+    const sets: Record<string, [number, number][]> = {
+      consecutive: [[2, 12], [1, 10], [3, 8], [4, 7], [5, 6]],
+      allEqual: cases.same!,
+      varied: cases.seven!,
+      close: cases.close!,
+      zeros: cases.zeros!,
+    };
+    for (const W of [280, 320, 358, 640, 880]) {
+      for (const [name, vals] of Object.entries(sets)) {
+        const L = slopeChartLayout(mk(vals), W, '26년 1~2분기', '26년 3~4분기');
+        const T = slopeTouchBoxes(L);
+        for (const col of [T.prev, T.recent]) {
+          const sorted = [...col].sort((a, b) => a[0] - b[0]);
+          for (const [a, b] of sorted) expect(b - a, `${name} ${W}`).toBeGreaterThanOrEqual(24);
+          for (let k = 1; k < sorted.length; k++) expect(sorted[k]![0] - sorted[k - 1]![1], `${name} ${W} 겹침`).toBeGreaterThanOrEqual(-1e-9);
+        }
+      }
+    }
   });
   it('the left number rows are at least 24px tall so touch areas do not overlap', () => {
     const L = slopeChartLayout(mk(cases.seven!), 358, '26년 1~2분기', '26년 3~4분기');

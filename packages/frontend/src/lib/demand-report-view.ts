@@ -430,3 +430,16 @@ export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, 
     }),
   };
 }
+
+/** 숫자 단추의 터치 영역(세로 구간) — 왼쪽 숫자와 한 줄 라벨은 칸(24px) 그대로, 두 줄 라벨의 오른쪽 숫자는 값 줄(16px) 중심에서 위아래 12px */
+export const SLOPE_TOUCH_H = 24;
+export function slopeTouchBoxes(L: SlopeLayout): { prev: [number, number][]; recent: [number, number][] } {
+  const half = SLOPE_TOUCH_H / 2;
+  return {
+    prev: L.rows.map((r) => [r.yPrevLabel - half, r.yPrevLabel + half] as [number, number]),
+    recent: L.rows.map((r) => {
+      const c = L.oneLine ? r.yRecentLabel : r.yRecentLabel - r.blockH / 2 + SLOPE_NAME_LINE * r.nameLines.length + SLOPE_NAME_LINE / 2;
+      return [c - half, c + half] as [number, number];
+    }),
+  };
+}
