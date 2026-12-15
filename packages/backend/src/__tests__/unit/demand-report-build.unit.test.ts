@@ -81,7 +81,7 @@ function serviceFor(rows: DemandSignalRow[]) {
 describe('empty and period-empty states', () => {
   it('no cases at all -> empty, no crash, every required block present', () => {
     const r = build([]);
-    expect(r).toMatchObject({ schemaVersion: 2, empty: true, periodEmpty: false, months: 12 });
+    expect(r).toMatchObject({ schemaVersion: 3, empty: true, periodEmpty: false, months: 12 });
     expect(r.takeaways).toEqual([]);
     expect(r.kpis.map((k) => k.key)).toEqual(['cases', 'fieldShare', 'customers', 'units']);
     expect(r.head.titleKind).toBe('none');

@@ -149,7 +149,16 @@ export function formInfo(months: number, otherCount: number): string {
 
 // ── 최근 변화(슬로프 차트) ────────────────────────────────────────
 
-export const RECENT_HOW = '왼쪽은 앞 2분기, 오른쪽은 최근 2분기의 사례 건수입니다. 이번 분기는 아직 끝나지 않았습니다.';
+/** 이번 분기가 절반도 지나지 않았는지 — 이때는 최근 건수가 실제보다 작게 보일 수 있다 */
+export const isEarlyInQuarter = (p: { elapsedDays: number; totalDays: number }): boolean => p.elapsedDays * 2 < p.totalDays;
+
+/** 읽는 법 — 그림이 있으면 좌우를 설명하고, 없으면 기간과 경과 일수만 말한다 */
+export function recentHow(progress: { elapsedDays: number; totalDays: number }, hasChart: boolean): string {
+  const head = hasChart ? '왼쪽은 앞 2분기, 오른쪽은 최근 2분기의 사례 건수입니다.' : '앞 2분기와 최근 2분기의 사례 건수를 비교합니다.';
+  const now = ` 이번 분기는 ${progress.totalDays}일 가운데 ${progress.elapsedDays}일이 지났습니다.`;
+  const early = isEarlyInQuarter(progress) ? ' 이번 분기가 절반도 지나지 않아 최근 건수가 실제보다 작게 보일 수 있습니다.' : '';
+  return head + now + early;
+}
 export const RECENT_LEGEND = { emphasis: '가장 많이 늘어난 형태', falling: '점선은 줄어든 형태', hold: '선이 없는 형태는 아래에 따로 적었습니다' } as const;
 export const RECENT_TABLE_SUMMARY = '같은 숫자를 표로 보기' as const;
 export const recentEmpty = (previousLabel: string, recentLabel: string): string => `앞 2분기(${previousLabel})와 최근 2분기(${recentLabel})에는 확인된 사례가 없습니다.`;
@@ -157,7 +166,7 @@ export const recentEmpty = (previousLabel: string, recentLabel: string): string 
 export function recentInfo(): string {
   const ratio = Math.round(DEMAND_RULES.directionChangeRatio * 100);
   const min = DEMAND_RULES.directionMinBase;
-  return `집계 기간 선택과 관계없이 달력 분기 4개를 비교합니다. 앞 2분기와 최근 2분기(이번 분기 포함)에서 도입 계획부터 중단·축소까지 모든 단계의 사례를 사례 날짜 기준으로 세며, 형태별 비교의 흐름과 같은 계산입니다. 최근이 앞보다 ${ratio}% 이상 많거나 적을 때만 늘었다, 줄었다고 표시하고, 두 구간의 합이 ${min}건에 못 미치면 판단을 보류합니다. 제목에는 늘어난 형태 중 가장 많이 늘어난 형태, 줄어든 형태 중 가장 많이 줄어든 형태, 비슷한 형태 중 최근 건수가 가장 많은 형태를 먼저 적습니다. 기타·미분류는 제외했습니다.`;
+  return `집계 기간 선택과 관계없이 달력 분기 4개를 비교합니다. 앞 2분기와 최근 2분기(이번 분기 포함)에서 도입 계획부터 중단·축소까지 모든 단계의 사례를 사례 날짜 기준으로 세며, 형태별 비교의 흐름과 같은 계산입니다. 최근이 앞보다 ${ratio}% 이상 많거나 적을 때만 늘었다, 줄었다고 표시하고, 두 구간의 합이 ${min}건에 못 미치면 판단을 보류합니다. 이번 분기는 오늘까지 지난 날짜의 사례만 셉니다. 분기가 절반도 지나지 않았을 때는 최근 건수가 작게 보일 수 있어, 제목에서 줄어든 형태를 결론으로 내세우지 않고 그림과 변화율은 계산 결과 그대로 둡니다. 제목에는 늘어난 형태 중 가장 많이 늘어난 형태, 줄어든 형태 중 가장 많이 줄어든 형태, 비슷한 형태 중 최근 건수가 가장 많은 형태를 먼저 적습니다. 기타·미분류는 제외했습니다.`;
 }
 
 /** 'YYYY-Qn' 두 개 → '26년 1~2분기' | '25년 4분기~26년 1분기' */
@@ -196,6 +205,8 @@ export interface RecentTitleInput {
   steady: string[];
   falling: string[];
   holdCount: number;
+  /** 이번 분기가 절반도 지나지 않았으면 true — 줄어든 형태를 제목에서 내세우지 않는다 */
+  early?: boolean;
 }
 
 export function recentTitle(i: RecentTitleInput): string {
@@ -203,6 +214,11 @@ export function recentTitle(i: RecentTitleInput): string {
   const group = (list: string[]): string => (list.length > 1 ? `${list[0]} 외 ${list.length - 1}개 형태` : list[0]!);
   if (R.length === 0 && S.length === 0 && F.length === 0) {
     return i.holdCount > 0 ? '사례가 아직 적어 최근 변화를 판단하기 어렵습니다' : '앞 2분기와 최근 2분기에 확인된 사례가 없어 변화를 비교할 수 없습니다';
+  }
+  if (i.early && F.length > 0) {
+    if (R.length === 0) return '이번 분기가 아직 초반이어서 줄어든 형태를 판단하기 이릅니다';
+    if (S.length > 0) return `최근 2분기에 ${group(R)} 사례는 늘고 ${withParticle(group(S), '은/는')} 비슷합니다`;
+    return `최근 2분기에 ${group(R)} 사례가 늘었습니다`;
   }
   if (R.length > 0) {
     if (F.length > 0) return `최근 2분기에 ${group(R)} 사례는 늘고 ${withParticle(group(F), '은/는')} 줄었습니다`;

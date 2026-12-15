@@ -473,6 +473,13 @@ describe('recent change section (slope chart)', () => {
     expect(e).not.toContain('demand-slope-table');
     expect(E.sections.recent.rows).toEqual([]);
   });
+  it('the right header shows the day count of the running quarter, and the number buttons carry the touch area class', () => {
+    expect(S.recentProgress).toEqual({ elapsedDays: 64, totalDays: 92 });
+    expect(m).toContain('진행 중 · 64일째');
+    expect(m).toContain("before:-inset-x-2");
+    expect(S.how).toContain('92일 가운데 64일이 지났습니다');
+    expect(E.sections.recent.how).not.toContain('왼쪽');
+  });
   it('a single row draws one line', () => {
     const one = { ...S, rows: S.rows.slice(0, 1), holds: [], noCaseText: null };
     const o = html(h(SlopeChartFigure, { section: one }));

@@ -9,6 +9,11 @@
 
 import { db, viewCache } from '../db/index.js';
 import { eq, sql } from 'drizzle-orm';
+import { demandReportCacheKey } from './demand-signals-config.js';
+import { REQUIREMENT_RULES_VERSION } from './demand-requirement-rules.js';
+
+/** 리포트 기간(개월) — demand-insight.service 가 받는 값과 같다 */
+const DEMAND_REPORT_CACHE_MONTHS = [6, 12, 24] as const;
 
 export interface ViewCacheConfig {
   ttlMs: number;
@@ -49,9 +54,10 @@ export const VIEW_CACHE_CONFIGS: Record<string, ViewCacheConfig> = {
   'demand-overview:12':      { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
   'demand-overview:24':      { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
   // 폼팩터별 수요 리포트 — 키는 demand-report:<스키마 버전>:<규칙 버전>:<기간>. 규칙 버전을 올리면 여기도 함께 올린다 (demand-signals-config.ts demandReportCacheKey)
-  'demand-report:1:v1:6':    { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
-  'demand-report:1:v1:12':   { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
-  'demand-report:1:v1:24':   { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
+  // 키는 demandReportCacheKey() 로 만들어 스키마 버전을 올리면 설정도 따라간다
+  ...Object.fromEntries(
+    DEMAND_REPORT_CACHE_MONTHS.map((m) => [demandReportCacheKey(REQUIREMENT_RULES_VERSION, m), { ttlMs: 600_000, staleBadge: true, fallbackType: 'cache' } satisfies ViewCacheConfig]),
+  ),
   // 공개 사양 범위 막대 — 키는 spec-ranges:<스키마 버전>:<규칙 버전> (spec-range.store.ts specRangeCacheKey). 규칙 버전을 올리면 여기도 함께 올린다
   'spec-ranges:1:v2':        { ttlMs: 600_000,     staleBadge: true,  fallbackType: 'cache' },
 };

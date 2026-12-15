@@ -228,7 +228,7 @@ describe('slopeChartLayout', () => {
     expect(wide.labelW).toBeGreaterThanOrEqual(estimateTextWidth('모바일 매니퓰레이터 6건 ▼ −50%'));
     for (const r of wide.rows) {
       expect(r.nameLines).toHaveLength(1);
-      expect(r.blockH).toBe(20);
+      expect(r.blockH).toBe(24);
     }
     const phone = slopeChartLayout(mk([[8, 14], [10, 6], [0, 7]], names), 358, '26년 1~2분기', '26년 3~4분기');
     expect(phone.oneLine).toBe(false);
@@ -238,6 +238,26 @@ describe('slopeChartLayout', () => {
     // 그림 폭 상한
     expect(slopeChartLayout(mk([[1, 2]]), 1400, '26년 1~2분기', '26년 3~4분기').width).toBe(880);
     expect(slopeChartLayout([], 880, '26년 1~2분기', '26년 3~4분기').oneLine).toBe(false);
+  });
+  it('two line mode keeps the label text away from the points and leaves room for a line marker; the header shows the day count', () => {
+    const phone = slopeChartLayout(mk([[8, 14], [10, 6]]), 358, '26년 1~2분기', '26년 3~4분기', 76);
+    expect(phone.oneLine).toBe(false);
+    expect(phone.labelOffset).toBe(16);
+    expect(phone.headerRight[phone.headerRight.length - 1]).toBe('진행 중 · 76일째');
+    expect(phone.rightX - phone.leftX).toBeGreaterThanOrEqual(120);
+    const wide = slopeChartLayout(mk([[8, 14]], ['이족 휴머노이드']), 880, '26년 1~2분기', '26년 3~4분기', 76);
+    expect(wide.oneLine).toBe(true);
+    expect(wide.labelOffset).toBe(0);
+    expect(slopeChartLayout(mk([[8, 14]]), 358, '26년 1~2분기', '26년 3~4분기').headerRight.slice(-1)).toEqual(['진행 중']);
+  });
+  it('the left number rows are at least 24px tall so touch areas do not overlap', () => {
+    const L = slopeChartLayout(mk(cases.seven!), 358, '26년 1~2분기', '26년 3~4분기');
+    expect(L.leftBoxH).toBeGreaterThanOrEqual(24);
+    const ys = L.rows.map((r) => r.yPrevLabel).sort((a, b) => a - b);
+    for (let k = 1; k < ys.length; k++) expect(ys[k]! - ys[k - 1]!).toBeGreaterThanOrEqual(24);
+    const W = slopeChartLayout(mk(cases.seven!), 880, '26년 1~2분기', '26년 3~4분기');
+    const yr = W.rows.map((r) => r.yRecentLabel).sort((a, b) => a - b);
+    for (let k = 1; k < yr.length; k++) expect(yr[k]! - yr[k - 1]!).toBeGreaterThanOrEqual(24);
   });
   it('draws a connector only when the label is more than 12px from its point', () => {
     for (const W of [358, 880]) {

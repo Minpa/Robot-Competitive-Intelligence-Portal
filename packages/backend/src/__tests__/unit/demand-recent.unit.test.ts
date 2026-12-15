@@ -13,7 +13,11 @@ import { DemandInsightService, rowToReportSignal } from '../../services/demand-i
 import type { DemandSignalRow, DemandSignalStore } from '../../services/demand-signal-store.js';
 import { buildDemandReport } from '../../services/demand-report-build.js';
 import { resolvePeriod, summarizeFormFactor } from '../../services/demand-aggregate.js';
-import { recentTitle, quarterRangeLabel, slopeChangeText } from '../../services/demand-report-text.js';
+import { recentTitle, recentHow, isEarlyInQuarter, quarterRangeLabel, slopeChangeText } from '../../services/demand-report-text.js';
+import { quarterProgress } from '../../services/demand-shared.js';
+import { REQUIREMENT_RULES_VERSION } from '../../services/demand-requirement-rules.js';
+import { DEMAND_REPORT_SCHEMA_VERSION_FOR_CACHE } from '../../services/demand-signals-config.js';
+import { VIEW_CACHE_CONFIGS } from '../../services/view-cache.service.js';
 import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
 import { EMPTY_SPEC_FACTS } from '../../services/demand-requirement.js';
 import { DEMAND_BANNED_WORDS, wordingProblems } from '../../services/demand-shared.js';
@@ -82,8 +86,8 @@ describe('same calculation as the form-factor cards', () => {
   });
   it('the section id, schema version and labels', () => {
     const r = build(rows);
-    expect(r.schemaVersion).toBe(2);
-    expect(DEMAND_REPORT_SCHEMA_VERSION).toBe(2);
+    expect(r.schemaVersion).toBe(3);
+    expect(DEMAND_REPORT_SCHEMA_VERSION).toBe(3);
     expect(r.sections.recent).toMatchObject({ id: 'demand-recent', navLabel: '최근 변화', previousLabel: '26년 1~2분기', recentLabel: '26년 3~4분기', recentOngoing: true, interpretation: null, media: null, vendors: null });
   });
 });
@@ -222,7 +226,94 @@ describe('every recent DemandJump count equals the /signals total (including mon
 });
 
 describe('cache key', () => {
-  it('starts with demand-report:2:', () => {
-    expect(demandReportCacheKey('v1', 12).startsWith('demand-report:2:')).toBe(true);
+  it('starts with demand-report:3:', () => {
+    expect(demandReportCacheKey('v1', 12).startsWith('demand-report:3:')).toBe(true);
+  });
+});
+
+describe('quarter progress (early in the quarter)', () => {
+  it('counts days in KST, first day = day 1', () => {
+    expect(quarterProgress('2026-10-01')).toEqual({ elapsedDays: 1, totalDays: 92 });
+    expect(quarterProgress('2026-11-14')).toEqual({ elapsedDays: 45, totalDays: 92 });
+    expect(quarterProgress('2026-11-15')).toEqual({ elapsedDays: 46, totalDays: 92 });
+    expect(quarterProgress('2026-12-31')).toEqual({ elapsedDays: 92, totalDays: 92 });
+    expect(quarterProgress('2026-01-01').totalDays).toBe(90);
+    expect(quarterProgress('2024-03-31')).toEqual({ elapsedDays: 91, totalDays: 91 });
+    expect(quarterProgress('2026-04-01').totalDays).toBe(91);
+    expect(quarterProgress('2026-07-10').totalDays).toBe(92);
+  });
+  it('less than half is early (45 of 92 yes, 46 of 92 no)', () => {
+    expect(isEarlyInQuarter({ elapsedDays: 1, totalDays: 92 })).toBe(true);
+    expect(isEarlyInQuarter({ elapsedDays: 45, totalDays: 92 })).toBe(true);
+    expect(isEarlyInQuarter({ elapsedDays: 46, totalDays: 92 })).toBe(false);
+    expect(isEarlyInQuarter({ elapsedDays: 92, totalDays: 92 })).toBe(false);
+    expect(isEarlyInQuarter({ elapsedDays: 46, totalDays: 91 })).toBe(false);
+  });
+  it('how sentence has the real days, the half warning only when early, and no left/right wording without a chart', () => {
+    const early = recentHow({ elapsedDays: 1, totalDays: 92 }, true);
+    expect(early).toBe('왼쪽은 앞 2분기, 오른쪽은 최근 2분기의 사례 건수입니다. 이번 분기는 92일 가운데 1일이 지났습니다. 이번 분기가 절반도 지나지 않아 최근 건수가 실제보다 작게 보일 수 있습니다.');
+    expect(recentHow({ elapsedDays: 76, totalDays: 92 }, true)).toBe('왼쪽은 앞 2분기, 오른쪽은 최근 2분기의 사례 건수입니다. 이번 분기는 92일 가운데 76일이 지났습니다.');
+    const none = recentHow({ elapsedDays: 76, totalDays: 92 }, false);
+    expect(none).toBe('앞 2분기와 최근 2분기의 사례 건수를 비교합니다. 이번 분기는 92일 가운데 76일이 지났습니다.');
+    expect(none).not.toContain('왼쪽');
+    for (const t of [early, none]) {
+      expect(wordingProblems(t), t).toEqual([]);
+      for (const w of DEMAND_BANNED_WORDS) expect(t).not.toContain(w);
+    }
+  });
+  it('title leaves out the falling clause when early, and says so when nothing else is left', () => {
+    const t = (r: string[], s: string[], f: string[], early: boolean) => recentTitle({ rising: r, steady: s, falling: f, holdCount: 0, early });
+    expect(t(['협동로봇 팔'], [], ['사족 보행 로봇'], true)).toBe('최근 2분기에 협동로봇 팔 사례가 늘었습니다');
+    expect(t(['협동로봇 팔'], ['이족 휴머노이드'], ['사족 보행 로봇'], true)).toBe('최근 2분기에 협동로봇 팔 사례는 늘고 이족 휴머노이드는 비슷합니다');
+    expect(t([], ['이족 휴머노이드'], ['사족 보행 로봇'], true)).toBe('이번 분기가 아직 초반이어서 줄어든 형태를 판단하기 이릅니다');
+    expect(t([], [], ['사족 보행 로봇'], true)).toBe('이번 분기가 아직 초반이어서 줄어든 형태를 판단하기 이릅니다');
+    // 줄어든 형태가 없으면 early 여도 기존 문장
+    expect(t(['협동로봇 팔'], ['이족 휴머노이드'], [], true)).toBe(t(['협동로봇 팔'], ['이족 휴머노이드'], [], false));
+    expect(t(['협동로봇 팔'], [], ['사족 보행 로봇'], false)).toBe('최근 2분기에 협동로봇 팔 사례는 늘고 사족 보행 로봇은 줄었습니다');
+  });
+  it('the report: first day, just before half, just after half, last day (same cases, KST clock injected)', () => {
+    // 앞 2분기(Q1·Q2)에 많고 최근(Q3)에도 있는 사례. 모두 2026-09-30 이전이라 어느 시계에서도 같은 건수
+    const rows = [...rowsFor('cobot_arm', 4, 0).slice(0, 4), ...Array.from({ length: 12 }, (_, i) => makeRow({ type: 'deployment', ff: 'cobot_arm', ind: 'logistics', date: '2026-08-1' + (i % 9), vendor: 'C' + i })),
+      ...Array.from({ length: 12 }, (_, i) => makeRow({ type: 'deployment', ff: 'quadruped', ind: 'logistics', date: '2026-03-1' + (i % 9), vendor: 'Q' + i })),
+      ...Array.from({ length: 3 }, (_, i) => makeRow({ type: 'deployment', ff: 'quadruped', ind: 'logistics', date: '2026-08-2' + i, vendor: 'Qr' + i }))];
+    const at = (iso: string) => buildDemandReport({ signals: sig(rows), now: new Date(iso), months: 12, specFacts: EMPTY_SPEC_FACTS, rules, analysis: null }).sections.recent;
+    const out: Record<string, { title: string; how: string; progress: unknown }> = {};
+    for (const [k, iso] of Object.entries({ first: '2026-09-30T15:00:00Z', before: '2026-11-14T03:00:00Z', after: '2026-11-15T03:00:00Z', last: '2026-12-31T03:00:00Z' })) {
+      const r = at(iso);
+      out[k] = { title: r.title, how: r.how, progress: r.recentProgress };
+      // 기간 라벨은 이번 분기(Q4)가 최근 구간에 들어가 있다
+      expect(r.recentLabel).toBe('26년 3~4분기');
+    }
+    expect(out.first!.progress).toEqual({ elapsedDays: 1, totalDays: 92 });
+    expect(out.before!.progress).toEqual({ elapsedDays: 45, totalDays: 92 });
+    expect(out.after!.progress).toEqual({ elapsedDays: 46, totalDays: 92 });
+    expect(out.last!.progress).toEqual({ elapsedDays: 92, totalDays: 92 });
+    for (const k of ['first', 'before']) {
+      expect(out[k]!.title, k).not.toContain('줄었습니다');
+      expect(out[k]!.how, k).toContain('절반도 지나지 않아');
+    }
+    for (const k of ['after', 'last']) {
+      expect(out[k]!.title, k).toContain('사족 보행 로봇은 줄었습니다');
+      expect(out[k]!.how, k).not.toContain('절반도 지나지 않아');
+    }
+    // 그림·방향은 시계와 무관하게 같다(카드와의 숫자 일치 유지)
+    expect(at('2026-09-30T15:00:00Z').rows.map((x) => [x.formFactor, x.direction.id, x.recent.count])).toEqual(at('2026-12-31T03:00:00Z').rows.map((x) => [x.formFactor, x.direction.id, x.recent.count]));
+  });
+  it('the empty section talks about the periods and days only', () => {
+    const r = build([]).sections.recent;
+    expect(r.how).toBe('앞 2분기와 최근 2분기의 사례 건수를 비교합니다. 이번 분기는 92일 가운데 64일이 지났습니다.');
+    const hold = build(rowsFor('cobot_arm', 1, 2)).sections.recent;
+    expect(hold.rows).toEqual([]);
+    expect(hold.how).not.toContain('왼쪽');
+  });
+});
+
+describe('view cache config for the report', () => {
+  it('every key made by demandReportCacheKey is registered with a 10 minute ttl, and nothing else is', () => {
+    for (const m of [6, 12, 24]) {
+      expect(VIEW_CACHE_CONFIGS[demandReportCacheKey(REQUIREMENT_RULES_VERSION, m)], `months ${m}`).toEqual({ ttlMs: 600_000, staleBadge: true, fallbackType: 'cache' });
+    }
+    expect(Object.keys(VIEW_CACHE_CONFIGS).filter((k) => k.startsWith('demand-report:')).sort()).toEqual([6, 12, 24].map((m) => demandReportCacheKey(REQUIREMENT_RULES_VERSION, m)).sort());
+    expect(DEMAND_REPORT_SCHEMA_VERSION_FOR_CACHE).toBe(DEMAND_REPORT_SCHEMA_VERSION);
   });
 });

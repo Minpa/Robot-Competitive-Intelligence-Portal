@@ -149,6 +149,15 @@ export function quarterOfYmd(ymd: string): string {
   return `${ymd.slice(0, 4)}-Q${Math.floor((month - 1) / 3) + 1}`;
 }
 
+/** 날짜가 속한 분기의 경과 일수(그 날 포함)와 전체 일수 — 분기 첫날은 1일째 */
+export function quarterProgress(ymd: string): { elapsedDays: number; totalDays: number } {
+  const y = Number(ymd.slice(0, 4));
+  const q = Math.floor((Number(ymd.slice(5, 7)) - 1) / 3);
+  const start = Date.UTC(y, q * 3, 1);
+  const next = Date.UTC(y, q * 3 + 3, 1);
+  return { elapsedDays: Math.floor((ymdToUtc(ymd) - start) / 86_400_000) + 1, totalDays: Math.round((next - start) / 86_400_000) };
+}
+
 /** 분기를 n 만큼 옮긴다 ('2026-Q1', -1 → '2025-Q4') */
 export function shiftQuarter(quarter: string, n: number): string {
   const y = Number(quarter.slice(0, 4));

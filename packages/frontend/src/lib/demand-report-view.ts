@@ -236,7 +236,10 @@ export const PROPOSALS_SECTION_ID = 'demand-proposals';
 
 export const SLOPE_LEFT_X = 44;
 const SLOPE_NAME_LINE = 16;
-const SLOPE_LEFT_H = 18;
+/** 숫자 단추의 터치 영역(24px)이 이웃과 겹치지 않도록 세로 칸을 24px 로 잡는다 */
+const SLOPE_LEFT_H = 24;
+/** 두 줄 라벨 모드에서 점과 라벨 글자 사이를 띄우는 폭 — 선 모양 표식과 연결선이 들어간다 */
+export const SLOPE_MARKER_OFFSET = 16;
 const SLOPE_GAP = 2;
 const SLOPE_BOTTOM = 16;
 const SLOPE_MIN_H = 220;
@@ -244,7 +247,7 @@ const SLOPE_MIN_H = 220;
 export const SLOPE_MAX_WIDTH = 880;
 /** 한 줄 라벨 모드의 최소 선 길이(왼쪽 점 ~ 오른쪽 점) */
 const SLOPE_MIN_RUN = 200;
-const SLOPE_ONE_LINE_H = 20;
+const SLOPE_ONE_LINE_H = 24;
 const SLOPE_ONE_LINE_MIN_H = 260;
 /** 라벨이 점에서 이만큼(px)을 넘게 떨어질 때만 연결선을 긋는다 */
 export const SLOPE_CONNECTOR_MIN = 12;
@@ -282,6 +285,8 @@ export interface SlopeLayout {
   width: number;
   height: number;
   labelW: number;
+  /** 오른쪽 라벨 글자가 점에서 더 떨어지는 폭(두 줄 모드의 표식 자리). 한 줄 모드는 0 */
+  labelOffset: number;
   /** true 면 오른쪽 라벨이 '이름 N건 ▲ +x%' 한 줄, false 면 이름 / 값 두 줄 블록 */
   oneLine: boolean;
   leftX: number;
@@ -350,16 +355,17 @@ export function slopeOneLineText(r: Pick<SlopeInputRow, 'label' | 'recent' | 'ch
  * 슬로프 차트 좌표 — DOM 측정 없이 폭과 값만으로 정한다.
  * 한 줄 라벨('이름 N건 ▲ +x%')의 폭(가장 긴 라벨 + 여유)을 구해 선이 SLOPE_MIN_RUN 이상 남으면 한 줄, 아니면 두 줄 블록.
  */
-export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, previousLabel: string, recentLabel: string): SlopeLayout {
+export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, previousLabel: string, recentLabel: string, elapsedDays?: number): SlopeLayout {
   const W = clampChartWidth(width, SLOPE_MAX_WIDTH);
   const leftX = SLOPE_LEFT_X;
   const oneLineW = Math.ceil(rows.reduce((m, r) => Math.max(m, estimateTextWidth(slopeOneLineText(r))), 0) * 1.06) + 8;
   const oneLine = rows.length > 0 && W - oneLineW - 8 - leftX >= SLOPE_MIN_RUN;
-  const labelW = oneLine ? oneLineW : W < 460 ? 132 : 190;
+  const labelW = oneLine ? oneLineW : W < 460 ? 140 : 206;
   const rightX = W - labelW - 8;
-  const maxChars = Math.floor((labelW - 8) / 13);
+  const labelOffset = oneLine ? 0 : SLOPE_MARKER_OFFSET;
+  const maxChars = Math.floor((labelW - labelOffset - 8) / 13);
   const headerLeft = splitSlopeHeader(previousLabel);
-  const headerRight = [...splitSlopeHeader(recentLabel), '진행 중'];
+  const headerRight = [...splitSlopeHeader(recentLabel), typeof elapsedDays === 'number' ? `진행 중 · ${elapsedDays}일째` : '진행 중'];
   const top = 8 + SLOPE_NAME_LINE * Math.max(headerLeft.length, headerRight.length);
   const lines = rows.map((r) => (oneLine ? [r.label] : splitSlopeName(r.label, maxChars)));
   const blockH = lines.map((l) => (oneLine ? SLOPE_ONE_LINE_H : SLOPE_NAME_LINE * (l.length + 1) + 6));
@@ -394,6 +400,7 @@ export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, 
     width: W,
     height,
     labelW,
+    labelOffset,
     oneLine,
     leftX,
     rightX,

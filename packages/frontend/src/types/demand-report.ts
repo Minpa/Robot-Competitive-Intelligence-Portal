@@ -13,7 +13,7 @@ import type {
   TaskId,
 } from './demand-taxonomy.js';
 
-export const DEMAND_REPORT_SCHEMA_VERSION = 2;
+export const DEMAND_REPORT_SCHEMA_VERSION = 3;
 export type DemandMonths = 6 | 12 | 24;
 export type DemandStanceId = 'respond' | 'lead'; // 경쟁사 대응 | 선점 가능
 export type DemandWeightLevel = 1 | 2 | 3; // 근거 부족 | 보통 | 충분
@@ -94,7 +94,7 @@ export interface DemandSectionBase {
 }
 
 export interface DemandReport {
-  schemaVersion: 2;
+  schemaVersion: 3;
   generatedAt: string; // ISO
   months: DemandMonths;
   periodStart: string;
@@ -214,6 +214,7 @@ export interface DemandRecentSection extends DemandSectionBase {
   previousLabel: string; // '26년 1~2분기'
   recentLabel: string; // '26년 3~4분기'
   recentOngoing: boolean; // 현재 분기가 최근 구간에 들어 있으면 true
+  recentProgress: { elapsedDays: number; totalDays: number }; // 이번 분기의 경과 일수(오늘 포함)와 전체 일수. KST 기준
   legend: { emphasis: string; falling: string; hold: string };
   rows: DemandSlopeRow[]; // 선을 그리는 형태. 최근 건수 많은 순
   holds: DemandSlopeHold[]; // 합계 1~5건. 합계 많은 순

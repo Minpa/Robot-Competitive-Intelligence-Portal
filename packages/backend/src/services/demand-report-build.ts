@@ -72,7 +72,7 @@ import * as T from './demand-report-text.js';
 import { anchorText, buildSheet, fmtNum, headlineOf, withUnit, type BuiltSheet, type SpecFacts } from './demand-requirement.js';
 import type { RequirementRules } from './demand-requirement-rules.js';
 import { computeCellStats, pickIndustryCards, pickSpecCards, pickTechCards, sheetStance, specCardItemId, techPrimaryFact, type CellStat, type TechPick } from './demand-stance.js';
-import { addDaysYmd, formatCount, quarterOfYmd, withParticle, ymdKst } from './demand-shared.js';
+import { addDaysYmd, formatCount, quarterOfYmd, quarterProgress, withParticle, ymdKst } from './demand-shared.js';
 import { isYoutubeUrl } from './demand-signal-review.js';
 import { resolveThumbnail } from './weekly-brief-compose.js';
 
@@ -377,18 +377,20 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     if (dir === 'falling') list.sort((a, b) => b.previous.count - b.recent.count - (a.previous.count - a.recent.count) || b.recent.count - a.recent.count || ffOrder(a.formFactor) - ffOrder(b.formFactor));
     return list.map((r) => r.label);
   };
+  const recentProgress = quarterProgress(period.periodEnd);
   const recentSection: DemandRecentSection = {
     id: 'demand-recent',
     navLabel: '최근 변화',
-    title: T.recentTitle({ rising: namesOf('rising'), steady: namesOf('steady'), falling: namesOf('falling'), holdCount: slopeHolds.length }),
+    title: T.recentTitle({ rising: namesOf('rising'), steady: namesOf('steady'), falling: namesOf('falling'), holdCount: slopeHolds.length, early: T.isEarlyInQuarter(recentProgress) }),
     info: T.recentInfo(),
-    how: T.RECENT_HOW,
+    how: T.recentHow(recentProgress, slopeRows.length > 0),
     vendors: null,
     interpretation: null,
     media: null,
     previousLabel: prevLabel,
     recentLabel: recLabel,
     recentOngoing: true,
+    recentProgress,
     legend: { ...T.RECENT_LEGEND },
     rows: slopeRows,
     holds: slopeHolds,

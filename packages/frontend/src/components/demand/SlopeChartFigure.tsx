@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { REPORT_COLOR } from '@/lib/demand-view';
 import { SLOPE_MAX_WIDTH, slopeChartLayout, type SlopeInputRow } from '@/lib/demand-report-view';
 import type { DemandRecentSection } from '@/types/demand-report';
@@ -8,6 +9,12 @@ import { ReportSection } from './ReportSection';
 import { useContainerWidth } from './useContainerWidth';
 
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+
+/** 이 그림 안의 숫자 단추만 터치 영역을 24px 이상으로 넓힌다(보이는 모양은 그대로, 이웃과 겹치지 않도록 칸 높이를 24px 로 잡았다) */
+const TOUCH_CLASS = "relative before:absolute before:-inset-x-2 before:-inset-y-1 before:content-['']";
+
+/** 두 줄 라벨 옆에 붙이는 선 모양 표식 길이 */
+const MARKER_LEN = 12;
 
 /** 그림을 글자로 옮긴 한 문장 — 제목과 형태별 앞·최근 건수, 방향 */
 export function slopeAriaLabel(section: DemandRecentSection): string {
@@ -31,7 +38,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
     emphasis: r.emphasis,
     changeText: r.changeText,
   }));
-  const L = slopeChartLayout(inputs, width, section.previousLabel, section.recentLabel);
+  const L = slopeChartLayout(inputs, width, section.previousLabel, section.recentLabel, section.recentProgress.elapsedDays);
   const hasRows = section.rows.length > 0;
   const hasHold = section.holds.length > 0 || !!section.noCaseText;
   const drawOrder = [...L.rows].sort((a, b) => Number(a.emphasis) - Number(b.emphasis));
@@ -73,7 +80,21 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                 {drawOrder.map((r) => (
                   <g key={r.formFactor} data-testid="demand-slope-line" data-direction={r.direction} data-emphasis={r.emphasis ? 'true' : 'false'}>
                     {r.prevConnector && <line className="stroke-ink-300" strokeWidth={1.5} x1={L.leftX - 3} x2={L.leftX - 7} y1={r.yPrevPoint} y2={r.yPrevLabel} />}
-                    {r.recentConnector && <line className="stroke-ink-300" strokeWidth={1.5} x1={L.rightX + 3} x2={L.rightX + 7} y1={r.yRecentPoint} y2={r.yRecentLabel} />}
+                    {r.recentConnector && <line className="stroke-ink-300" strokeWidth={1.5} x1={L.rightX + 3} x2={L.rightX + (L.oneLine ? 7 : 8)} y1={r.yRecentPoint} y2={r.yRecentLabel} />}
+                    {!L.oneLine && (
+                      <line
+                        data-testid="demand-slope-marker"
+                        x1={L.rightX + 8}
+                        x2={L.rightX + 8 + MARKER_LEN}
+                        y1={r.yRecentLabel}
+                        y2={r.yRecentLabel}
+                        className={r.emphasis ? undefined : 'stroke-ink-500'}
+                        stroke={r.emphasis ? REPORT_COLOR.field : undefined}
+                        strokeWidth={r.emphasis ? 3 : 1.5}
+                        strokeDasharray={r.direction === 'falling' ? '4 3' : undefined}
+                        strokeLinecap="round"
+                      />
+                    )}
                     <line
                       x1={L.leftX}
                       y1={r.yPrevPoint}
@@ -95,19 +116,19 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                 return (
                   <div key={src.formFactor} data-testid="demand-slope-row" data-form-factor={src.formFactor}>
                     <div
-                      className="absolute text-right text-[13.5px] font-bold leading-[18px] text-ink-900"
+                      className="absolute text-right text-[13.5px] font-bold leading-[24px] text-ink-900"
                       style={{ left: 0, width: pct(L.leftX - 8, L.width), top: pct(r.yPrevLabel - L.leftBoxH / 2, L.height), height: L.leftBoxH }}
                     >
-                      <JumpButton jump={src.previous} />
+                      <JumpButton jump={src.previous} className={TOUCH_CLASS} />
                     </div>
                     <div
                       className={`absolute text-[13px] leading-[16px] ${r.emphasis ? 'font-semibold' : 'text-ink-900'}`}
-                      style={{ left: pct(L.rightX + 8, L.width), width: pct(L.labelW, L.width), top: pct(r.yRecentLabel - r.blockH / 2, L.height), color: r.emphasis ? REPORT_COLOR.field : undefined }}
+                      style={{ left: pct(L.rightX + 8 + L.labelOffset, L.width), width: pct(L.labelW - L.labelOffset, L.width), top: pct(r.yRecentLabel - r.blockH / 2, L.height), color: r.emphasis ? REPORT_COLOR.field : undefined }}
                     >
                       {L.oneLine ? (
-                        <div className="whitespace-nowrap tabular-nums" data-testid="demand-slope-oneline">
+                        <div className="whitespace-nowrap leading-[24px] tabular-nums" data-testid="demand-slope-oneline">
                           <span>{src.label}</span>{' '}
-                          <JumpButton jump={src.recent} className={r.emphasis ? 'font-bold' : 'font-bold text-ink-900'} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
+                          <JumpButton jump={src.recent} className={cn(TOUCH_CLASS, r.emphasis ? 'font-bold' : 'font-bold text-ink-900')} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
                         </div>
                       ) : (
                         <>
@@ -117,7 +138,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                             </div>
                           ))}
                           <div className="whitespace-nowrap tabular-nums">
-                            <JumpButton jump={src.recent} className={r.emphasis ? 'font-bold' : 'font-bold text-ink-900'} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
+                            <JumpButton jump={src.recent} className={cn(TOUCH_CLASS, r.emphasis ? 'font-bold' : 'font-bold text-ink-900')} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
                           </div>
                         </>
                       )}
