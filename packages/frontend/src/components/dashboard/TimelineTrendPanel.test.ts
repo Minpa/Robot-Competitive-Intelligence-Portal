@@ -48,7 +48,8 @@ describe('TimelineTrendPanel', () => {
     const html = render({});
     expect(html).toContain('PoC·양산 건수와 신규 제품 수 추이');
     expect(html).toContain('위 그림은 PoC·양산 건수, 아래 그림은 신규 제품 수입니다.');
-    expect(html).toContain('신규 제품은 발표 연도만 알려져 있어, 월·분기 단위 값은 연간 값을 나눠 담은 추정치입니다. 연 단위 값은 실제 발표 수와 같습니다.');
+    expect(html).toContain('신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기별 고정 비율로 나눠 분기 첫 달에 담은 값이며 실제 발표 월과는 관계가 없습니다.');
+    expect(html).not.toContain('연 단위 값은 실제 발표 수와 같습니다');
     expect(html).not.toContain('한 해 전체 값입니다');
   });
 
@@ -82,6 +83,13 @@ describe('TimelineTrendPanel', () => {
     const html = render({});
     expect(html).toContain('<th scope="row">2023년</th>');
     expect(html).toContain('<th scope="row">2025년</th>');
+  });
+
+  it('서버가 연간 값을 준 응답에서는 연 단위 값이 실제 발표 수와 같다고 안내합니다', () => {
+    const data = makeData().map((x) => ({ ...x, yearlyNewProducts: 7 }));
+    const html = render({ data });
+    expect(html).toContain('연 단위 값은 실제 발표 수와 같습니다.');
+    expect(html).not.toContain('PoC·양산은 선택한 기간 안의 건수입니다');
   });
 
   it('연 단위에서 서버가 준 연간 값이 있으면 그 값을 표에 씁니다', () => {

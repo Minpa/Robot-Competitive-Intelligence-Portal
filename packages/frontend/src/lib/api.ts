@@ -697,6 +697,7 @@ class ApiClient {
       year: number;
       eventCount: number;
       newProducts: number;
+      yearlyNewProducts?: number;
       investments: number;
       pocs: number;
       productions: number;
