@@ -230,14 +230,66 @@ export function modelCodes(row: Pick<SpecRangeComponentRow, 'name' | 'vendor' | 
 
 const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((x) => b.has(x));
 
-/** 같은 제품인가: 같은 공급사이고 정규화한 이름이 같거나, 모델 코드 집합이 같거나 한쪽이 다른 쪽의 부분집합 (코드가 없으면 이름 일치만) */
-export function sameProduct(a: SpecRangeComponentRow, b: SpecRangeComponentRow): boolean {
+/** 공급사(회사) 이름을 정규화한 키 → 그 회사 로봇 이름의 토큰(정규화) 집합 */
+export type VendorRobotTokens = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** 모든 로봇 행에서 회사별 로봇 이름 토큰을 모은다 */
+export function vendorRobotTokens(hands: readonly Pick<SpecRangeHandRow, 'robotName' | 'companyName'>[]): VendorRobotTokens {
+  const out = new Map<string, Set<string>>();
+  for (const h of hands) {
+    const key = normName(h.companyName);
+    if (!key) continue;
+    const set = out.get(key) ?? new Set<string>();
+    for (const t of h.robotName.replace(/\([^)]*\)/g, ' ').split(/[\s/]+/)) {
+      const n = normName(t);
+      if (n) set.add(n);
+    }
+    out.set(key, set);
+  }
+  return out;
+}
+
+/**
+ * 이름에서 괄호 안 설명, 공급사 이름 토큰, 그 공급사 로봇 이름 토큰을 뺀 나머지(부위·형태어는 남긴다)를 정렬해 이은 키.
+ * 남는 말이 없으면 null.
+ */
+export function residualName(row: Pick<SpecRangeComponentRow, 'name' | 'vendor'>, robotTokens: VendorRobotTokens): string | null {
+  const skip = new Set<string>(robotTokens.get(normName(row.vendor)) ?? []);
+  for (const t of (row.vendor ?? '').split(/\s+/)) skip.add(normName(t));
+  skip.delete('');
+  const rest = row.name
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[\s/]+/)
+    .map(normName)
+    .filter((t) => t !== '' && !skip.has(t))
+    .sort();
+  return rest.length > 0 ? rest.join(' ') : null;
+}
+
+const unknownType = (t: string | null): boolean => t === null || t === 'unknown';
+
+/**
+ * 같은 제품인가: 같은 공급사이고
+ *  (가) 정규화한 이름이 같거나,
+ *  (나) 모델 코드 집합이 같거나 한쪽이 다른 쪽의 부분집합 (코드가 없으면 해당 없음), 또는
+ *  (다) 공급사·그 회사 로봇 이름·괄호 설명을 뺀 나머지 말이 같고(rotary, linear 같은 형태어는 남김), 구동 방식이 같거나 한쪽이 미상이고,
+ *      피크 토크가 같거나 한쪽이 없고, 정확히 한쪽만 로봇에 연결된 부품(다른 쪽은 카탈로그 항목)일 때.
+ */
+export function sameProduct(a: SpecRangeComponentRow, b: SpecRangeComponentRow, robotTokens: VendorRobotTokens = new Map()): boolean {
   if (normName(a.vendor) !== normName(b.vendor)) return false;
   if (normName(a.name) === normName(b.name)) return true;
   if (!normName(a.vendor)) return false;
   const ca = modelCodes(a);
   const cb = modelCodes(b);
-  return ca.size > 0 && cb.size > 0 && (isSubset(ca, cb) || isSubset(cb, ca));
+  if (ca.size > 0 && cb.size > 0 && (isSubset(ca, cb) || isSubset(cb, ca))) return true;
+  if ((a.robots.length > 0) === (b.robots.length > 0)) return false;
+  const ra = residualName(a, robotTokens);
+  if (ra === null || ra !== residualName(b, robotTokens)) return false;
+  const pa = toSpecProduct(a as unknown as RawComponentRow);
+  const pb = toSpecProduct(b as unknown as RawComponentRow);
+  if (!unknownType(pa.actuatorType) && !unknownType(pb.actuatorType) && pa.actuatorType !== pb.actuatorType) return false;
+  if (pa.maxTorqueNm !== null && pb.maxTorqueNm !== null && pa.maxTorqueNm !== pb.maxTorqueNm) return false;
+  return true;
 }
 
 export interface MergedPair {
@@ -264,11 +316,11 @@ const CONFLICT_METRICS: [SpecRangeMetricId, 'maxTorqueNm' | 'ratedTorqueNm' | 'w
  * 같은 제품은 한 건으로 합친다 — 대표는 신뢰 등급이 높은 쪽, 같으면 출처 주소가 있는 쪽, 같으면 카탈로그(로봇에 연결되지 않은) 쪽, 그래도 같으면 id 순.
  * 적용 로봇은 합친다. 한 묶음에 들어가려면 그 묶음의 모든 항목과 같은 제품이어야 한다(A=B, B=C 라고 A=C 로 이어 붙이지 않는다).
  */
-export function dedupeComponents(rows: readonly SpecRangeComponentRow[]): { rows: SpecRangeComponentRow[]; duplicate: number; merges: MergedPair[]; conflicts: MergeConflict[] } {
+export function dedupeComponents(rows: readonly SpecRangeComponentRow[], robotTokens: VendorRobotTokens = new Map()): { rows: SpecRangeComponentRow[]; duplicate: number; merges: MergedPair[]; conflicts: MergeConflict[] } {
   const sorted = [...rows].sort(byIdThenName);
   const clusters: SpecRangeComponentRow[][] = [];
   for (const r of sorted) {
-    const hit = clusters.find((c) => c.every((m) => sameProduct(m, r)));
+    const hit = clusters.find((c) => c.every((m) => sameProduct(m, r, robotTokens)));
     if (hit) hit.push(r);
     else clusters.push([r]);
   }
@@ -298,9 +350,9 @@ export function dedupeComponents(rows: readonly SpecRangeComponentRow[]): { rows
   return { rows: out, duplicate: rows.length - clusters.length, merges, conflicts };
 }
 
-function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[]): { actuator: SpecRangeResponse['actuator']; merges: MergedPair[]; conflicts: MergeConflict[] } {
+function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robotTokens: VendorRobotTokens): { actuator: SpecRangeResponse['actuator']; merges: MergedPair[]; conflicts: MergeConflict[] } {
   const { rules, req } = ctx;
-  const { rows, duplicate, merges, conflicts } = dedupeComponents(rawRows);
+  const { rows, duplicate, merges, conflicts } = dedupeComponents(rawRows, robotTokens);
   const excluded: SpecRangeExcluded = { lg: 0, predicted: 0, lowConfidence: 0, gearOnly: 0, motorOnly: 0, duplicate, unknownType: 0, noPeakTorque: 0 };
   const kept: Prepared[] = [];
   for (const row of rows) {
@@ -461,7 +513,7 @@ export function buildSpecRanges(
   now: Date,
 ): SpecRangeBuild {
   const ctx: Ctx = { rules, req };
-  const { actuator, merges, conflicts } = buildActuator(ctx, components);
+  const { actuator, merges, conflicts } = buildActuator(ctx, components, vendorRobotTokens(hands));
   const { hand, below } = buildHand(ctx, hands);
   return {
     response: {

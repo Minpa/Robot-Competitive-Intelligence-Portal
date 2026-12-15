@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
 import { loadSpecRangeRules } from '../../services/spec-range-rules.js';
-import { buildSpecRanges, dedupeComponents, fillTemplate, fmtSpec, modelCodes, sameProduct, type SpecRangeComponentRow, type SpecRangeHandRow } from '../../services/spec-range.js';
+import { buildSpecRanges, dedupeComponents, fillTemplate, fmtSpec, modelCodes, residualName, sameProduct, vendorRobotTokens, type SpecRangeComponentRow, type SpecRangeHandRow } from '../../services/spec-range.js';
 import { wordingProblems } from '../../services/demand-shared.js';
 
 const req = loadRequirementRules();
@@ -268,7 +268,6 @@ describe('same product detection by model code', () => {
   ] as const)('does not merge: %s', (_l, a, b) => {
     const x = row(a[0], a[1]);
     const y = row(b[0], b[1]);
-    expect(sameProduct(x, y)).toBe(false);
     expect(dedupeComponents([x, y]).duplicate).toBe(0);
   });
   it('does not chain: A matches B and B matches C but A and C do not', () => {
@@ -331,5 +330,57 @@ describe('hand coverage sentence', () => {
     const none = build([], [mk(1, false)]).response.hand;
     expect(none.coverageText).toContain('출처가 확인된 로봇 0종만 담았습니다.');
     expect(none.metric.groups[0]!.basisText).toContain('0종이어서 범위를 보이지 않습니다');
+  });
+});
+
+describe('same product by what is left after removing the vendor and its robot names', () => {
+  const tokens = vendorRobotTokens([
+    { robotName: 'Forerunner K2 Bumblebee', companyName: 'Kepler Robotics' },
+    { robotName: 'Optimus Gen 2', companyName: 'Tesla' },
+    { robotName: 'Optimus V3', companyName: 'Tesla' },
+  ]);
+  const K = { id: 'k2', name: 'Forerunner K2 Bumblebee', dataType: 'confirmed', companyName: 'Kepler Robotics' };
+  const T = { id: 'g2', name: 'Optimus Gen 2', dataType: 'confirmed', companyName: 'Tesla' };
+  const part = (vendor: string, name: string, over: { robots?: SpecRangeComponentRow['robots']; type?: string | undefined; peak?: number | undefined } = {}) =>
+    comp({ vendor, name, robots: over.robots ?? [], spec: { actuatorType: over.type, maxTorqueNm: over.peak, ratedTorqueNm: undefined, weightKg: undefined } });
+
+  it('residual names keep the form words and drop vendor, robot names and parentheses', () => {
+    expect(residualName({ vendor: 'Kepler Robotics', name: 'Kepler Robotics Forerunner rotary actuator' }, tokens)).toBe('actuator rotary');
+    expect(residualName({ vendor: 'Kepler Robotics', name: 'Rotary actuator' }, tokens)).toBe('actuator rotary');
+    expect(residualName({ vendor: 'Tesla', name: 'Tesla Optimus linear actuator (3 classes)' }, tokens)).toBe('actuator linear');
+    expect(residualName({ vendor: 'Tesla', name: 'Optimus Gen 2' }, tokens)).toBeNull();
+  });
+  it.each([
+    ['Kepler rotary (type unknown on one side, same peak)', ['Kepler Robotics', 'Rotary actuator', { robots: [K], type: 'unknown', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { type: 'harmonic', peak: 200 }]],
+    ['Tesla linear (no peak on either side)', ['Tesla', 'Optimus linear actuator (3 sizes)', { robots: [T], type: 'linear_screw' }], ['Tesla', 'Tesla Optimus linear actuator (3 classes)', { type: 'linear_screw' }]],
+    ['one side without a peak value', ['Tesla', 'Optimus rotary actuator (3 sizes)', { robots: [T], type: 'planetary' }], ['Tesla', 'Tesla Optimus rotary actuator (3 classes)', { type: 'planetary', peak: 180 }]],
+  ] as const)('merges: %s', (_l, a, b) => {
+    const x = part(a[0], a[1], a[2] as never);
+    const y = part(b[0], b[1], b[2] as never);
+    expect(sameProduct(x, y, tokens)).toBe(true);
+    expect(dedupeComponents([x, y], tokens).duplicate).toBe(1);
+  });
+  it.each([
+    ['rotary vs linear of the same company', ['Tesla', 'Optimus rotary actuator (3 sizes)', { robots: [T], type: 'planetary', peak: 180 }], ['Tesla', 'Tesla Optimus linear actuator (3 classes)', { type: 'planetary', peak: 180 }]],
+    ['different peak torque', ['Kepler Robotics', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { type: 'harmonic', peak: 150 }]],
+    ['different known actuator type', ['Tesla', 'Optimus rotary actuator (3 sizes)', { robots: [T], type: 'planetary', peak: 180 }], ['Tesla', 'Tesla Optimus rotary actuator (3 classes)', { type: 'harmonic', peak: 180 }]],
+    ['two catalog entries', ['Kepler Robotics', 'Rotary actuator', { type: 'harmonic', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { type: 'harmonic', peak: 200 }]],
+    ['two robot parts', ['Kepler Robotics', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }]],
+    ['different vendor spelling', ['Fourier', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Fourier Intelligence', 'Fourier Intelligence rotary actuator', { type: 'harmonic', peak: 200 }]],
+    ['nothing left but the robot name', ['Tesla', 'Optimus Gen 2', { robots: [T], peak: 180 }], ['Tesla', 'Tesla Optimus', { peak: 180 }]],
+    ['arm vs leg of the same robot', ['Tesla', 'Optimus arm actuator', { robots: [T], peak: 80 }], ['Tesla', 'Tesla Optimus leg actuator', { peak: 80 }]],
+  ] as const)('does not merge: %s', (_l, a, b) => {
+    const x = part(a[0], a[1], a[2] as never);
+    const y = part(b[0], b[1], b[2] as never);
+    expect(sameProduct(x, y, tokens)).toBe(false);
+    expect(dedupeComponents([x, y], tokens).duplicate).toBe(0);
+  });
+  it('buildSpecRanges derives the robot names from the robot rows', () => {
+    const hand = (id: string, robotName: string, companyName: string): SpecRangeHandRow => ({ robotId: id, robotName, companyName, dataType: 'confirmed', handType: null, fingerCount: null, handDof: null, gripForceN: null, source: null });
+    const rows = [part('Kepler Robotics', 'Rotary actuator', { robots: [K], type: 'unknown', peak: 200 }), part('Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { type: 'harmonic', peak: 200 })];
+    expect(buildSpecRanges(rows, [], rules, req, NOW).response.actuator.excluded.duplicate).toBe(0);
+    const b = buildSpecRanges(rows, [hand('x', 'Forerunner K2 Bumblebee', 'Kepler Robotics')], rules, req, NOW);
+    expect(b.response.actuator.excluded.duplicate).toBe(1);
+    expect(b.mergeConflicts).toEqual([]);
   });
 });
