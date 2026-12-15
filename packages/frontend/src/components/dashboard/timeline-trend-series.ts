@@ -112,7 +112,7 @@ export function buildTimelineSeries(
  */
 export const SMALL_YEARLY_MAX_NOTE = 3;
 const NOTE_ESTIMATE =
-  `신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기 첫 달에 나눠 담은 값이며(연간 ${SMALL_YEARLY_MAX_NOTE}개 이하는 1월에 모두 담음) 실제 발표 월과는 관계가 없습니다.`;
+  `신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기 첫 달에 나눠 담은 값이며(연간 ${SMALL_YEARLY_MAX_NOTE}개 이하는 1월에 모두 담습니다) 실제 발표 월과는 관계가 없습니다.`;
 const NOTE_YEARLY_EXACT = ' 연 단위 값은 실제 발표 수와 같습니다.';
 
 /** 서버가 연간 값(yearlyNewProducts)을 준 응답인지 */
@@ -208,7 +208,7 @@ export const DEFAULT_TICK_EDGES: TickEdges = { left: 36, right: 8 };
 
 const TICK_FONT_PX = 11;
 const TICK_GAP_PX = 6;
-/** 글자 폭 어림이 실제와 달라도 안전하도록 가장자리 검사에 두는 여유(px)와 폭 배율 */
+/** 글자 폭 어림이 실제와 달라도 안전하도록 가장자리 검사와 눈금 사이 간격 검사에 두는 여유(px)와 폭 배율 */
 const EDGE_PAD_PX = 4;
 const EDGE_WIDTH_SCALE = 1.12;
 
@@ -264,8 +264,9 @@ export function selectTicks(items: readonly TimelineChartItem[], groupBy: GroupB
     return options.find(inside) ?? null;
   };
   const overlaps = (p: Cand, c: Cand): boolean => {
-    const [, pb] = tickExtent(xOf(p.i), p.label, p.align);
-    const [ca] = tickExtent(xOf(c.i), c.label, c.align);
+    // 글꼴이 어림보다 넓어져도 눈금끼리 붙지 않도록 가장자리 검사와 같은 폭 배율을 쓴다
+    const [, pb] = tickExtent(xOf(p.i), p.label, p.align, EDGE_WIDTH_SCALE);
+    const [ca] = tickExtent(xOf(c.i), c.label, c.align, EDGE_WIDTH_SCALE);
     return ca - pb < TICK_GAP_PX;
   };
   /** 후보 목록을 검사해 가장자리 처리를 마친 목록을 돌려준다. 겹치거나 못 넣는 눈금이 있으면 null */

@@ -64,6 +64,11 @@ const unitTitles: Record<GroupBy, string> = { year: '연도', quarter: '분기',
 const unitNames: Record<GroupBy, string> = { year: '연도별', quarter: '분기별', month: '월별' };
 
 const TICK_STYLE = { fontSize: 11, fill: INK_600 };
+/** 밀려난 눈금의 짧은 선(px) — 축에 닿게 위로 올라가고 글자 높이만큼 내려온다 */
+const TICK_MARK_UP = 6;
+const TICK_MARK_DOWN = 9;
+/** 선과 글자 사이(px) */
+const TICK_MARK_GAP = 3;
 const Y_AXIS_WIDTH = 36;
 const CHART_MARGIN = { top: 4, right: 8, bottom: 4, left: 0 };
 const TOOLTIP_STYLE = {
@@ -159,10 +164,17 @@ export function TimelineTrendPanel({
   // 가장자리 눈금은 글자를 가장자리 쪽으로 붙여 그림 밖으로 나가지 않게 한다
   const renderTick = (props: { x?: number; y?: number; payload?: { value: string } }) => {
     const key = props.payload?.value ?? '';
+    const align = tickAlignByKey.get(key) ?? 'middle';
     return (
-      <text x={props.x} y={props.y} dy="0.71em" textAnchor={tickAlignByKey.get(key) ?? 'middle'} fontSize={TICK_STYLE.fontSize} fill={TICK_STYLE.fill}>
-        {tickLabelOf(key)}
-      </text>
+      <g>
+        {/* 가장자리 때문에 글자가 막대 옆으로 밀린 눈금은 막대 중심에서 내려오는 짧은 선으로 어느 막대의 눈금인지 알린다 */}
+        {align !== 'middle' && props.x !== undefined && props.y !== undefined && (
+          <line x1={props.x} x2={props.x} y1={props.y - TICK_MARK_UP} y2={props.y + TICK_MARK_DOWN} stroke={TICK_STYLE.fill} strokeWidth={1} data-testid="timeline-tick-mark" />
+        )}
+        <text x={(props.x ?? 0) + (align === 'start' ? TICK_MARK_GAP : align === 'end' ? -TICK_MARK_GAP : 0)} y={props.y} dy="0.71em" textAnchor={align} fontSize={TICK_STYLE.fontSize} fill={TICK_STYLE.fill}>
+          {tickLabelOf(key)}
+        </text>
+      </g>
     );
   };
   const eventsLabel = activeEventLabel(eventTypes);

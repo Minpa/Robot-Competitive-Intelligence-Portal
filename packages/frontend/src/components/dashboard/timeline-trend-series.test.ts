@@ -195,7 +195,8 @@ describe('selectTicks', () => {
             expect(t.some(x => /^\d{2}년/.test(x.label)), ctx).toBe(true);
             let prevEnd = -Infinity;
             for (const x of t) {
-              const [a, b] = tickExtent((idx(x.key) + 0.5) * slot, x.label, x.align);
+              // 눈금 사이 간격도 가장자리 검사와 같은 글자 폭 여유 배율(1.12)을 적용해 확인한다
+              const [a, b] = tickExtent((idx(x.key) + 0.5) * slot, x.label, x.align, 1.12);
               expect(a, `${ctx} ${x.label} 왼쪽`).toBeGreaterThanOrEqual(-DEFAULT_TICK_EDGES.left);
               expect(b, `${ctx} ${x.label} 오른쪽`).toBeLessThanOrEqual(plot + DEFAULT_TICK_EDGES.right);
               expect(a - prevEnd, `${ctx} ${x.label} 겹침`).toBeGreaterThanOrEqual(6 - 1e-9);
@@ -298,7 +299,7 @@ describe('신규 제품 연 단위 값', () => {
       expect(t).not.toMatch(/\?|주세요/);
       expect(t.endsWith('다.')).toBe(true);
     }
-    expect(newProductNote(yearly())).toContain('신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기 첫 달에 나눠 담은 값이며(연간 3개 이하는 1월에 모두 담음) 실제 발표 월과는 관계가 없습니다.');
+    expect(newProductNote(yearly())).toContain('신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기 첫 달에 나눠 담은 값이며(연간 3개 이하는 1월에 모두 담습니다) 실제 발표 월과는 관계가 없습니다.');
     expect(partialYearNote([2023, 2025])).toBe('2023년, 2025년은 발표 연도 기준 한 해 전체 값입니다.');
   });
 });
@@ -360,7 +361,7 @@ describe('팝업', () => {
     const m = /SMALL_YEARLY_MAX\s*=\s*(\d+)/.exec(src);
     expect(m).not.toBeNull();
     expect(SMALL_YEARLY_MAX_NOTE).toBe(Number(m![1]));
-    expect(newProductNote([])).toContain(`연간 ${m![1]}개 이하는 1월에 모두 담음`);
+    expect(newProductNote([])).toContain(`연간 ${m![1]}개 이하는 1월에 모두 담습니다`);
   });
 
   it('금지어가 없습니다', () => {
