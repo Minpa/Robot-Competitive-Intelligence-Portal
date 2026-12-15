@@ -13,6 +13,12 @@ import { X, Bot, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import {
   buildTimelineSeries,
+  activeEventLabel,
+  partialYearNote,
+  partialYearsOf,
+  tickKeysOf,
+  NEW_PRODUCT_NOTE,
+  type TimelineChartItem,
   type TimelineEvent,
   type PeriodFilter,
   type GroupBy,
@@ -62,6 +68,10 @@ const TOOLTIP_STYLE = {
   fontSize: '12px',
 };
 const TOOLTIP_LABEL_STYLE = { color: '#1e293b', fontWeight: 600, marginBottom: 4 };
+
+/** 툴팁 제목은 항상 연도를 포함한 글자(2025년 1월) */
+const tooltipLabel = (_: unknown, payload: ReadonlyArray<{ payload?: TimelineChartItem }> | undefined) =>
+  payload?.[0]?.payload?.fullLabel ?? '';
 
 export function TimelineTrendPanel({
   data,
@@ -129,6 +139,11 @@ export function TimelineTrendPanel({
     () => buildTimelineSeries(data, periodFilter, groupBy),
     [data, periodFilter, groupBy],
   );
+  const tickLabelByKey = useMemo(() => new Map(chartData.map((x) => [x.key, x.label])), [chartData]);
+  const tickKeys = useMemo(() => tickKeysOf(chartData), [chartData]);
+  const tickLabelOf = (key: string) => tickLabelByKey.get(key) ?? key;
+  const eventsLabel = activeEventLabel(eventTypes);
+  const partialNote = groupBy === 'year' ? partialYearNote(partialYearsOf(chartData)) : null;
 
   if (isLoading) {
     return (
@@ -247,8 +262,8 @@ export function TimelineTrendPanel({
           </div>
         </div>
         <div
-          role="img"
-          aria-label={`${unitNames[groupBy]} PoC·양산 건수 쌓은 막대 차트`}
+          role={eventsLabel ? 'img' : undefined}
+          aria-label={eventsLabel ? `${unitNames[groupBy]} ${eventsLabel} 건수 쌓은 막대 차트` : undefined}
           className="relative min-w-0"
           style={{ height: 200 }}
         >
@@ -268,7 +283,7 @@ export function TimelineTrendPanel({
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
-                  dataKey="label"
+                  dataKey="key"
                   tick={false}
                   axisLine={{ stroke: '#cbd5e1' }}
                   tickLine={false}
@@ -286,6 +301,7 @@ export function TimelineTrendPanel({
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelStyle={TOOLTIP_LABEL_STYLE}
+                  labelFormatter={tooltipLabel}
                   formatter={(value: number, name: string) => [`${value}건`, categoryLabels[name as CategoryKey] || name]}
                 />
                 {eventTypes.pocs && (
@@ -298,25 +314,27 @@ export function TimelineTrendPanel({
             </ResponsiveContainer>
           )}
         </div>
-        <table className="sr-only">
-          <caption>{unitNames[groupBy]} PoC·양산 건수</caption>
-          <thead>
-            <tr>
-              <th scope="col">{unitTitles[groupBy]}</th>
-              <th scope="col">PoC(건)</th>
-              <th scope="col">양산(건)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {chartData.map((row) => (
-              <tr key={row.label}>
-                <th scope="row">{row.label}</th>
-                <td>{row.pocs}건</td>
-                <td>{row.productions}건</td>
+        {eventsLabel && (
+          <table className="sr-only">
+            <caption>{unitNames[groupBy]} {eventsLabel} 건수</caption>
+            <thead>
+              <tr>
+                <th scope="col">{unitTitles[groupBy]}</th>
+                {eventTypes.pocs && <th scope="col">PoC(건)</th>}
+                {eventTypes.productions && <th scope="col">양산(건)</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {chartData.map((row) => (
+                <tr key={row.key}>
+                  <th scope="row">{row.fullLabel}</th>
+                  {eventTypes.pocs && <td>{row.pocs}건</td>}
+                  {eventTypes.productions && <td>{row.productions}건</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {/* 아래: 신규 제품 수 */}
@@ -342,7 +360,9 @@ export function TimelineTrendPanel({
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis
-                dataKey="label"
+                dataKey="key"
+                ticks={tickKeys}
+                tickFormatter={tickLabelOf}
                 tick={TICK_STYLE}
                 axisLine={{ stroke: '#cbd5e1' }}
                 tickLine={false}
@@ -361,6 +381,7 @@ export function TimelineTrendPanel({
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
                 labelStyle={TOOLTIP_LABEL_STYLE}
+                labelFormatter={tooltipLabel}
                 formatter={(value: number, name: string) => [`${value}개`, categoryLabels[name as CategoryKey] || name]}
               />
               <Bar dataKey="newProducts" fill={categoryColors.newProducts} radius={[4, 4, 0, 0]} maxBarSize={40} />
@@ -377,15 +398,16 @@ export function TimelineTrendPanel({
           </thead>
           <tbody>
             {chartData.map((row) => (
-              <tr key={row.label}>
-                <th scope="row">{row.label}</th>
+              <tr key={row.key}>
+                <th scope="row">{row.fullLabel}</th>
                 <td>{row.newProducts}개</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="text-[11px] text-ink-500 mt-1">
-          신규 제품은 발표 연도 기준입니다. 월·분기 단위는 연간 값을 배분한 값입니다.
+          {NEW_PRODUCT_NOTE}
+          {partialNote ? ` ${partialNote}` : ''}
         </p>
       </div>
 

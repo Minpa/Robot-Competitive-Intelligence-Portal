@@ -48,7 +48,8 @@ describe('TimelineTrendPanel', () => {
     const html = render({});
     expect(html).toContain('PoC·양산 건수와 신규 제품 수 추이');
     expect(html).toContain('위 그림은 PoC·양산 건수, 아래 그림은 신규 제품 수입니다.');
-    expect(html).toContain('신규 제품은 발표 연도 기준입니다. 월·분기 단위는 연간 값을 배분한 값입니다.');
+    expect(html).toContain('신규 제품은 발표 연도만 알려져 있어, 월·분기 단위 값은 연간 값을 나눠 담은 추정치입니다. 연 단위 값은 실제 발표 수와 같습니다.');
+    expect(html).not.toContain('한 해 전체 값입니다');
   });
 
   it('두 그림에 role=img 와 aria-label 이 있습니다', () => {
@@ -75,6 +76,19 @@ describe('TimelineTrendPanel', () => {
     expect(html).toContain('<td>12개</td>');
     expect(html).toContain('PoC(건)');
     expect(html).toContain('신규 제품(개)');
+  });
+
+  it('표의 행 머리글은 연도를 포함하고 key 가 겹치지 않습니다', () => {
+    const html = render({});
+    expect(html).toContain('<th scope="row">2023년</th>');
+    expect(html).toContain('<th scope="row">2025년</th>');
+  });
+
+  it('연 단위에서 서버가 준 연간 값이 있으면 그 값을 표에 씁니다', () => {
+    const data = makeData().map((x) => ({ ...x, yearlyNewProducts: 7 }));
+    const html = render({ data });
+    expect(html).toContain('<td>7개</td>');
+    expect(html).not.toContain('<td>12개</td>');
   });
 
   it('이중 축과 옛 색을 쓰지 않습니다', () => {

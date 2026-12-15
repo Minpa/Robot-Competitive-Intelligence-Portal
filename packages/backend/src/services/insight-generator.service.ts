@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
 import { db, humanoidRobots, companies, articles, applicationCases, workforceData, bodySpecs, computingSpecs } from '../db/index.js';
 import { sql, desc, gte, and, eq, count } from 'drizzle-orm';
+import { allocateYearlyProducts } from './timeline-product-allocation.js';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -34,6 +35,8 @@ export interface TimelineTrendData {
   year: number;
   eventCount: number;
   newProducts: number;
+  /** 그 달이 속한 해의 발표 로봇 수(달력 연도 전체 값). 월·분기 값은 이 값을 나눠 담은 추정치 */
+  yearlyNewProducts: number;
   investments: number;
   pocs: number;
   productions: number;
@@ -408,24 +411,9 @@ ${contextData.recentCases.map(c => `- ${c.robot} (${c.company}): ${c.status} - $
       const month = monthStart.getMonth();
       const monthKey = `${year}-${month}`;
 
-      // 신규 제품: 연도별 로봇 수를 월별로 분배
-      let monthlyCount = 0;
+      // 신규 제품: 연도별 로봇 수를 월별로 분배(배분 합계는 항상 연간 값과 같다)
       const yearlyCount = yearlyRobotCount[year] || 0;
-      if (yearlyCount > 0) {
-        if (yearlyCount <= 3) {
-          // 3개 이하: 1월에 모두 배치
-          monthlyCount = month === 0 ? yearlyCount : 0;
-        } else {
-          // 4개 이상: 분기별 가중치로 분배하되, 분기 첫 달에 집중
-          const quarterWeights = [0.35, 0.25, 0.15, 0.25];
-          const quarter = Math.floor(month / 3);
-          const quarterMonth = month % 3;
-          if (quarterMonth === 0) {
-            const quarterWeight = quarterWeights[quarter] ?? 0.25;
-            monthlyCount = Math.max(1, Math.round(yearlyCount * quarterWeight));
-          }
-        }
-      }
+      const monthlyCount = allocateYearlyProducts(yearlyCount)[month] ?? 0;
 
       // 이벤트 수 집계 (pilot + poc + production + concept + articles)
       const cases = casesByMonth.get(monthKey) || { pilot: 0, poc: 0, production: 0, concept: 0 };
@@ -440,6 +428,7 @@ ${contextData.recentCases.map(c => `- ${c.robot} (${c.company}): ${c.status} - $
         year,
         eventCount: pocs + productions + cases.concept + investments,
         newProducts: monthlyCount,
+        yearlyNewProducts: yearlyCount,
         investments,
         pocs,
         productions,
