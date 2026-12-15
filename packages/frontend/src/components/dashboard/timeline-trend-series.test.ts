@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import {
   buildTimelineSeries,
   activeEventLabel,
@@ -12,6 +14,9 @@ import {
   yearNewProductsOf,
   hasYearlyValues,
   POPUP_FOOTNOTE,
+  SMALL_YEARLY_MAX_NOTE,
+  tickExtent,
+  DEFAULT_TICK_EDGES,
   type TimelineEvent,
   type GroupBy,
   type PeriodFilter,
@@ -172,6 +177,49 @@ describe('selectTicks', () => {
     }
   });
 
+  it('끝 달 12종 × 폭 5종 × 기간 5종 × 월·분기: 글자가 가장자리 밖으로 나가지 않고, 겹치지 않으며, 연도 눈금이 있습니다', () => {
+    let checked = 0;
+    for (let endMonth = 1; endMonth <= 12; endMonth++) {
+      // 2026-endMonth 에서 끝나는 36개월
+      const data = months(((2026 - 2023) * 12 + endMonth) - 36, 36);
+      for (const u of ['month', 'quarter'] as GroupBy[]) {
+        for (const p of PERIODS) {
+          const items = buildTimelineSeries(data, p, u);
+          for (const w of WIDTHS) {
+            const plot = w - DEFAULT_TICK_EDGES.left - DEFAULT_TICK_EDGES.right;
+            const t = selectTicks(items, u, plot);
+            const ctx = `끝 ${endMonth}월 ${u} ${p} 폭 ${w}`;
+            const slot = plot / items.length;
+            const idx = (k: string) => items.findIndex(x => x.key === k);
+            expect(t.length, ctx).toBeGreaterThan(0);
+            expect(t.some(x => /^\d{2}년/.test(x.label)), ctx).toBe(true);
+            let prevEnd = -Infinity;
+            for (const x of t) {
+              const [a, b] = tickExtent((idx(x.key) + 0.5) * slot, x.label, x.align);
+              expect(a, `${ctx} ${x.label} 왼쪽`).toBeGreaterThanOrEqual(-DEFAULT_TICK_EDGES.left);
+              expect(b, `${ctx} ${x.label} 오른쪽`).toBeLessThanOrEqual(plot + DEFAULT_TICK_EDGES.right);
+              expect(a - prevEnd, `${ctx} ${x.label} 겹침`).toBeGreaterThanOrEqual(6 - 1e-9);
+              prevEnd = b;
+            }
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBe(12 * 2 * 5 * 5);
+  });
+
+  it('1월에 끝나는 36개월 월별 387px 카드: 마지막 눈금은 연도만 쓰거나 오른쪽에 붙여 잘리지 않습니다', () => {
+    const items = buildTimelineSeries(months(((2026 - 2023) * 12 + 1) - 36, 36), '36m', 'month');
+    const plot = 387 - 36 - 8;
+    const t = selectTicks(items, 'month', plot);
+    const last = t[t.length - 1];
+    expect(last.key).toBe('2026-01');
+    expect(last.label.startsWith('26년')).toBe(true);
+    const [, b] = tickExtent((35 + 0.5) * (plot / 36), last.label, last.align, 1.12);
+    expect(b).toBeLessThanOrEqual(plot + 8);
+  });
+
   it('빈 배열은 눈금이 없습니다', () => {
     expect(selectTicks([], 'month', 300)).toEqual([]);
   });
@@ -250,7 +298,7 @@ describe('신규 제품 연 단위 값', () => {
       expect(t).not.toMatch(/\?|주세요/);
       expect(t.endsWith('다.')).toBe(true);
     }
-    expect(newProductNote(yearly())).toContain('분기별 고정 비율로 나눠 분기 첫 달에 담은 값이며 실제 발표 월과는 관계가 없습니다');
+    expect(newProductNote(yearly())).toContain('신규 제품은 발표 연도만 알려져 있습니다. 월·분기 단위 값은 연간 값을 분기 첫 달에 나눠 담은 값이며(연간 3개 이하는 1월에 모두 담음) 실제 발표 월과는 관계가 없습니다.');
     expect(partialYearNote([2023, 2025])).toBe('2023년, 2025년은 발표 연도 기준 한 해 전체 값입니다.');
   });
 });
@@ -298,10 +346,21 @@ describe('팝업', () => {
     expect(part.newProducts).toBe(4);
   });
 
-  it('연간 값이 없는 옛 응답에서는 응답에 있는 그 해의 월 값을 더합니다', () => {
+  it('연간 값이 없는 옛 응답에서는 신규 제품 숫자를 내지 않습니다(목록 보기만)', () => {
     const old = data.map(({ yearlyNewProducts: _y, ...r }) => r);
-    expect(yearNewProductsOf(old, 2025)).toBe(8);
+    expect(yearNewProductsOf(old, 2025)).toBeNull();
     expect(yearNewProductsOf(data, 2025)).toBe(9);
+    const bar = buildTimelineSeries(old, '24m', 'month')[3];
+    expect(categoryPopupModel(bar, 'month', old).newProducts).toBeNull();
+    expect(categoryPopupModel(bar, 'month', old).title).toBe('2025년 전체 · 카테고리 선택');
+  });
+
+  it('안내문의 3개 규칙은 서버 상수와 같습니다', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../../../../backend/src/services/timeline-product-allocation.ts'), 'utf8');
+    const m = /SMALL_YEARLY_MAX\s*=\s*(\d+)/.exec(src);
+    expect(m).not.toBeNull();
+    expect(SMALL_YEARLY_MAX_NOTE).toBe(Number(m![1]));
+    expect(newProductNote([])).toContain(`연간 ${m![1]}개 이하는 1월에 모두 담음`);
   });
 
   it('금지어가 없습니다', () => {
