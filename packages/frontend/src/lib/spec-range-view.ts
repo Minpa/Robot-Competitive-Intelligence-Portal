@@ -48,9 +48,14 @@ export const vendorText = (n: number): string => `공급사 ${joinUnit(String(n)
 export const moreText = (rest: number): string => `나머지 ${countText(rest)} 더 보기`;
 export const lessText = '처음 10종만 보기';
 
+/** 이웃한 같은 낱말은 한 번만 읽히게 한다('핸드 핸드 자유도' → '핸드 자유도') */
+function dropRepeatedWords(text: string): string {
+  return text.split(/\s+/).filter((w, i, all) => w !== '' && w !== all[i - 1]).join(' ');
+}
+
 /** 막대의 aria-label — 같은 정보가 오른쪽 글자로도 보인다. 예: '준직접 구동(QDD) 피크 토크 14.6~360 Nm, 중앙값 80 Nm' */
 export function barAriaLabel(metric: Pick<RowMetric, 'label' | 'groupBy'>, group: Pick<SpecRangeGroup, 'label' | 'rangeText' | 'medianText'>): string {
-  const subject = metric.groupBy === 'torqueClass' ? `피크 토크 ${group.label} 급 ${metric.label}` : `${group.label} ${metric.label}`;
+  const subject = dropRepeatedWords(metric.groupBy === 'torqueClass' ? `피크 토크 ${group.label} 급 ${metric.label}` : `${group.label} ${metric.label}`);
   const median = group.medianText ? `, ${SPEC_RANGE_TEXT.medianLabel} ${group.medianText}` : '';
   return `${subject} ${group.rangeText}${median}`;
 }
@@ -70,6 +75,27 @@ export function visibleEvidence(list: readonly SpecRangeEvidence[], showAll: boo
 export function activeMetric(res: SpecRangeResponse, tab: SpecRangeTab, metricId: string): SpecRangeMetric {
   if (tab === 'hand') return res.hand.metric;
   return res.actuator.metrics.find((m) => m.id === metricId) ?? res.actuator.metrics[0]!;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const isGroup = (g: unknown): boolean => isObj(g) && Array.isArray(g.evidence) && typeof g.label === 'string' && typeof g.rangeText === 'string' && typeof g.n === 'number';
+const isMetric = (m: unknown): boolean => isObj(m) && typeof m.headline === 'string' && typeof m.label === 'string' && Array.isArray(m.groups) && m.groups.every(isGroup);
+
+/** 응답이 화면을 그릴 수 있는 모양인가 — 아니면 구역만 오류 문구로 떨어뜨린다(페이지 나머지는 유지) */
+export function isUsableSpecRange(res: unknown): res is SpecRangeResponse {
+  if (!isObj(res) || !isObj(res.actuator) || !isObj(res.hand) || !isObj(res.text)) return false;
+  const a = res.actuator;
+  const h = res.hand;
+  return (
+    Array.isArray(a.metrics) &&
+    a.metrics.length > 0 &&
+    a.metrics.every(isMetric) &&
+    Array.isArray(a.methodLines) &&
+    isMetric(h.metric) &&
+    isGroup(h.gripForce) &&
+    Array.isArray(h.methodLines) &&
+    typeof h.coverageText === 'string'
+  );
 }
 
 export function methodLinesOf(res: SpecRangeResponse, tab: SpecRangeTab): string[] {

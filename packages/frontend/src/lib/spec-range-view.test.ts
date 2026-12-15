@@ -25,6 +25,13 @@ describe('number and unit text', () => {
   });
 });
 
+describe('aria-label has no repeated words', () => {
+  it('hand type and grip force rows read each word once', () => {
+    expect(barAriaLabel({ label: '핸드 자유도', groupBy: 'handType' }, { label: '다지형 핸드', rangeText: '11~25개', medianText: null })).toBe('다지형 핸드 자유도 11~25개');
+    expect(barAriaLabel({ label: '파지력', groupBy: 'handType' }, { label: '파지력', rangeText: '80~200 N', medianText: '120 N' })).toBe('파지력 80~200 N, 중앙값 120 N');
+  });
+});
+
 describe('aria-label of a bar', () => {
   it('names the group, the metric, the range and the median in text', () => {
     const peak = R.actuator.metrics[0]!;

@@ -1,7 +1,7 @@
 /**
  * 공개 사양 범위 막대 조립 — DB 행(원시) → 응답 (순수: DB·네트워크·시계 접근 없음, 시각은 인자로 받는다).
  *
- *  - 액추에이터: 공급사와 정규화한 이름이 같은 제품은 한 건으로 센다. LG 계열, 예측 로봇 전용, 신뢰 등급 D 이하,
+ *  - 액추에이터: 같은 공급사(회사 일반어를 뺀 이름이 같음)의 같은 제품은 한 건으로 센다. LG 계열, 예측 로봇 전용, 신뢰 등급 D 이하,
  *    감속기 단품(요구 수준 규칙 cohort), 모터 단품(이 구역 규칙)은 집단에서 뺀다.
  *  - 지표 4종: 피크 토크(구동 방식별), 정격 토크·무게·토크 밀도(피크 토크 급별). 표시선은 중앙값.
  *  - 범위(띠)는 요구 수준 쪽과 같은 rangeOfValues: 표본 8 이상 하위 10%~상위 90%, 3~7 최소~최대, 3 미만 사유만.
@@ -13,6 +13,7 @@ import type {
   SpecRangeExcluded,
   SpecRangeGroup,
   SpecRangeHandExcluded,
+  SpecRangeHandMismatch,
   SpecRangeMetric,
   SpecRangeMetricId,
   SpecRangeResponse,
@@ -35,6 +36,8 @@ export interface SpecRangeComponentRow extends Omit<RawComponentRow, 'robots'> {
 export interface SpecRangeHandSource {
   confidence: string | null;
   sourceUrl: string | null;
+  /** 출처 행의 값 원문(예: '22 DOF/손'). 자유도 비교에 쓴다 */
+  value?: string | null;
 }
 
 export interface SpecRangeHandRow {
@@ -57,6 +60,8 @@ export interface SpecRangeBuild {
   mergedPairs: MergedPair[];
   /** 합친 쌍 가운데 값이 서로 다른 것 */
   mergeConflicts: MergeConflict[];
+  /** 핸드 자유도가 출처 행 값과 달라 뺀 로봇 */
+  handMismatches: SpecRangeHandMismatch[];
 }
 
 // ── 문구 도우미 ───────────────────────────────────────────────────
@@ -98,12 +103,76 @@ interface Item {
 interface Ctx {
   rules: SpecRangeRules;
   req: RequirementRules;
+  cfg: MatchConfig;
+  /** 공급사 키 → 화면에 보일 공급사 이름 */
+  vendorNames: ReadonlyMap<string, string>;
+}
+
+// ── 공급사 이름 정규화 ────────────────────────────────────────────
+
+/** 같은 제품 판정에 쓰는 일반어 목록(규칙 파일의 vendorGenericWords, nameGenericWords) */
+export interface MatchConfig {
+  vendorGeneric: ReadonlySet<string>;
+  nameGeneric: ReadonlySet<string>;
+}
+
+export const EMPTY_MATCH_CONFIG: MatchConfig = { vendorGeneric: new Set(), nameGeneric: new Set() };
+
+export function matchConfigOf(rules: Pick<SpecRangeRules, 'vendorGenericWords' | 'nameGenericWords'>): MatchConfig {
+  return { vendorGeneric: new Set(rules.vendorGenericWords), nameGeneric: new Set(rules.nameGenericWords) };
+}
+
+function wordsOf(value: string | null | undefined): string[] {
+  if (typeof value !== 'string') return [];
+  let s = value;
+  try {
+    s = s.normalize('NFKC');
+  } catch {
+    /* 정규화 실패 시 원문 사용 */
+  }
+  return s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w !== '');
+}
+
+/**
+ * 공급사 키: 소문자·구두점 제거 후 회사 일반어(Robotics, Inc 등)를 뺀 나머지 말을 이은 것.
+ * 남는 말이 없으면 원래 이름의 정규화 형태. 'Unitree' = 'Unitree Robotics', 'Boston Dynamics' != 'Boston Robotics'.
+ */
+export function vendorKey(vendor: string | null | undefined, cfg: MatchConfig = EMPTY_MATCH_CONFIG): string {
+  const rest = wordsOf(vendor).filter((w) => !cfg.vendorGeneric.has(w));
+  return rest.length > 0 ? rest.join('') : normName(vendor);
+}
+
+/**
+ * 공급사 키별 화면 표기 — 회사 테이블에 있는 이름을 먼저, 그다음 더 긴 표기, 그래도 같으면 사전순.
+ * 후보는 부품 행의 공급사 표기와 회사 이름 가운데 키가 같은 것.
+ */
+export function vendorDisplayNames(vendors: Iterable<string | null | undefined>, companyNames: Iterable<string | null | undefined>, cfg: MatchConfig): Map<string, string> {
+  const companySet = new Set<string>();
+  for (const c of companyNames) if (typeof c === 'string' && c.trim() !== '') companySet.add(c.trim());
+  const cands = new Map<string, Set<string>>();
+  const add = (v: string | null | undefined) => {
+    if (typeof v !== 'string' || v.trim() === '') return;
+    const k = vendorKey(v, cfg);
+    if (k === '') return;
+    const set = cands.get(k) ?? new Set<string>();
+    set.add(v.trim());
+    cands.set(k, set);
+  };
+  for (const v of vendors) add(v);
+  const keys = new Set(cands.keys());
+  for (const c of companySet) if (keys.has(vendorKey(c, cfg))) add(c);
+  const out = new Map<string, string>();
+  for (const [k, set] of cands) {
+    const best = [...set].sort((a, b) => Number(companySet.has(b)) - Number(companySet.has(a)) || b.length - a.length || (a < b ? -1 : a > b ? 1 : 0))[0]!;
+    out.set(k, best);
+  }
+  return out;
 }
 
 function makeGroup(ctx: Ctx, args: { id: string; label: string; items: Item[]; unit: string; metricLabel: string; subject: string }): SpecRangeGroup {
   const { rules, req } = ctx;
   const { items, unit } = args;
-  const vendors = new Set(items.map((i) => normName(i.vendor)).filter((v) => v !== ''));
+  const vendors = new Set(items.map((i) => vendorKey(i.vendor, ctx.cfg)).filter((v) => v !== ''));
   const evidence: SpecRangeEvidence[] = [...items]
     .sort((a, b) => b.value - a.value || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || (a.id < b.id ? -1 : 1))
     .map((i) => ({
@@ -198,8 +267,8 @@ function metricValue(p: SpecProduct, field: 'maxTorqueNm' | 'ratedTorqueNm' | 'w
   return v !== null && Number.isFinite(v) && v > 0 ? v : null;
 }
 
-function toItem(x: Prepared, value: number): Item {
-  return { id: x.row.id, name: x.row.name, vendor: x.row.vendor, value, confidence: x.product.confidence, sourceUrl: x.sourceUrl, robots: x.robots, detail: null };
+function toItem(ctx: Ctx, x: Prepared, value: number): Item {
+  return { id: x.row.id, name: x.row.name, vendor: ctx.vendorNames.get(vendorKey(x.row.vendor, ctx.cfg)) ?? x.row.vendor, value, confidence: x.product.confidence, sourceUrl: x.sourceUrl, robots: x.robots, detail: null };
 }
 
 const VERSION_TOKEN_RE = /^(v\d+(\.\d+)*|kv\d+)$/;
@@ -234,10 +303,10 @@ const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [.
 export type VendorRobotTokens = ReadonlyMap<string, ReadonlySet<string>>;
 
 /** 모든 로봇 행에서 회사별 로봇 이름 토큰을 모은다 */
-export function vendorRobotTokens(hands: readonly Pick<SpecRangeHandRow, 'robotName' | 'companyName'>[]): VendorRobotTokens {
+export function vendorRobotTokens(hands: readonly Pick<SpecRangeHandRow, 'robotName' | 'companyName'>[], cfg: MatchConfig = EMPTY_MATCH_CONFIG): VendorRobotTokens {
   const out = new Map<string, Set<string>>();
   for (const h of hands) {
-    const key = normName(h.companyName);
+    const key = vendorKey(h.companyName, cfg);
     if (!key) continue;
     const set = out.get(key) ?? new Set<string>();
     for (const t of h.robotName.replace(/\([^)]*\)/g, ' ').split(/[\s/]+/)) {
@@ -251,11 +320,12 @@ export function vendorRobotTokens(hands: readonly Pick<SpecRangeHandRow, 'robotN
 
 /**
  * 이름에서 괄호 안 설명, 공급사 이름 토큰, 그 공급사 로봇 이름 토큰을 뺀 나머지(부위·형태어는 남긴다)를 정렬해 이은 키.
- * 남는 말이 없으면 null.
+ * 남는 말 가운데 일반어(actuator, motor, joint 등)가 아닌 구별 말이 하나도 없으면 null.
  */
-export function residualName(row: Pick<SpecRangeComponentRow, 'name' | 'vendor'>, robotTokens: VendorRobotTokens): string | null {
-  const skip = new Set<string>(robotTokens.get(normName(row.vendor)) ?? []);
+export function residualName(row: Pick<SpecRangeComponentRow, 'name' | 'vendor'>, robotTokens: VendorRobotTokens, cfg: MatchConfig = EMPTY_MATCH_CONFIG): string | null {
+  const skip = new Set<string>(robotTokens.get(vendorKey(row.vendor, cfg)) ?? []);
   for (const t of (row.vendor ?? '').split(/\s+/)) skip.add(normName(t));
+  for (const w of cfg.vendorGeneric) skip.add(w);
   skip.delete('');
   const rest = row.name
     .replace(/\([^)]*\)/g, ' ')
@@ -263,28 +333,28 @@ export function residualName(row: Pick<SpecRangeComponentRow, 'name' | 'vendor'>
     .map(normName)
     .filter((t) => t !== '' && !skip.has(t))
     .sort();
-  return rest.length > 0 ? rest.join(' ') : null;
+  return rest.some((t) => !cfg.nameGeneric.has(t)) ? rest.join(' ') : null;
 }
 
 const unknownType = (t: string | null): boolean => t === null || t === 'unknown';
 
 /**
- * 같은 제품인가: 같은 공급사이고
+ * 같은 제품인가: 같은 공급사(공급사 키가 같음, vendorKey)이고
  *  (가) 정규화한 이름이 같거나,
  *  (나) 모델 코드 집합이 같거나 한쪽이 다른 쪽의 부분집합 (코드가 없으면 해당 없음), 또는
- *  (다) 공급사·그 회사 로봇 이름·괄호 설명을 뺀 나머지 말이 같고(rotary, linear 같은 형태어는 남김), 구동 방식이 같거나 한쪽이 미상이고,
+ *  (다) 공급사·그 회사 로봇 이름·괄호 설명을 뺀 나머지 말이 같고(rotary, linear 같은 형태어는 남기며, 일반어만 남으면 해당 없음), 구동 방식이 같거나 한쪽이 미상이고,
  *      피크 토크가 같거나 한쪽이 없고, 정확히 한쪽만 로봇에 연결된 부품(다른 쪽은 카탈로그 항목)일 때.
  */
-export function sameProduct(a: SpecRangeComponentRow, b: SpecRangeComponentRow, robotTokens: VendorRobotTokens = new Map()): boolean {
-  if (normName(a.vendor) !== normName(b.vendor)) return false;
+export function sameProduct(a: SpecRangeComponentRow, b: SpecRangeComponentRow, robotTokens: VendorRobotTokens = new Map(), cfg: MatchConfig = EMPTY_MATCH_CONFIG): boolean {
+  if (vendorKey(a.vendor, cfg) !== vendorKey(b.vendor, cfg)) return false;
   if (normName(a.name) === normName(b.name)) return true;
   if (!normName(a.vendor)) return false;
   const ca = modelCodes(a);
   const cb = modelCodes(b);
   if (ca.size > 0 && cb.size > 0 && (isSubset(ca, cb) || isSubset(cb, ca))) return true;
   if ((a.robots.length > 0) === (b.robots.length > 0)) return false;
-  const ra = residualName(a, robotTokens);
-  if (ra === null || ra !== residualName(b, robotTokens)) return false;
+  const ra = residualName(a, robotTokens, cfg);
+  if (ra === null || ra !== residualName(b, robotTokens, cfg)) return false;
   const pa = toSpecProduct(a as unknown as RawComponentRow);
   const pb = toSpecProduct(b as unknown as RawComponentRow);
   if (!unknownType(pa.actuatorType) && !unknownType(pb.actuatorType) && pa.actuatorType !== pb.actuatorType) return false;
@@ -316,11 +386,11 @@ const CONFLICT_METRICS: [SpecRangeMetricId, 'maxTorqueNm' | 'ratedTorqueNm' | 'w
  * 같은 제품은 한 건으로 합친다 — 대표는 신뢰 등급이 높은 쪽, 같으면 출처 주소가 있는 쪽, 같으면 카탈로그(로봇에 연결되지 않은) 쪽, 그래도 같으면 id 순.
  * 적용 로봇은 합친다. 한 묶음에 들어가려면 그 묶음의 모든 항목과 같은 제품이어야 한다(A=B, B=C 라고 A=C 로 이어 붙이지 않는다).
  */
-export function dedupeComponents(rows: readonly SpecRangeComponentRow[], robotTokens: VendorRobotTokens = new Map()): { rows: SpecRangeComponentRow[]; duplicate: number; merges: MergedPair[]; conflicts: MergeConflict[] } {
+export function dedupeComponents(rows: readonly SpecRangeComponentRow[], robotTokens: VendorRobotTokens = new Map(), cfg: MatchConfig = EMPTY_MATCH_CONFIG): { rows: SpecRangeComponentRow[]; duplicate: number; merges: MergedPair[]; conflicts: MergeConflict[] } {
   const sorted = [...rows].sort(byIdThenName);
   const clusters: SpecRangeComponentRow[][] = [];
   for (const r of sorted) {
-    const hit = clusters.find((c) => c.every((m) => sameProduct(m, r, robotTokens)));
+    const hit = clusters.find((c) => c.every((m) => sameProduct(m, r, robotTokens, cfg)));
     if (hit) hit.push(r);
     else clusters.push([r]);
   }
@@ -352,7 +422,7 @@ export function dedupeComponents(rows: readonly SpecRangeComponentRow[], robotTo
 
 function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robotTokens: VendorRobotTokens): { actuator: SpecRangeResponse['actuator']; merges: MergedPair[]; conflicts: MergeConflict[] } {
   const { rules, req } = ctx;
-  const { rows, duplicate, merges, conflicts } = dedupeComponents(rawRows, robotTokens);
+  const { rows, duplicate, merges, conflicts } = dedupeComponents(rawRows, robotTokens, ctx.cfg);
   const excluded: SpecRangeExcluded = { lg: 0, predicted: 0, lowConfidence: 0, gearOnly: 0, motorOnly: 0, duplicate, unknownType: 0, noPeakTorque: 0 };
   const kept: Prepared[] = [];
   for (const row of rows) {
@@ -393,7 +463,7 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robo
         const t = x.product.actuatorType;
         if (!t || t === 'unknown') continue;
         const v = metricValue(x.product, m.field)!;
-        byType.set(t, [...(byType.get(t) ?? []), toItem(x, v)]);
+        byType.set(t, [...(byType.get(t) ?? []), toItem(ctx, x, v)]);
       }
       groups = [...byType.entries()]
         .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
@@ -404,7 +474,7 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robo
         for (const x of withPeak) {
           if (classOf(rules, x.product.maxTorqueNm!) !== c.id) continue;
           const v = metricValue(x.product, m.field);
-          if (v !== null) items.push(toItem(x, v));
+          if (v !== null) items.push(toItem(ctx, x, v));
         }
         return makeGroup(ctx, { id: c.id, label: c.label, items, unit: m.unit, metricLabel: m.label, subject: '제품' });
       });
@@ -429,12 +499,23 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robo
 
 // ── 핸드 ──────────────────────────────────────────────────────────
 
-function buildHand(ctx: Ctx, rows: readonly SpecRangeHandRow[]): { hand: SpecRangeResponse['hand']; below: number } {
+/** 출처 행 값 글자에서 자유도 숫자를 읽는다('4 DOF 그리퍼' → 4, '22' → 22). 읽을 수 없으면 null */
+export function readDofFromSource(text: string | null | undefined): number | null {
+  if (typeof text !== 'string') return null;
+  const m = /\d+(?:\.\d+)?/.exec(text);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function buildHand(ctx: Ctx, rows: readonly SpecRangeHandRow[]): { hand: SpecRangeResponse['hand']; below: number; mismatches: SpecRangeHandMismatch[] } {
   const { rules, req } = ctx;
-  const excluded: SpecRangeHandExcluded = { lg: 0, predicted: 0, noSource: 0, lowConfidence: 0, unknownType: 0, noDof: 0 };
+  const excluded: SpecRangeHandExcluded = { lg: 0, predicted: 0, noSource: 0, valueMismatch: 0, lowConfidence: 0, unknownType: 0, noDof: 0 };
   const typeIds = new Set(rules.hand.types.map((t) => t.id));
   const pool: SpecRangeHandRow[] = [];
   let below = 0;
+  const mismatches: SpecRangeHandMismatch[] = [];
+  const isNum = (v: number | null): v is number => v !== null && Number.isFinite(v) && v > 0;
   for (const r of [...rows].sort((a, b) => (a.robotId < b.robotId ? -1 : a.robotId > b.robotId ? 1 : 0))) {
     if (isExcludedVendor(r.companyName, req)) {
       excluded.lg += 1;
@@ -456,6 +537,15 @@ function buildHand(ctx: Ctx, rows: readonly SpecRangeHandRow[]): { hand: SpecRan
     if (!r.handType || !typeIds.has(r.handType)) {
       excluded.unknownType += 1;
       continue;
+    }
+    // 표시할 값이 출처 행의 값과 같아야 출처가 확인된 로봇이다
+    if (isNum(r.handDof)) {
+      const sourceDof = readDofFromSource(r.source.value);
+      if (sourceDof === null || sourceDof !== r.handDof) {
+        excluded.valueMismatch += 1;
+        mismatches.push({ robotId: r.robotId, robotName: r.robotName, companyName: r.companyName, sourceValueText: r.source.value ?? null, sourceDof, registeredDof: r.handDof });
+        continue;
+      }
     }
     pool.push(r);
   }
@@ -494,13 +584,13 @@ function buildHand(ctx: Ctx, rows: readonly SpecRangeHandRow[]): { hand: SpecRan
   const rangeVars = { trimMin: req.cohort.trim.minSamplesForPercentile, trimMax: req.cohort.trim.minSamplesForPercentile - 1, min: req.cohort.minSamples, p10: req.cohort.trim.lowPercentile, p90: req.cohort.trim.highPercentile };
   const methodLines = [
     t.handSource,
-    fillTemplate(t.handExcludeCount, { lg: excluded.lg, predicted: excluded.predicted, nosrc: excluded.noSource, low: excluded.lowConfidence, unk: excluded.unknownType, nodof: excluded.noDof }),
+    fillTemplate(t.handExcludeCount, { lg: excluded.lg, predicted: excluded.predicted, nosrc: excluded.noSource, mismatch: excluded.valueMismatch, low: excluded.lowConfidence, unk: excluded.unknownType, nodof: excluded.noDof }),
     fillTemplate(t.methodRange, rangeVars),
     t.handGrip,
   ];
-  const coverage = [fillTemplate(t.handCoverage, { n: dofRows.length, m: excluded.noSource })];
+  const coverage = [excluded.valueMismatch > 0 ? fillTemplate(t.handCoverageMismatch, { n: dofRows.length, m: excluded.noSource, x: excluded.valueMismatch }) : fillTemplate(t.handCoverage, { n: dofRows.length, m: excluded.noSource })];
   if (groups.some((g) => g.status === 'insufficient')) coverage.push(fillTemplate(t.handCoverageFew, { min: req.cohort.minSamples }));
-  return { hand: { metric, gripForce, excluded, coverageText: coverage.join(' '), methodLines }, below };
+  return { hand: { metric, gripForce, excluded, coverageText: coverage.join(' '), methodLines }, below, mismatches };
 }
 
 // ── 전체 ──────────────────────────────────────────────────────────
@@ -512,9 +602,12 @@ export function buildSpecRanges(
   req: RequirementRules,
   now: Date,
 ): SpecRangeBuild {
-  const ctx: Ctx = { rules, req };
-  const { actuator, merges, conflicts } = buildActuator(ctx, components, vendorRobotTokens(hands));
-  const { hand, below } = buildHand(ctx, hands);
+  const cfg = matchConfigOf(rules);
+  const companyNames = [...hands.map((h) => h.companyName), ...components.flatMap((c) => c.robots.map((r) => r.companyName))];
+  const vendorNames = vendorDisplayNames([...components.map((c) => c.vendor), ...hands.map((h) => h.companyName)], companyNames, cfg);
+  const ctx: Ctx = { rules, req, cfg, vendorNames };
+  const { actuator, merges, conflicts } = buildActuator(ctx, components, vendorRobotTokens(hands, cfg));
+  const { hand, below, mismatches } = buildHand(ctx, hands);
   return {
     response: {
       schemaVersion: SPEC_RANGE_SCHEMA_VERSION,
@@ -527,5 +620,6 @@ export function buildSpecRanges(
     handDofBelowFingers: below,
     mergedPairs: merges,
     mergeConflicts: conflicts,
+    handMismatches: mismatches,
   };
 }

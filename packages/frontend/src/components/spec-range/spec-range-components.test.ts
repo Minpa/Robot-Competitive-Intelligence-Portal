@@ -12,7 +12,8 @@ import sample from '@/test/fixtures/spec-range.sample.json';
 import type { SpecRangeResponse } from '@/types/spec-range';
 import { SpecRangeEvidence } from './SpecRangeEvidence';
 import { SpecRangeRow } from './SpecRangeRow';
-import { SpecRangeView } from './SpecRangeSection';
+import { SpecRangeBoundary, SpecRangeView } from './SpecRangeSection';
+import { isUsableSpecRange } from '@/lib/spec-range-view';
 
 const R = sample as unknown as SpecRangeResponse;
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
@@ -56,7 +57,7 @@ describe('SpecRangeView first render (actuator, peak torque)', () => {
 
 describe('SpecRangeView hand tab sentences', () => {
   it('the fixture carries the coverage sentence with the excluded count, and the section file renders it under the intro', () => {
-    expect(R.hand.coverageText).toBe(`출처가 확인된 로봇 ${R.hand.metric.groups.reduce((a, g) => a + g.n, 0)}종만 담았습니다. 출처가 기록되지 않은 로봇 ${R.hand.excluded.noSource}종은 넣지 않았습니다. 3종 미만인 묶음은 범위 없이 사유만 적었습니다.`);
+    expect(R.hand.coverageText).toBe(`출처가 확인된 로봇 ${R.hand.metric.groups.reduce((a, g) => a + g.n, 0)}종만 담았습니다. 출처가 기록되지 않은 로봇 ${R.hand.excluded.noSource}종${R.hand.excluded.valueMismatch > 0 ? `과 출처 값이 달라 확인이 필요한 로봇 ${R.hand.excluded.valueMismatch}종` : ''}은 넣지 않았습니다. 3종 미만인 묶음은 범위 없이 사유만 적었습니다.`);
     const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'SpecRangeSection.tsx'), 'utf-8');
     expect(src).toContain('data.hand.coverageText');
     expect(src).toContain('data.text.handIntro');
@@ -127,5 +128,38 @@ describe('colors and links', () => {
     const src = files.join('\n');
     expect(src).toContain('target="_blank"');
     expect(src).toContain("EXTERNAL_LINK_REL = 'noopener noreferrer'");
+  });
+});
+
+describe('a malformed response leaves only this section in the error state', () => {
+  const clone = () => JSON.parse(JSON.stringify(R)) as SpecRangeResponse;
+  it('accepts the real response shape', () => {
+    expect(isUsableSpecRange(R)).toBe(true);
+  });
+  it.each([
+    ['empty actuator metrics', (d: SpecRangeResponse) => { d.actuator.metrics = []; }],
+    ['metrics not an array', (d: SpecRangeResponse) => { (d.actuator as unknown as Record<string, unknown>).metrics = null; }],
+    ['a metric without groups', (d: SpecRangeResponse) => { delete (d.actuator.metrics[0] as unknown as Record<string, unknown>).groups; }],
+    ['a group without evidence', (d: SpecRangeResponse) => { delete (d.actuator.metrics[1]!.groups[0] as unknown as Record<string, unknown>).evidence; }],
+    ['no hand part', (d: SpecRangeResponse) => { delete (d as unknown as Record<string, unknown>).hand; }],
+    ['no grip force', (d: SpecRangeResponse) => { delete (d.hand as unknown as Record<string, unknown>).gripForce; }],
+    ['no method lines', (d: SpecRangeResponse) => { delete (d.actuator as unknown as Record<string, unknown>).methodLines; }],
+  ])('rejects: %s', (_l, mutate) => {
+    const d = clone();
+    mutate(d);
+    expect(isUsableSpecRange(d)).toBe(false);
+  });
+  it.each([[null], [undefined], [{}], ['x'], [[]]])('rejects a non-response value %j', (v) => {
+    expect(isUsableSpecRange(v)).toBe(false);
+  });
+  it('the section checks the response before drawing and wraps the drawing in an error boundary that falls back to the same sentence', () => {
+    const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'SpecRangeSection.tsx'), 'utf-8');
+    expect(src).toContain('isUsableSpecRange(data)');
+    expect(src).toContain('<SpecRangeBoundary>');
+    expect(SpecRangeBoundary.getDerivedStateFromError()).toEqual({ failed: true });
+    const failed = new SpecRangeBoundary({ children: null });
+    failed.state = { failed: true };
+    const html = renderToStaticMarkup(failed.render() as never);
+    expect(html).toContain('공개 사양 범위를 불러오지 못했습니다.');
   });
 });

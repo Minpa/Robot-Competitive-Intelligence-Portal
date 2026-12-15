@@ -4,12 +4,13 @@
 import { describe, it, expect } from 'vitest';
 import { loadRequirementRules } from '../../services/demand-requirement-rules.js';
 import { loadSpecRangeRules } from '../../services/spec-range-rules.js';
-import { buildSpecRanges, dedupeComponents, fillTemplate, fmtSpec, modelCodes, residualName, sameProduct, vendorRobotTokens, type SpecRangeComponentRow, type SpecRangeHandRow } from '../../services/spec-range.js';
+import { buildSpecRanges, dedupeComponents, fillTemplate, fmtSpec, matchConfigOf, modelCodes, readDofFromSource, residualName, sameProduct, vendorDisplayNames, vendorKey, vendorRobotTokens, type SpecRangeComponentRow, type SpecRangeHandRow } from '../../services/spec-range.js';
 import { wordingProblems } from '../../services/demand-shared.js';
 
 const req = loadRequirementRules();
 const rules = loadSpecRangeRules();
 const NOW = new Date('2026-01-01T00:00:00Z');
+const cfg = matchConfigOf(rules);
 const ROBOT = { id: 'r1', name: 'Robot One', dataType: 'confirmed', companyName: 'Acme' };
 
 let seq = 0;
@@ -202,12 +203,15 @@ describe('hand (reference)', () => {
   let h = 0;
   const hand = (over: Partial<SpecRangeHandRow> = {}): SpecRangeHandRow => {
     h += 1;
-    return { robotId: `h${String(h).padStart(3, '0')}`, robotName: `Bot ${h}`, companyName: `Co ${h}`, dataType: 'confirmed', handType: 'multi_finger', fingerCount: 5, handDof: 10 + h, gripForceN: null, source: { confidence: 'A', sourceUrl: 'https://example.com/h' }, ...over };
+    const row: SpecRangeHandRow = { robotId: `h${String(h).padStart(3, '0')}`, robotName: `Bot ${h}`, companyName: `Co ${h}`, dataType: 'confirmed', handType: 'multi_finger', fingerCount: 5, handDof: 10 + h, gripForceN: null, source: { confidence: 'A', sourceUrl: 'https://example.com/h' }, ...over };
+    // 출처 행의 값은 따로 정하지 않으면 등록된 자유도와 같게 둔다
+    if (row.source && row.source.value === undefined) row.source = { ...row.source, value: `${row.handDof} DOF/손` };
+    return row;
   };
   it('counts only confirmed non-LG robots whose source row is A to C, by hand type', () => {
-    const rows = [hand(), hand(), hand(), hand({ companyName: 'LG Electronics' }), hand({ dataType: 'forecast' }), hand({ source: null }), hand({ source: { confidence: 'D', sourceUrl: null } }), hand({ handType: 'none' }), hand({ handDof: null })];
+    const rows = [hand(), hand(), hand(), hand({ companyName: 'LG Electronics' }), hand({ dataType: 'forecast' }), hand({ source: null }), hand({ source: { confidence: 'D', sourceUrl: null, value: '11' } }), hand({ handType: 'none' }), hand({ handDof: null })];
     const r = build([], rows).response.hand;
-    expect(r.excluded).toEqual({ lg: 1, predicted: 1, noSource: 1, lowConfidence: 1, unknownType: 1, noDof: 1 });
+    expect(r.excluded).toEqual({ lg: 1, predicted: 1, noSource: 1, valueMismatch: 0, lowConfidence: 1, unknownType: 1, noDof: 1 });
     const multi = r.metric.groups.find((g) => g.id === 'multi_finger')!;
     expect(multi.n).toBe(3);
     expect(multi.status).toBe('ok');
@@ -323,7 +327,7 @@ describe('headline group priority', () => {
 
 describe('hand coverage sentence', () => {
   it('says how many robots are included and how many are left out for lack of a source, and mentions groups under the minimum', () => {
-    const mk = (i: number, source: boolean): SpecRangeHandRow => ({ robotId: `k${i}`, robotName: `Bot ${i}`, companyName: `Co ${i}`, dataType: 'confirmed', handType: 'multi_finger', fingerCount: 5, handDof: 10 + i, gripForceN: null, source: source ? { confidence: 'A', sourceUrl: null } : null });
+    const mk = (i: number, source: boolean): SpecRangeHandRow => ({ robotId: `k${i}`, robotName: `Bot ${i}`, companyName: `Co ${i}`, dataType: 'confirmed', handType: 'multi_finger', fingerCount: 5, handDof: 10 + i, gripForceN: null, source: source ? { confidence: 'A', sourceUrl: null, value: `${10 + i}` } : null });
     const text = build([], [mk(1, true), mk(2, true), mk(3, true), mk(4, true), mk(5, false), mk(6, false)]).response.hand.coverageText;
     expect(text).toBe('출처가 확인된 로봇 4종만 담았습니다. 출처가 기록되지 않은 로봇 2종은 넣지 않았습니다. 3종 미만인 묶음은 범위 없이 사유만 적었습니다.');
     expect(wordingProblems(text)).toEqual([]);
@@ -338,27 +342,30 @@ describe('same product by what is left after removing the vendor and its robot n
     { robotName: 'Forerunner K2 Bumblebee', companyName: 'Kepler Robotics' },
     { robotName: 'Optimus Gen 2', companyName: 'Tesla' },
     { robotName: 'Optimus V3', companyName: 'Tesla' },
-  ]);
+  ], cfg);
   const K = { id: 'k2', name: 'Forerunner K2 Bumblebee', dataType: 'confirmed', companyName: 'Kepler Robotics' };
   const T = { id: 'g2', name: 'Optimus Gen 2', dataType: 'confirmed', companyName: 'Tesla' };
   const part = (vendor: string, name: string, over: { robots?: SpecRangeComponentRow['robots']; type?: string | undefined; peak?: number | undefined } = {}) =>
     comp({ vendor, name, robots: over.robots ?? [], spec: { actuatorType: over.type, maxTorqueNm: over.peak, ratedTorqueNm: undefined, weightKg: undefined } });
 
   it('residual names keep the form words and drop vendor, robot names and parentheses', () => {
-    expect(residualName({ vendor: 'Kepler Robotics', name: 'Kepler Robotics Forerunner rotary actuator' }, tokens)).toBe('actuator rotary');
-    expect(residualName({ vendor: 'Kepler Robotics', name: 'Rotary actuator' }, tokens)).toBe('actuator rotary');
-    expect(residualName({ vendor: 'Tesla', name: 'Tesla Optimus linear actuator (3 classes)' }, tokens)).toBe('actuator linear');
-    expect(residualName({ vendor: 'Tesla', name: 'Optimus Gen 2' }, tokens)).toBeNull();
+    expect(residualName({ vendor: 'Kepler Robotics', name: 'Kepler Robotics Forerunner rotary actuator' }, tokens, cfg)).toBe('actuator rotary');
+    expect(residualName({ vendor: 'Kepler Robotics', name: 'Rotary actuator' }, tokens, cfg)).toBe('actuator rotary');
+    expect(residualName({ vendor: 'Tesla', name: 'Tesla Optimus linear actuator (3 classes)' }, tokens, cfg)).toBe('actuator linear');
+    expect(residualName({ vendor: 'Tesla', name: 'Optimus Gen 2' }, tokens, cfg)).toBeNull();
+    expect(residualName({ vendor: 'Tesla', name: 'Actuator' }, tokens, cfg)).toBeNull();
+    expect(residualName({ vendor: 'Tesla', name: 'Tesla Optimus joint motor module' }, tokens, cfg)).toBeNull();
   });
   it.each([
     ['Kepler rotary (type unknown on one side, same peak)', ['Kepler Robotics', 'Rotary actuator', { robots: [K], type: 'unknown', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { type: 'harmonic', peak: 200 }]],
     ['Tesla linear (no peak on either side)', ['Tesla', 'Optimus linear actuator (3 sizes)', { robots: [T], type: 'linear_screw' }], ['Tesla', 'Tesla Optimus linear actuator (3 classes)', { type: 'linear_screw' }]],
+    ['vendor spelling differs (Fourier vs Fourier Intelligence)', ['Fourier', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Fourier Intelligence', 'Fourier Intelligence rotary actuator', { type: 'harmonic', peak: 200 }]],
     ['one side without a peak value', ['Tesla', 'Optimus rotary actuator (3 sizes)', { robots: [T], type: 'planetary' }], ['Tesla', 'Tesla Optimus rotary actuator (3 classes)', { type: 'planetary', peak: 180 }]],
   ] as const)('merges: %s', (_l, a, b) => {
     const x = part(a[0], a[1], a[2] as never);
     const y = part(b[0], b[1], b[2] as never);
-    expect(sameProduct(x, y, tokens)).toBe(true);
-    expect(dedupeComponents([x, y], tokens).duplicate).toBe(1);
+    expect(sameProduct(x, y, tokens, cfg)).toBe(true);
+    expect(dedupeComponents([x, y], tokens, cfg).duplicate).toBe(1);
   });
   it.each([
     ['rotary vs linear of the same company', ['Tesla', 'Optimus rotary actuator (3 sizes)', { robots: [T], type: 'planetary', peak: 180 }], ['Tesla', 'Tesla Optimus linear actuator (3 classes)', { type: 'planetary', peak: 180 }]],
@@ -366,14 +373,15 @@ describe('same product by what is left after removing the vendor and its robot n
     ['different known actuator type', ['Tesla', 'Optimus rotary actuator (3 sizes)', { robots: [T], type: 'planetary', peak: 180 }], ['Tesla', 'Tesla Optimus rotary actuator (3 classes)', { type: 'harmonic', peak: 180 }]],
     ['two catalog entries', ['Kepler Robotics', 'Rotary actuator', { type: 'harmonic', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { type: 'harmonic', peak: 200 }]],
     ['two robot parts', ['Kepler Robotics', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Kepler Robotics', 'Kepler Robotics Forerunner rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }]],
-    ['different vendor spelling', ['Fourier', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Fourier Intelligence', 'Fourier Intelligence rotary actuator', { type: 'harmonic', peak: 200 }]],
+    ['vendors that only share the first word', ['Agile Robots', 'Rotary actuator', { robots: [K], type: 'harmonic', peak: 200 }], ['Agility Robotics', 'Agility Robotics rotary actuator', { type: 'harmonic', peak: 200 }]],
+    ['only a generic word is left on the robot side', ['Tesla', 'Actuator', { robots: [T], type: 'planetary', peak: 180 }], ['Tesla', 'Tesla actuator', { type: 'planetary', peak: 180 }]],
     ['nothing left but the robot name', ['Tesla', 'Optimus Gen 2', { robots: [T], peak: 180 }], ['Tesla', 'Tesla Optimus', { peak: 180 }]],
     ['arm vs leg of the same robot', ['Tesla', 'Optimus arm actuator', { robots: [T], peak: 80 }], ['Tesla', 'Tesla Optimus leg actuator', { peak: 80 }]],
   ] as const)('does not merge: %s', (_l, a, b) => {
     const x = part(a[0], a[1], a[2] as never);
     const y = part(b[0], b[1], b[2] as never);
-    expect(sameProduct(x, y, tokens)).toBe(false);
-    expect(dedupeComponents([x, y], tokens).duplicate).toBe(0);
+    expect(sameProduct(x, y, tokens, cfg)).toBe(false);
+    expect(dedupeComponents([x, y], tokens, cfg).duplicate).toBe(0);
   });
   it('buildSpecRanges derives the robot names from the robot rows', () => {
     const hand = (id: string, robotName: string, companyName: string): SpecRangeHandRow => ({ robotId: id, robotName, companyName, dataType: 'confirmed', handType: null, fingerCount: null, handDof: null, gripForceN: null, source: null });
@@ -382,5 +390,121 @@ describe('same product by what is left after removing the vendor and its robot n
     const b = buildSpecRanges(rows, [hand('x', 'Forerunner K2 Bumblebee', 'Kepler Robotics')], rules, req, NOW);
     expect(b.response.actuator.excluded.duplicate).toBe(1);
     expect(b.mergeConflicts).toEqual([]);
+  });
+});
+
+describe('vendor keys (company generic words are left out)', () => {
+  it('treats spellings of one company as one vendor', () => {
+    expect(vendorKey('Unitree', cfg)).toBe(vendorKey('Unitree Robotics', cfg));
+    expect(vendorKey('Kepler Robot', cfg)).toBe(vendorKey('Kepler Robotics', cfg));
+    expect(vendorKey('Fourier', cfg)).toBe(vendorKey('Fourier Intelligence', cfg));
+    expect(vendorKey('Agibot', cfg)).toBe(vendorKey('AGIBOT Co., Ltd.', cfg));
+    expect(vendorKey('rob-stride', cfg)).toBe(vendorKey('Rob Stride', cfg));
+  });
+  it('keeps different companies apart, including ones that share only a first word', () => {
+    expect(vendorKey('Agile Robots', cfg)).not.toBe(vendorKey('Agility Robotics', cfg));
+    expect(vendorKey('Boston Dynamics', cfg)).not.toBe(vendorKey('Boston Robotics', cfg));
+    expect(vendorKey('Boston Dynamics', cfg)).toBe('bostondynamics');
+    expect(vendorKey('Harmonic Drive', cfg)).not.toBe(vendorKey('Harmonic Robotics', cfg));
+  });
+  it('falls back to the plain normalized name when only generic words are left', () => {
+    expect(vendorKey('Robotics', cfg)).toBe('robotics');
+    expect(vendorKey(null, cfg)).toBe('');
+  });
+  it('the generic word list lives in the rules file and leaves Dynamics alone', () => {
+    expect(rules.vendorGenericWords).toEqual(expect.arrayContaining(['robotics', 'robot', 'intelligence', 'technology', 'inc', 'ltd']));
+    expect(rules.vendorGenericWords).not.toContain('dynamics');
+  });
+  it('vendor spellings merge the same product in the standard-seed shape: the catalog entry uses the company name, the robot part the short name', () => {
+    const h1 = { id: 'h1', name: 'H1', dataType: 'confirmed', companyName: 'Unitree Robotics' };
+    const robotPart = comp({ vendor: 'Unitree', name: 'M107 joint motor', robots: [h1, { ...h1, id: 'h12', name: 'H1-2' }], spec: { maxTorqueNm: 360, actuatorType: 'qdd', weightKg: 3.5 } });
+    const catalog = comp({ vendor: 'Unitree Robotics', name: 'Unitree Robotics M107 Joint Motor (H1)', spec: { maxTorqueNm: 360, actuatorType: 'qdd', weightKg: 3.5 } });
+    const other = comp({ vendor: 'Unitree', name: 'H2 leg joint motor', robots: [{ id: 'h2', name: 'H2', dataType: 'confirmed', companyName: 'Unitree Robotics' }], spec: { maxTorqueNm: 360, actuatorType: 'qdd' } });
+    expect(sameProduct(robotPart, catalog)).toBe(false);
+    expect(sameProduct(robotPart, catalog, new Map(), cfg)).toBe(true);
+    const hands: SpecRangeHandRow[] = [{ robotId: 'h1', robotName: 'H1', companyName: 'Unitree Robotics', dataType: 'confirmed', handType: null, fingerCount: null, handDof: null, gripForceN: null, source: null }];
+    const b = buildSpecRanges([robotPart, catalog, other, ...many(2, (i) => 30 + i)], hands, rules, req, NOW);
+    const qdd = b.response.actuator.metrics[0]!.groups.find((g) => g.id === 'qdd')!;
+    expect(b.response.actuator.excluded.duplicate).toBe(1);
+    expect(qdd.n).toBe(4);
+    expect(qdd.evidence.filter((e) => e.value === 360).map((e) => e.name).sort()).toEqual(['H2 leg joint motor', 'Unitree Robotics M107 Joint Motor (H1)']);
+    expect(b.mergedPairs).toHaveLength(1);
+  });
+  it('counts vendors by key and shows the company-table spelling, else the longest', () => {
+    const rows = [
+      comp({ vendor: 'Unitree', name: 'A1', spec: { maxTorqueNm: 10 } }),
+      comp({ vendor: 'Unitree Robotics', name: 'B1', spec: { maxTorqueNm: 20 } }),
+      comp({ vendor: 'Kepler Robot', name: 'C1', spec: { maxTorqueNm: 30 } }),
+      comp({ vendor: 'Kepler Robotics', name: 'D1', spec: { maxTorqueNm: 40 } }),
+      comp({ vendor: 'Other', name: 'E1', spec: { maxTorqueNm: 50 } }),
+    ];
+    const g = peakGroup(rows)!;
+    expect(g.n).toBe(5);
+    expect(g.vendorCount).toBe(3);
+    expect(g.basisText).toContain('공급사 3곳');
+    expect(g.evidence.map((e) => e.vendor).sort()).toEqual(['Kepler Robotics', 'Kepler Robotics', 'Other', 'Unitree Robotics', 'Unitree Robotics']);
+  });
+  it('vendorDisplayNames prefers a company-table name, then the longer one', () => {
+    expect([...vendorDisplayNames(['Kepler Robot', 'Kepler Robotics'], [], cfg).values()]).toEqual(['Kepler Robotics']);
+    expect([...vendorDisplayNames(['Kepler Robot', 'Kepler Robotics'], ['Kepler Robot'], cfg).values()]).toEqual(['Kepler Robot']);
+    expect(vendorDisplayNames(['Unitree'], ['Unitree Robotics', 'Someone Else'], cfg).get('unitree')).toBe('Unitree Robotics');
+    expect(vendorDisplayNames(['Boston Dynamics', 'Boston Robotics'], [], cfg).size).toBe(2);
+  });
+  it('does not let the normalization pull an LG vendor into the figures', () => {
+    const rows = [
+      ...many(3, (i) => 30 + i),
+      comp({ vendor: 'LG Electronics', name: 'LG one', spec: { maxTorqueNm: 400 } }),
+      comp({ vendor: 'LG', name: 'LG two', spec: { maxTorqueNm: 410 } }),
+      comp({ vendor: 'LG Robotics', name: 'LG three', robots: [ROBOT], spec: { maxTorqueNm: 420 } }),
+      comp({ vendor: 'Acme', name: 'Acme part', robots: [{ id: 'x', name: 'LG bot', dataType: 'confirmed', companyName: 'LG Electronics' }], spec: { maxTorqueNm: 430 } }),
+    ];
+    const r = build(rows).response;
+    expect(r.actuator.excluded.lg).toBe(4);
+    expect(JSON.stringify(r)).not.toMatch(/LG one|LG two|LG three|Acme part|LG Electronics/);
+  });
+});
+
+describe('over-merging guard for the remaining-name rule', () => {
+  const T = { id: 'g2', name: 'Optimus Gen 2', dataType: 'confirmed', companyName: 'Tesla' };
+  const part = (name: string, robots: SpecRangeComponentRow['robots']) => comp({ vendor: 'Tesla', name, robots, spec: { maxTorqueNm: 180, actuatorType: 'planetary' } });
+  it('a generic word alone does not merge a robot part with a catalog entry', () => {
+    expect(sameProduct(part('Actuator', [T]), part('Tesla actuator', []), new Map(), cfg)).toBe(false);
+    expect(sameProduct(part('Motor', [T]), part('Tesla joint motor', []), new Map(), cfg)).toBe(false);
+  });
+  it('a form word keeps the intended merges', () => {
+    expect(sameProduct(part('Optimus linear actuator (3 sizes)', [T]), part('Tesla Optimus linear actuator (3 classes)', []), new Map(), cfg)).toBe(true);
+  });
+});
+
+describe('hand values must match their source row', () => {
+  let n = 0;
+  const hr = (over: Partial<SpecRangeHandRow> & { src?: string | null } = {}): SpecRangeHandRow => {
+    n += 1;
+    const { src, ...rest } = over;
+    return { robotId: `m${n}`, robotName: `Mbot ${n}`, companyName: `Mco ${n}`, dataType: 'confirmed', handType: 'multi_finger', fingerCount: 5, handDof: 12, gripForceN: 90, source: { confidence: 'A', sourceUrl: null, value: src === undefined ? '12 DOF/손' : src }, ...rest };
+  };
+  it('reads the first number of the source text', () => {
+    expect([readDofFromSource('4 DOF 그리퍼'), readDofFromSource('22'), readDofFromSource('11 DOF (촉각 센서 내장)'), readDofFromSource('5지'), readDofFromSource('n/a'), readDofFromSource(''), readDofFromSource(null), readDofFromSource('0 DOF')]).toEqual([4, 22, 11, 5, null, null, null, null]);
+  });
+  it('leaves out a robot whose source value differs, counts it, lists both values, and says so in the coverage text', () => {
+    const rows = [hr(), hr(), hr(), hr({ src: '4 DOF 그리퍼', handDof: 2, handType: 'gripper' }), hr({ src: '손 있음' }), hr({ source: null })];
+    const b = build([], rows);
+    const h = b.response.hand;
+    expect(h.excluded).toMatchObject({ valueMismatch: 2, noSource: 1 });
+    expect(h.metric.groups.find((g) => g.id === 'multi_finger')!.n).toBe(3);
+    expect(h.metric.groups.find((g) => g.id === 'gripper')!.n).toBe(0);
+    expect(h.gripForce.n).toBe(3);
+    expect(b.handMismatches.map((m) => [m.robotName, m.sourceValueText, m.sourceDof, m.registeredDof])).toEqual([[rows[3]!.robotName, '4 DOF 그리퍼', 4, 2], [rows[4]!.robotName, '손 있음', null, 12]]);
+    expect(h.coverageText).toBe('출처가 확인된 로봇 3종만 담았습니다. 출처가 기록되지 않은 로봇 1종과 출처 값이 달라 확인이 필요한 로봇 2종은 넣지 않았습니다. 3종 미만인 묶음은 범위 없이 사유만 적었습니다.');
+    expect(wordingProblems(h.coverageText)).toEqual([]);
+    expect(h.methodLines.join(' ')).toContain('출처 값과 달라 제외한 로봇 2종');
+    expect(JSON.stringify(h.metric)).not.toContain(rows[3]!.robotName);
+  });
+  it('a missing registered degree of freedom is not a mismatch', () => {
+    const b = build([], [hr({ handDof: null, src: '4 DOF' })]);
+    expect(b.response.hand.excluded).toMatchObject({ valueMismatch: 0, noDof: 1 });
+  });
+  it('a source row without a value text counts as a mismatch when a value is shown', () => {
+    expect(build([], [hr({ src: null })]).response.hand.excluded.valueMismatch).toBe(1);
   });
 });

@@ -25,7 +25,7 @@ const numOrNull = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-async function loadComponentRows(): Promise<SpecRangeComponentRow[]> {
+export async function loadComponentRows(): Promise<SpecRangeComponentRow[]> {
   const rows = await db
     .select({
       id: components.id,
@@ -53,7 +53,7 @@ async function loadComponentRows(): Promise<SpecRangeComponentRow[]> {
   return [...byId.values()];
 }
 
-async function loadHandRows(): Promise<SpecRangeHandRow[]> {
+export async function loadHandRows(): Promise<SpecRangeHandRow[]> {
   const competitors = await db
     .select({ id: ciCompetitors.id, slug: ciCompetitors.slug, name: ciCompetitors.name, manufacturer: ciCompetitors.manufacturer })
     .from(ciCompetitors)
@@ -67,7 +67,7 @@ async function loadHandRows(): Promise<SpecRangeHandRow[]> {
   const sourceByCompetitor = new Map<string, SpecRangeHandSource>();
   for (const v of valueRows) {
     if (v.value === null || v.value.trim() === '') continue;
-    sourceByCompetitor.set(v.competitorId, { confidence: v.confidence ? v.confidence.trim().toUpperCase() : null, sourceUrl: v.sourceUrl ? v.sourceUrl : null });
+    sourceByCompetitor.set(v.competitorId, { confidence: v.confidence ? v.confidence.trim().toUpperCase() : null, sourceUrl: v.sourceUrl ? v.sourceUrl : null, value: v.value });
   }
   const robots = await db
     .select({
@@ -143,6 +143,7 @@ export function toAdminStatus(build: SpecRangeBuild, minSamples: number): SpecRa
     samples,
     excluded: r.actuator.excluded,
     handExcluded: r.hand.excluded,
+    handValueMismatches: build.handMismatches,
     handDofBelowFingers: build.handDofBelowFingers,
     mergedPairs: build.mergedPairs,
     mergedValueConflicts: build.mergeConflicts,

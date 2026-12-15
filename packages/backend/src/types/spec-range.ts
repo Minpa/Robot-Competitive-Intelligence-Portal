@@ -82,6 +82,8 @@ export interface SpecRangeHandExcluded {
   predicted: number;
   /** 핸드 자유도 출처 행이 없어 뺀 수 */
   noSource: number;
+  /** 출처 행의 값에서 읽은 자유도가 등록된 자유도와 달라 뺀 수 */
+  valueMismatch: number;
   /** 출처 행은 있으나 신뢰 등급이 D 이하여서 뺀 수 */
   lowConfidence: number;
   /** 손 유형을 알 수 없어 뺀 수 */
@@ -128,12 +130,26 @@ export interface SpecRangeAdminStatus {
   samples: { metric: SpecRangeMetricId; group: string; label: string; n: number; vendorCount: number; status: SpecRangeStatus }[];
   excluded: SpecRangeExcluded;
   handExcluded: SpecRangeHandExcluded;
+  /** 출처 행의 값과 등록된 자유도가 달라 뺀 로봇 */
+  handValueMismatches: SpecRangeHandMismatch[];
   /** 손가락 수보다 자유도가 작은 핸드 행 수 (자동으로 빼지 않는다) */
   handDofBelowFingers: number;
   /** 같은 제품으로 보고 하나로 합친 쌍 (남긴 쪽, 합쳐진 쪽) */
   mergedPairs: SpecRangeMergedPair[];
   /** 같은 제품으로 합쳤는데 값이 서로 다른 쌍 */
   mergedValueConflicts: SpecRangeMergeConflict[];
+}
+
+export interface SpecRangeHandMismatch {
+  robotId: string;
+  robotName: string;
+  companyName: string | null;
+  /** 출처 행에 적힌 값 원문 */
+  sourceValueText: string | null;
+  /** 출처 행 값에서 읽은 자유도. 읽을 수 없으면 null */
+  sourceDof: number | null;
+  /** 등록된(hand_specs) 자유도 */
+  registeredDof: number;
 }
 
 export interface SpecRangeMergedPair {

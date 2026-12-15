@@ -12,13 +12,13 @@ import { VIEW_CACHE_CONFIGS } from '../../services/view-cache.service.js';
 import { specRangeCacheKey } from '../../services/spec-range.store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const file = path.resolve(here, '../../db/seed-data/spec-range/spec-range-rules.v2.json');
+const file = path.resolve(here, '../../db/seed-data/spec-range/spec-range-rules.v3.json');
 const raw = () => JSON.parse(fs.readFileSync(file, 'utf-8'));
 
-describe('spec-range rules v2', () => {
+describe('spec-range rules v3', () => {
   it('loads and validates', () => {
     const r = loadSpecRangeRules();
-    expect(r.version).toBe('v2');
+    expect(r.version).toBe('v3');
     expect(r.version).toBe(SPEC_RANGE_RULES_VERSION);
     expect(validateSpecRangeRules(r)).toEqual([]);
   });
@@ -61,8 +61,8 @@ describe('spec-range rules v2', () => {
     }
   });
   it('the cache key follows the schema and rules versions and is configured with a 10 minute TTL', () => {
-    expect(specRangeCacheKey()).toBe('spec-ranges:1:v2');
-    expect(Object.keys(VIEW_CACHE_CONFIGS).filter((k) => k.startsWith('spec-ranges:'))).toEqual(['spec-ranges:1:v2']);
+    expect(specRangeCacheKey()).toBe('spec-ranges:1:v3');
+    expect(Object.keys(VIEW_CACHE_CONFIGS).filter((k) => k.startsWith('spec-ranges:'))).toEqual(['spec-ranges:1:v3']);
     expect(VIEW_CACHE_CONFIGS[specRangeCacheKey()]).toEqual({ ttlMs: 600_000, staleBadge: true, fallbackType: 'cache' });
   });
 });

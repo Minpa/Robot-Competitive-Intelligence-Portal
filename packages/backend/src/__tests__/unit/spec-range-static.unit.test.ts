@@ -17,7 +17,7 @@ const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*
 const PURE = ['services/spec-range.ts', 'services/spec-range-rules.ts'];
 const IMPURE = ['services/spec-range.store.ts', 'routes/spec-range-admin.ts'];
 const TYPES = ['types/spec-range.ts'];
-const DATA = ['db/seed-data/spec-range/spec-range-rules.v2.json'];
+const DATA = ['db/seed-data/spec-range/spec-range-rules.v3.json'];
 const ALL = [...PURE, ...IMPURE, ...TYPES, ...DATA];
 const MODEL_ID_RE = /claude-[a-z0-9.-]+|gemini-[0-9a-z.-]+|gpt-[0-9a-z.-]+|\bopus[- ]?\d|\bhaiku[- ]?\d|\bsonnet[- ]?\d/i;
 

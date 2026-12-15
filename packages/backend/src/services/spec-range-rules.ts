@@ -1,7 +1,7 @@
 /**
- * 공개 사양 범위 막대 규칙 로더 — `src/db/seed-data/spec-range/spec-range-rules.v1.json` 을 읽어 zod 로 검증한다.
+ * 공개 사양 범위 막대 규칙 로더 — `src/db/seed-data/spec-range/spec-range-rules.v3.json` 을 읽어 zod 로 검증한다.
  *
- * 값 변경은 v2 파일을 새로 만들어서 하고 v1 은 고치지 않는다. 캐시 키(view-cache.service.ts)의 규칙 버전도 함께 올린다.
+ * 값 변경은 새 버전 파일을 만들어서 하고 이전 버전은 고치지 않는다. 캐시 키(view-cache.service.ts)의 규칙 버전도 함께 올린다.
  * 집단 규칙(신뢰 등급, 최소 표본, 하위·상위 백분위)은 요구 수준 규칙(requirement-rules.v1.json)의 cohort 를 읽기만 한다.
  */
 
@@ -11,13 +11,13 @@ import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { DEMAND_BANNED_WORDS } from './demand-shared.js';
 
-export const SPEC_RANGE_RULES_VERSION = 'v2';
+export const SPEC_RANGE_RULES_VERSION = 'v3';
 
 const textKeys = [
   'readHow', 'methodTitle', 'handIntro', 'insufficient', 'basisTrimmed', 'basisFull', 'basisSame',
   'leadDrive', 'leadClass', 'leadHand', 'headlineRange', 'headlineSame', 'headlineNone', 'mostWord',
   'methodSource', 'methodExclude', 'methodExcludeCount', 'methodRange', 'methodClass', 'methodUnknown', 'methodDensity',
-  'handSource', 'handExcludeCount', 'handGrip', 'noSourceUrl', 'methodDuplicate', 'handCoverage', 'handCoverageFew',
+  'handSource', 'handExcludeCount', 'handGrip', 'noSourceUrl', 'methodDuplicate', 'handCoverage', 'handCoverageMismatch', 'handCoverageFew',
 ] as const;
 
 const classSchema = z
@@ -41,6 +41,10 @@ export const specRangeRulesSchema = z
     version: z.string().min(1),
     label: z.string().min(1),
     extraExcludeIntegration: z.array(z.string().min(1)),
+    /** 공급사 이름을 비교할 때 뺄 회사 일반어(소문자). Dynamics 처럼 회사를 구별하는 말은 넣지 않는다 */
+    vendorGenericWords: z.array(z.string().regex(/^[a-z0-9]+$/)),
+    /** 같은 제품 판정에서 나머지 이름 가운데 구별력이 없는 일반어(소문자) */
+    nameGenericWords: z.array(z.string().regex(/^[a-z0-9]+$/)),
     torqueClasses: z.array(classSchema).min(2),
     /** 제목 대상 묶음 고르기: 표본이 가장 많은 묶음과 nearTie 종 이내로 가까우면 preferGroups 순서를 우선한다 */
     headlinePriority: z.object({ preferGroups: z.array(z.string().min(1)), nearTie: z.number().int().min(0).max(10) }).strict(),

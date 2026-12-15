@@ -1,8 +1,37 @@
 {
-  "version": "v2",
-  "label": "공개 사양 범위 막대 규칙 v2",
+  "version": "v3",
+  "label": "공개 사양 범위 막대 규칙 v3",
   "extraExcludeIntegration": [
     "motor_only"
+  ],
+  "vendorGenericWords": [
+    "robotics",
+    "robot",
+    "robots",
+    "intelligence",
+    "technology",
+    "technologies",
+    "tech",
+    "inc",
+    "co",
+    "ltd",
+    "corp",
+    "corporation",
+    "company",
+    "group"
+  ],
+  "nameGenericWords": [
+    "actuator",
+    "actuators",
+    "motor",
+    "motors",
+    "joint",
+    "joints",
+    "module",
+    "modules",
+    "unit",
+    "assembly",
+    "drive"
   ],
   "torqueClasses": [
     {
@@ -100,20 +129,21 @@
     "headlineSame": "{lead}의 {metric@은/는} 모두 {range}입니다",
     "headlineNone": "{metric@은/는} 공개 자료가 부족해 범위를 보이지 못했습니다",
     "mostWord": "대부분 ",
-    "methodSource": "집계 대상은 DB에 등록된 액추에이터 부품의 제조사 공개 사양이며, 같은 공급사의 같은 제품(이름 또는 모델 코드가 같음)은 한 건으로 셉니다.",
+    "methodSource": "집계 대상은 DB에 등록된 액추에이터 부품의 제조사 공개 사양이며, 같은 공급사(Robotics, Inc 같은 회사 일반어를 뺀 이름이 같음)의 같은 제품(이름 또는 모델 코드가 같음)은 한 건으로 셉니다.",
     "methodExclude": "LG 계열, 감속기 단품, 모터 단품, 신뢰 등급 D 이하는 집계에서 뺐습니다.",
     "methodExcludeCount": "뺀 제품은 LG 계열 {lg}종, 예측 로봇 전용 {predicted}종, 신뢰 등급 D 이하 또는 미표기 {low}종, 감속기 단품 {gear}종, 모터 단품 {motor}종입니다.",
     "methodRange": "범위는 표본이 {trimMin}종 이상이면 하위 {p10}%~상위 {p90}%, {min}~{trimMax}종이면 최소~최대로 잡고, {min}종 미만이면 막대 없이 사유를 적습니다.",
     "methodClass": "토크 급은 피크 토크 기준으로 {classes}의 {count}개 구간입니다. 피크 토크를 밝히지 않은 제품 {n}종은 급을 정할 수 없어 정격 토크, 무게, 토크 밀도에서 뺐습니다.",
     "methodUnknown": "구동 방식을 알 수 없는 제품 {n}종은 피크 토크의 구동 방식별 행에서 뺐습니다.",
     "methodDensity": "토크 밀도는 피크 토크를 무게로 나눈 값입니다.",
-    "handSource": "집계 대상은 DB에 확정 자료로 등록된 로봇의 핸드 자유도이며, 핸드 자유도 출처 행이 있고 신뢰 등급이 A~C인 로봇만 셉니다.",
-    "handExcludeCount": "뺀 로봇은 LG 계열 {lg}종, 예측 로봇 {predicted}종, 출처 행이 없는 로봇 {nosrc}종, 신뢰 등급 D 이하 {low}종, 손 유형 미상 {unk}종, 자유도 미기재 {nodof}종입니다.",
+    "handSource": "집계 대상은 DB에 확정 자료로 등록된 로봇의 핸드 자유도이며, 핸드 자유도 출처 행이 있고 신뢰 등급이 A~C이며 출처 행의 값이 등록된 자유도와 같은 로봇만 셉니다.",
+    "handExcludeCount": "뺀 로봇은 LG 계열 {lg}종, 예측 로봇 {predicted}종, 출처 행이 없는 로봇 {nosrc}종, 출처 값과 달라 제외한 로봇 {mismatch}종, 신뢰 등급 D 이하 {low}종, 손 유형 미상 {unk}종, 자유도 미기재 {nodof}종입니다.",
     "handGrip": "파지력은 핸드 전체를 한 묶음으로 세며 같은 범위 기준을 따릅니다.",
     "noSourceUrl": "출처 표기만 있고 주소는 확인되지 않았습니다.",
     "methodDuplicate": "같은 제품으로 보이는 {n}건은 하나로 합쳤습니다.",
     "handCoverage": "출처가 확인된 로봇 {n}종만 담았습니다. 출처가 기록되지 않은 로봇 {m}종은 넣지 않았습니다.",
-    "handCoverageFew": "{min}종 미만인 묶음은 범위 없이 사유만 적었습니다."
+    "handCoverageFew": "{min}종 미만인 묶음은 범위 없이 사유만 적었습니다.",
+    "handCoverageMismatch": "출처가 확인된 로봇 {n}종만 담았습니다. 출처가 기록되지 않은 로봇 {m}종과 출처 값이 달라 확인이 필요한 로봇 {x}종은 넣지 않았습니다."
   },
   "headlinePriority": {
     "preferGroups": [

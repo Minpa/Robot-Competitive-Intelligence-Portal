@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -10,6 +10,7 @@ import {
   SPEC_RANGE_TEXT,
   activeMetric,
   groupHeading,
+  isUsableSpecRange,
   methodLinesOf,
   type RowMetric,
   type SpecRangeTab,
@@ -132,6 +133,30 @@ export function SpecRangeView({ data }: { data: SpecRangeResponse }) {
   );
 }
 
+/** 구역 안에서 그리다 예외가 나도 페이지 나머지는 유지한다 */
+export class SpecRangeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <SpecRangeErrorBody /> : this.props.children;
+  }
+}
+
+function SpecRangeErrorBody() {
+  return (
+    <>
+      <h2 id={TITLE_ID} className="m-0 text-lg font-semibold text-ink-900">
+        {SPEC_RANGE_TEXT.kicker}
+      </h2>
+      <p className="m-0 mt-2 text-sm text-ink-600" role="status" data-testid="spec-range-error">
+        {SPEC_RANGE_TEXT.error}
+      </p>
+    </>
+  );
+}
+
 /**
  * 공개 사양 범위 구역(#spec-range) — 경쟁 제품이 액추에이터 사양(핸드는 참고)을 어디까지 공개했는지 범위 막대와 근거 목록으로 보여 준다.
  * 아래 부품 목록의 필터와 독립적으로 동작한다.
@@ -144,17 +169,12 @@ export function SpecRangeSection() {
         <p className="m-0 text-sm text-ink-600" role="status">
           {SPEC_RANGE_TEXT.loading}
         </p>
-      ) : isError || !data ? (
-        <>
-          <h2 id={TITLE_ID} className="m-0 text-lg font-semibold text-ink-900">
-            {SPEC_RANGE_TEXT.kicker}
-          </h2>
-          <p className="m-0 mt-2 text-sm text-ink-600" role="status" data-testid="spec-range-error">
-            {SPEC_RANGE_TEXT.error}
-          </p>
-        </>
+      ) : isError || !isUsableSpecRange(data) ? (
+        <SpecRangeErrorBody />
       ) : (
-        <SpecRangeView data={data} />
+        <SpecRangeBoundary>
+          <SpecRangeView data={data} />
+        </SpecRangeBoundary>
       )}
     </section>
   );
