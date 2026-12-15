@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer,
@@ -16,8 +16,13 @@ import {
   activeEventLabel,
   partialYearNote,
   partialYearsOf,
-  tickKeysOf,
-  NEW_PRODUCT_NOTE,
+  selectTicks,
+  newProductNote,
+  eventWindowNote,
+  categoryPopupModel,
+  POPUP_EVENT_HINT,
+  POPUP_FOOTNOTE,
+  type CategoryPopupModel,
   type TimelineChartItem,
   type TimelineEvent,
   type PeriodFilter,
@@ -86,12 +91,22 @@ export function TimelineTrendPanel({
   });
 
   // Category selection popup state
-  const [categoryPopup, setCategoryPopup] = useState<{
-    year: number;
-    pocs: number;
-    productions: number;
-    newProducts: number;
-  } | null>(null);
+  const [categoryPopup, setCategoryPopup] = useState<CategoryPopupModel | null>(null);
+
+  // 아래 그림의 그리는 영역 폭(눈금 선택에 쓴다). 측정 전에는 카드 폭 약 390px 를 가정한다
+  const [chartWidth, setChartWidth] = useState(0);
+  const observerRef = useRef<ResizeObserver | null>(null);
+  const measureRef = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!node) return;
+    setChartWidth(node.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setChartWidth(node.clientWidth));
+    ro.observe(node);
+    observerRef.current = ro;
+  }, []);
+  useEffect(() => () => observerRef.current?.disconnect(), []);
 
   // Drill-down state
   const [drillDownYear, setDrillDownYear] = useState<number | null>(null);
@@ -105,13 +120,9 @@ export function TimelineTrendPanel({
     const year = payload.year;
     if (!year) return;
 
-    setCategoryPopup({
-      year,
-      pocs: payload.pocs || 0,
-      productions: payload.productions || 0,
-      newProducts: payload.newProducts || 0,
-    });
-  }, []);
+    // 목록이 연도 단위로만 조회되므로 팝업은 막대가 아니라 그 연도 전체 기준으로 보여 준다
+    setCategoryPopup(categoryPopupModel(payload, groupBy, data));
+  }, [groupBy, data]);
 
   const handleCategorySelect = useCallback(async (year: number, category: CategoryKey) => {
     setCategoryPopup(null);
@@ -139,11 +150,14 @@ export function TimelineTrendPanel({
     () => buildTimelineSeries(data, periodFilter, groupBy),
     [data, periodFilter, groupBy],
   );
-  const tickLabelByKey = useMemo(() => new Map(chartData.map((x) => [x.key, x.label])), [chartData]);
-  const tickKeys = useMemo(() => tickKeysOf(chartData), [chartData]);
-  const tickLabelOf = (key: string) => tickLabelByKey.get(key) ?? key;
+  const plotWidth = (chartWidth > 0 ? chartWidth : 390) - Y_AXIS_WIDTH - CHART_MARGIN.right - CHART_MARGIN.left;
+  const ticks = useMemo(() => selectTicks(chartData, groupBy, plotWidth), [chartData, groupBy, plotWidth]);
+  const tickKeys = useMemo(() => ticks.map((t) => t.key), [ticks]);
+  const tickLabelByKey = useMemo(() => new Map(ticks.map((t) => [t.key, t.label])), [ticks]);
+  const tickLabelOf = (key: string) => tickLabelByKey.get(key) ?? '';
   const eventsLabel = activeEventLabel(eventTypes);
   const partialNote = groupBy === 'year' ? partialYearNote(partialYearsOf(chartData)) : null;
+  const windowNote = groupBy === 'year' && eventsLabel ? eventWindowNote(chartData) : null;
 
   if (isLoading) {
     return (
@@ -335,6 +349,7 @@ export function TimelineTrendPanel({
             </tbody>
           </table>
         )}
+        {windowNote && <p className="text-[11px] text-ink-500 mt-1">{windowNote}</p>}
       </div>
 
       {/* 아래: 신규 제품 수 */}
@@ -346,6 +361,7 @@ export function TimelineTrendPanel({
         <div
           role="img"
           aria-label={`${unitNames[groupBy]} 신규 제품 수 막대 차트`}
+          ref={measureRef}
           className="relative min-w-0"
           style={{ height: 150 }}
         >
@@ -366,7 +382,7 @@ export function TimelineTrendPanel({
                 tick={TICK_STYLE}
                 axisLine={{ stroke: '#cbd5e1' }}
                 tickLine={false}
-                interval={chartData.length <= 6 ? 0 : 'preserveStartEnd'}
+                interval={0}
                 minTickGap={16}
                 label={{ value: unitTitles[groupBy], position: 'insideBottom', offset: -2, fontSize: 11, fill: INK_600 }}
                 height={36}
@@ -406,7 +422,7 @@ export function TimelineTrendPanel({
           </tbody>
         </table>
         <p className="text-[11px] text-ink-500 mt-1">
-          {NEW_PRODUCT_NOTE}
+          {newProductNote(data)}
           {partialNote ? ` ${partialNote}` : ''}
         </p>
       </div>
@@ -415,9 +431,9 @@ export function TimelineTrendPanel({
       {categoryPopup && !drillDownYear && (
         <div className="absolute inset-0 z-10 bg-paper/80 rounded-xl flex items-center justify-center">
           <div className="bg-white border border-ink-200 rounded-xl p-5 shadow-2xl min-w-[240px]">
-            <div className="flex items-center justify-between mb-4">
+            <div className={`flex items-center justify-between ${categoryPopup.barNote ? 'mb-1' : 'mb-4'}`}>
               <h4 className="text-sm font-semibold text-ink-900">
-                {categoryPopup.year}년 · 카테고리 선택
+                {categoryPopup.title}
               </h4>
               <button
                 onClick={() => setCategoryPopup(null)}
@@ -426,6 +442,7 @@ export function TimelineTrendPanel({
                 <X className="w-4 h-4" />
               </button>
             </div>
+            {categoryPopup.barNote && <p className="text-[11px] text-ink-500 mb-3 max-w-[260px]">{categoryPopup.barNote}</p>}
             <div className="space-y-2">
               {(['pocs', 'productions', 'newProducts'] as CategoryKey[]).map((key) => (
                 <button
@@ -439,13 +456,14 @@ export function TimelineTrendPanel({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-ink-500">
-                      {categoryPopup[key]}{key === 'newProducts' ? '개' : '건'}
+                      {key === 'newProducts' ? `${categoryPopup.newProducts}개` : POPUP_EVENT_HINT}
                     </span>
                     <ExternalLink className="w-3 h-3 text-ink-500 group-hover:text-blue-400" />
                   </div>
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-ink-500 mt-3 max-w-[260px]">{POPUP_FOOTNOTE}</p>
           </div>
         </div>
       )}
