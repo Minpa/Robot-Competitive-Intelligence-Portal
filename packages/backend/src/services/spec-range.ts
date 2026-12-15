@@ -30,6 +30,8 @@ import type { SpecRangeRules, SpecRangeTextKey } from './spec-range-rules.js';
 export interface SpecRangeComponentRow extends Omit<RawComponentRow, 'robots'> {
   /** 이 부품을 쓰는 로봇 */
   robots: { id: string; name: string; dataType: string | null; companyName: string | null }[];
+  /** 같은 제품으로 합친 자료끼리 값이 다른 지표의 최소·최대 (합친 뒤에만 채운다) */
+  valueSpread?: Partial<Record<SpecRangeMetricId, { lo: number; hi: number }>>;
 }
 
 /** 핸드 자유도 출처 행(ci_values) — 없으면 null */
@@ -98,6 +100,7 @@ interface Item {
   sourceUrl: string | null;
   robots: { id: string; name: string }[];
   detail: string | null;
+  valueNote?: string | null;
 }
 
 interface Ctx {
@@ -185,6 +188,7 @@ function makeGroup(ctx: Ctx, args: { id: string; label: string; items: Item[]; u
       sourceUrl: i.sourceUrl,
       robots: i.robots,
       detail: i.detail,
+      valueNote: i.valueNote ?? null,
     }));
   const r = rangeOfValues(items.map((i) => i.value), req);
   const base = { id: args.id, label: args.label, n: r.n, vendorCount: vendors.size, evidence };
@@ -267,8 +271,16 @@ function metricValue(p: SpecProduct, field: 'maxTorqueNm' | 'ratedTorqueNm' | 'w
   return v !== null && Number.isFinite(v) && v > 0 ? v : null;
 }
 
-function toItem(ctx: Ctx, x: Prepared, value: number): Item {
-  return { id: x.row.id, name: x.row.name, vendor: ctx.vendorNames.get(vendorKey(x.row.vendor, ctx.cfg)) ?? x.row.vendor, value, confidence: x.product.confidence, sourceUrl: x.sourceUrl, robots: x.robots, detail: null };
+/** 합친 자료끼리 값이 다르면(화면 표기 기준) 범위와 쓴 값을 적은 한 줄. 아니면 null */
+function valueNoteOf(ctx: Ctx, x: Prepared, metricId: SpecRangeMetricId, unit: string, value: number): string | null {
+  const s = x.row.valueSpread?.[metricId];
+  if (!s || fmtSpec(s.lo) === fmtSpec(s.hi)) return null;
+  const range = withUnit(`${fmtSpec(s.lo)}~${fmtSpec(s.hi)}`, unit);
+  return fillTemplate(ctx.rules.text.valueConflictNote, { range, used: withUnit(fmtSpec(value), unit) });
+}
+
+function toItem(ctx: Ctx, x: Prepared, value: number, note: string | null = null): Item {
+  return { valueNote: note, id: x.row.id, name: x.row.name, vendor: ctx.vendorNames.get(vendorKey(x.row.vendor, ctx.cfg)) ?? x.row.vendor, value, confidence: x.product.confidence, sourceUrl: x.sourceUrl, robots: x.robots, detail: null };
 }
 
 const VERSION_TOKEN_RE = /^(v\d+(\.\d+)*|kv\d+)$/;
@@ -415,7 +427,15 @@ export function dedupeComponents(rows: readonly SpecRangeComponentRow[], robotTo
         if (a !== null && b !== null && Math.abs(a - b) > 1e-9) conflicts.push({ kept: rep.name, merged: m.name, metric: id, keptValue: Number(a.toFixed(4)), mergedValue: Number(b.toFixed(4)) });
       }
     }
-    out.push({ ...rep, robots });
+    const valueSpread: NonNullable<SpecRangeComponentRow['valueSpread']> = {};
+    if (ordered.length > 1) {
+      const products = ordered.map((m) => toSpecProduct(m as unknown as RawComponentRow));
+      for (const [id, field] of CONFLICT_METRICS) {
+        const vals = products.map((pr) => metricValue(pr, field)).filter((v): v is number => v !== null);
+        if (vals.length > 1 && Math.max(...vals) - Math.min(...vals) > 1e-9) valueSpread[id] = { lo: Math.min(...vals), hi: Math.max(...vals) };
+      }
+    }
+    out.push({ ...rep, robots, ...(Object.keys(valueSpread).length > 0 ? { valueSpread } : {}) });
   }
   return { rows: out, duplicate: rows.length - clusters.length, merges, conflicts };
 }
@@ -463,7 +483,7 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robo
         const t = x.product.actuatorType;
         if (!t || t === 'unknown') continue;
         const v = metricValue(x.product, m.field)!;
-        byType.set(t, [...(byType.get(t) ?? []), toItem(ctx, x, v)]);
+        byType.set(t, [...(byType.get(t) ?? []), toItem(ctx, x, v, valueNoteOf(ctx, x, m.id, m.unit, v))]);
       }
       groups = [...byType.entries()]
         .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
@@ -474,7 +494,7 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robo
         for (const x of withPeak) {
           if (classOf(rules, x.product.maxTorqueNm!) !== c.id) continue;
           const v = metricValue(x.product, m.field);
-          if (v !== null) items.push(toItem(ctx, x, v));
+          if (v !== null) items.push(toItem(ctx, x, v, valueNoteOf(ctx, x, m.id, m.unit, v)));
         }
         return makeGroup(ctx, { id: c.id, label: c.label, items, unit: m.unit, metricLabel: m.label, subject: '제품' });
       });
@@ -483,12 +503,14 @@ function buildActuator(ctx: Ctx, rawRows: readonly SpecRangeComponentRow[], robo
   });
 
   const t = rules.text;
+  const conflictProducts = new Set(metrics.flatMap((m) => m.groups.flatMap((g) => g.evidence.filter((e) => e.valueNote !== null).map((e) => e.componentId)))).size;
   const rangeVars = { trimMin: req.cohort.trim.minSamplesForPercentile, trimMax: req.cohort.trim.minSamplesForPercentile - 1, min: req.cohort.minSamples, p10: req.cohort.trim.lowPercentile, p90: req.cohort.trim.highPercentile };
   const methodLines = [
     t.methodSource,
     t.methodExclude,
     fillTemplate(t.methodExcludeCount, { lg: excluded.lg, predicted: excluded.predicted, low: excluded.lowConfidence, gear: excluded.gearOnly, motor: excluded.motorOnly }),
     ...(excluded.duplicate > 0 ? [fillTemplate(t.methodDuplicate, { n: excluded.duplicate })] : []),
+    ...(conflictProducts > 0 ? [fillTemplate(t.methodValueConflict, { n: conflictProducts })] : []),
     fillTemplate(t.methodRange, rangeVars),
     fillTemplate(t.methodClass, { classes: rules.torqueClasses.map((c) => c.label).join(', '), count: rules.torqueClasses.length, n: excluded.noPeakTorque }),
     ...(excluded.unknownType > 0 ? [fillTemplate(t.methodUnknown, { n: excluded.unknownType })] : []),

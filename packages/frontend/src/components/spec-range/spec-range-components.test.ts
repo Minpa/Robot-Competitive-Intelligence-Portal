@@ -82,7 +82,7 @@ describe('SpecRangeRow', () => {
 });
 
 describe('SpecRangeEvidence', () => {
-  const item = { componentId: 'a', name: '제품 A', vendor: '공급사', value: 5, valueText: '5 Nm', confidence: 'A', sourceUrl: 'https://example.com/a', robots: [{ id: 'r', name: '로봇 R' }], detail: null };
+  const item = { componentId: 'a', name: '제품 A', vendor: '공급사', value: 5, valueText: '5 Nm', confidence: 'A', sourceUrl: 'https://example.com/a', robots: [{ id: 'r', name: '로봇 R' }], detail: null, valueNote: null };
   it('links to the source in a new window with rel noopener noreferrer, and says so when there is no address', () => {
     const out = html(h(SpecRangeEvidence, { label: '그룹', items: [item, { ...item, componentId: 'b', name: '제품 B', sourceUrl: null, robots: [] }], noSourceText: NO_SRC }));
     expect(out).toContain('href="https://example.com/a"');
@@ -112,6 +112,25 @@ describe('real fixture: every group of every metric renders without breaking, wi
         if (g.n > 0) expect(count(out, '원문 보기') + count(out, NO_SRC)).toBe(Math.min(10, g.evidence.length));
       }
     }
+  });
+});
+
+describe('value note for products whose records disagree', () => {
+  const peak = R.actuator.metrics.find((m) => m.id === 'peak_torque')!;
+  const qdd = peak.groups.find((g) => g.id === 'qdd')!;
+  it('shows one note line only on the evidence item that has one', () => {
+    const noted = qdd.evidence.filter((e) => e.valueNote);
+    expect(noted).toHaveLength(1);
+    const out = html(h(SpecRangeEvidence, { label: qdd.label, items: qdd.evidence, noSourceText: NO_SRC }));
+    expect(count(out, 'data-testid="spec-range-evidence-note"')).toBe(1);
+    expect(out).toContain('자료에 따라 150~200 Nm 범위로 다르게 공개되어 있으며, 여기서는 200 Nm 값을 썼습니다.');
+  });
+  it('keeps the aggregate on the representative value and the method line says how many products', () => {
+    expect(qdd.evidence.find((e) => e.valueNote)!.valueText).toBe('200 Nm');
+    expect(R.actuator.methodLines.some((l) => /^자료마다 값이 다른 제품 \d+종은/.test(l))).toBe(true);
+  });
+  it('the read-how sentence explains a median near the band edge', () => {
+    expect(R.text.readHow).toContain('세로선이 띠의 한쪽 끝에 가까우면 일부 제품이 범위를 넓힌 것입니다.');
   });
 });
 
@@ -148,6 +167,41 @@ describe('a malformed response leaves only this section in the error state', () 
     const d = clone();
     mutate(d);
     expect(isUsableSpecRange(d)).toBe(false);
+  });
+  const ev = (d: SpecRangeResponse) => d.actuator.metrics[0]!.groups[0]!.evidence;
+  it.each([
+    ['evidence item null', (d: SpecRangeResponse) => { (ev(d) as unknown[])[0] = null; }],
+    ['evidence item a string', (d: SpecRangeResponse) => { (ev(d) as unknown[])[0] = 'x'; }],
+    ['evidence item robots missing', (d: SpecRangeResponse) => { delete (ev(d)[0] as unknown as Record<string, unknown>).robots; }],
+    ['evidence item robots null', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as Record<string, unknown>).robots = null; }],
+    ['evidence robot entry null', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as { robots: unknown[] }).robots = [null]; }],
+    ['evidence robot name number', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as { robots: unknown[] }).robots = [{ id: 'r', name: 3 }]; }],
+    ['evidence name number', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as Record<string, unknown>).name = 5; }],
+    ['evidence valueText number', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as Record<string, unknown>).valueText = 200; }],
+    ['evidence valueText missing', (d: SpecRangeResponse) => { delete (ev(d)[0] as unknown as Record<string, unknown>).valueText; }],
+    ['evidence sourceUrl number', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as Record<string, unknown>).sourceUrl = 7; }],
+    ['evidence valueNote number', (d: SpecRangeResponse) => { (ev(d)[0] as unknown as Record<string, unknown>).valueNote = 7; }],
+    ['evidence componentId missing', (d: SpecRangeResponse) => { delete (ev(d)[0] as unknown as Record<string, unknown>).componentId; }],
+    ['grip force evidence item null', (d: SpecRangeResponse) => { (d.hand.gripForce.evidence as unknown[])[0] = null; }],
+    ['hand evidence robots missing', (d: SpecRangeResponse) => { delete (d.hand.metric.groups[0]!.evidence[0] as unknown as Record<string, unknown>).robots; }],
+    ['group rangeText number', (d: SpecRangeResponse) => { (d.actuator.metrics[0]!.groups[0] as unknown as Record<string, unknown>).rangeText = 1; }],
+    ['group median string', (d: SpecRangeResponse) => { (d.actuator.metrics[0]!.groups[0] as unknown as Record<string, unknown>).median = '60'; }],
+    ['unknown groupBy', (d: SpecRangeResponse) => { (d.actuator.metrics[0] as unknown as Record<string, unknown>).groupBy = 'x'; }],
+    ['text readHow missing', (d: SpecRangeResponse) => { delete (d.text as unknown as Record<string, unknown>).readHow; }],
+    ['method line not a string', (d: SpecRangeResponse) => { (d.actuator.methodLines as unknown[])[0] = null; }],
+  ])('rejects at evidence level: %s', (_l, mutate) => {
+    const d = clone();
+    mutate(d);
+    expect(isUsableSpecRange(d)).toBe(false);
+  });
+  it('accepts null vendor, null sourceUrl, null detail and a response from before valueNote existed', () => {
+    const d = clone();
+    const e = ev(d)[0] as unknown as Record<string, unknown>;
+    e.vendor = null;
+    e.sourceUrl = null;
+    e.detail = null;
+    delete e.valueNote;
+    expect(isUsableSpecRange(d)).toBe(true);
   });
   it.each([[null], [undefined], [{}], ['x'], [[]]])('rejects a non-response value %j', (v) => {
     expect(isUsableSpecRange(v)).toBe(false);

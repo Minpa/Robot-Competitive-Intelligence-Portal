@@ -32,6 +32,8 @@ export interface SpecRangeEvidence {
   robots: SpecRangeEvidenceRobot[];
   /** 핸드의 손가락 수·파지력 같은 덧붙임. 없으면 null */
   detail: string | null;
+  /** 같은 제품으로 합친 자료끼리 이 지표의 값이 다를 때 그 사실을 적은 한 줄. 다르지 않으면 null */
+  valueNote: string | null;
 }
 
 export interface SpecRangeGroup {

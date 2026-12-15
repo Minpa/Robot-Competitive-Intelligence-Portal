@@ -28,6 +28,11 @@ export function SpecRangeEvidence({ label, items, noSourceText }: { label: strin
                 </span>
                 <span className="whitespace-nowrap text-[13.5px] tabular-nums text-ink-900">{e.valueText}</span>
               </div>
+              {e.valueNote && (
+                <p className="m-0 min-w-0 break-keep text-[12.5px] text-ink-700" data-testid="spec-range-evidence-note">
+                  {e.valueNote}
+                </p>
+              )}
               <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12.5px] text-ink-600" data-testid="spec-range-evidence-meta">
                 {sub && <span className="min-w-0 break-words">{sub}</span>}
                 {sub && <span aria-hidden>·</span>}

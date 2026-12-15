@@ -47,7 +47,7 @@ describe('aria-label of a bar', () => {
 });
 
 describe('evidence trimming', () => {
-  const list = Array.from({ length: 14 }, (_, i) => ({ componentId: `c${i}`, name: `n${i}`, vendor: null, value: 14 - i, valueText: '', confidence: 'A', sourceUrl: null, robots: [], detail: null }));
+  const list = Array.from({ length: 14 }, (_, i) => ({ componentId: `c${i}`, name: `n${i}`, vendor: null, value: 14 - i, valueText: '', confidence: 'A', sourceUrl: null, robots: [], detail: null, valueNote: null }));
   it('shows 10 first and the rest on demand', () => {
     expect(EVIDENCE_PAGE).toBe(10);
     expect(visibleEvidence(list, false)).toMatchObject({ rest: 4 });

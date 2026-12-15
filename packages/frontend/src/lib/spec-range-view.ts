@@ -78,12 +78,43 @@ export function activeMetric(res: SpecRangeResponse, tab: SpecRangeTab, metricId
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
-const isGroup = (g: unknown): boolean => isObj(g) && Array.isArray(g.evidence) && typeof g.label === 'string' && typeof g.rangeText === 'string' && typeof g.n === 'number';
-const isMetric = (m: unknown): boolean => isObj(m) && typeof m.headline === 'string' && typeof m.label === 'string' && Array.isArray(m.groups) && m.groups.every(isGroup);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+const isNumOrNull = (v: unknown): boolean => v === null || (typeof v === 'number' && Number.isFinite(v));
+const isStrOrNull = (v: unknown): boolean => v === null || typeof v === 'string';
+/** 근거 항목 한 건이 타입 정의대로인가 — valueNote 는 옛 응답(필드 없음)도 받아 준다 */
+const isEvidence = (e: unknown): boolean =>
+  isObj(e) &&
+  isStr(e.componentId) &&
+  isStr(e.name) &&
+  isStr(e.valueText) &&
+  isStrOrNull(e.vendor) &&
+  isStrOrNull(e.sourceUrl) &&
+  isStrOrNull(e.detail) &&
+  (e.valueNote === undefined || isStrOrNull(e.valueNote)) &&
+  Array.isArray(e.robots) &&
+  e.robots.every((r) => isObj(r) && isStr(r.name));
+const isGroup = (g: unknown): boolean =>
+  isObj(g) &&
+  Array.isArray(g.evidence) &&
+  g.evidence.every(isEvidence) &&
+  isStr(g.id) &&
+  isStr(g.label) &&
+  isStr(g.rangeText) &&
+  isStrOrNull(g.medianText) &&
+  isStr(g.basisText) &&
+  (g.status === 'ok' || g.status === 'insufficient') &&
+  typeof g.n === 'number' &&
+  typeof g.vendorCount === 'number' &&
+  isNumOrNull(g.lo) &&
+  isNumOrNull(g.hi) &&
+  isNumOrNull(g.median);
+const isMetric = (m: unknown): boolean => isObj(m) && isStr(m.id) && (m.groupBy === 'driveType' || m.groupBy === 'torqueClass' || m.groupBy === 'handType') && typeof m.headline === 'string' && typeof m.label === 'string' && Array.isArray(m.groups) && m.groups.every(isGroup);
 
 /** 응답이 화면을 그릴 수 있는 모양인가 — 아니면 구역만 오류 문구로 떨어뜨린다(페이지 나머지는 유지) */
 export function isUsableSpecRange(res: unknown): res is SpecRangeResponse {
   if (!isObj(res) || !isObj(res.actuator) || !isObj(res.hand) || !isObj(res.text)) return false;
+  const tx = res.text;
+  if (!isStr(tx.readHow) || !isStr(tx.methodTitle) || !isStr(tx.handIntro) || !isStr(tx.noSourceUrl)) return false;
   const a = res.actuator;
   const h = res.hand;
   return (
@@ -91,9 +122,11 @@ export function isUsableSpecRange(res: unknown): res is SpecRangeResponse {
     a.metrics.length > 0 &&
     a.metrics.every(isMetric) &&
     Array.isArray(a.methodLines) &&
+    a.methodLines.every(isStr) &&
     isMetric(h.metric) &&
     isGroup(h.gripForce) &&
     Array.isArray(h.methodLines) &&
+    h.methodLines.every(isStr) &&
     typeof h.coverageText === 'string'
   );
 }

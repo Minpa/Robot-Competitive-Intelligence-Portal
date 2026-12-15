@@ -1,5 +1,5 @@
 /**
- * 공개 사양 범위 막대 규칙 로더 — `src/db/seed-data/spec-range/spec-range-rules.v3.json` 을 읽어 zod 로 검증한다.
+ * 공개 사양 범위 막대 규칙 로더 — `src/db/seed-data/spec-range/spec-range-rules.v4.json` 을 읽어 zod 로 검증한다.
  *
  * 값 변경은 새 버전 파일을 만들어서 하고 이전 버전은 고치지 않는다. 캐시 키(view-cache.service.ts)의 규칙 버전도 함께 올린다.
  * 집단 규칙(신뢰 등급, 최소 표본, 하위·상위 백분위)은 요구 수준 규칙(requirement-rules.v1.json)의 cohort 를 읽기만 한다.
@@ -11,13 +11,13 @@ import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { DEMAND_BANNED_WORDS } from './demand-shared.js';
 
-export const SPEC_RANGE_RULES_VERSION = 'v3';
+export const SPEC_RANGE_RULES_VERSION = 'v4';
 
 const textKeys = [
   'readHow', 'methodTitle', 'handIntro', 'insufficient', 'basisTrimmed', 'basisFull', 'basisSame',
   'leadDrive', 'leadClass', 'leadHand', 'headlineRange', 'headlineSame', 'headlineNone', 'mostWord',
   'methodSource', 'methodExclude', 'methodExcludeCount', 'methodRange', 'methodClass', 'methodUnknown', 'methodDensity',
-  'handSource', 'handExcludeCount', 'handGrip', 'noSourceUrl', 'methodDuplicate', 'handCoverage', 'handCoverageMismatch', 'handCoverageFew',
+  'handSource', 'handExcludeCount', 'handGrip', 'noSourceUrl', 'methodDuplicate', 'methodValueConflict', 'valueConflictNote', 'handCoverage', 'handCoverageMismatch', 'handCoverageFew',
 ] as const;
 
 const classSchema = z

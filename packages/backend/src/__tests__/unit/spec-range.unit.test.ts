@@ -306,7 +306,24 @@ describe('same product detection by model code', () => {
     expect(build2.mergeConflicts.some((c) => c.metric === 'peak_torque' && new Set([c.keptValue, c.mergedValue]).size === 2)).toBe(true);
     expect(build2.mergeConflicts.some((c) => c.metric === 'weight')).toBe(false);
     expect(build2.response.actuator.methodLines).toContain('같은 제품으로 보이는 1건은 하나로 합쳤습니다.');
-    expect(JSON.stringify(build2.response)).not.toMatch(/conflict|값이 다른/);
+    expect(JSON.stringify(build2.response)).not.toMatch(/conflict/);
+    // 화면에도 알린다: 값이 다른 항목에만 한 줄, 집계 값은 대표 값 기준
+    const peaks = build2.response.actuator.metrics.find((m) => m.id === 'peak_torque')!.groups.find((g) => g.id === 'qdd')!;
+    const noted = peaks.evidence.filter((e) => e.valueNote !== null);
+    expect(noted).toHaveLength(1);
+    expect(noted[0]!.valueNote).toBe('자료에 따라 150~200 Nm 범위로 다르게 공개되어 있으며, 여기서는 200 Nm 값을 썼습니다.');
+    expect(noted[0]!.valueText).toBe('200 Nm');
+    expect(peaks.hi).toBe(200);
+    const weight = build2.response.actuator.metrics.find((m) => m.id === 'weight')!;
+    expect(weight.groups.flatMap((g) => g.evidence).every((e) => e.valueNote === null)).toBe(true);
+    expect(build2.response.actuator.methodLines.some((l) => l.startsWith('자료마다 값이 다른 제품 1종은'))).toBe(true);
+    for (const l of [...build2.response.actuator.methodLines, noted[0]!.valueNote!]) expect(wordingProblems(l), l).toEqual([]);
+  });
+  it('adds neither a note nor a method line when merged records agree', () => {
+    const a = row('AgiBot', 'PowerFlow R86-3', { spec: { maxTorqueNm: 150 }, robots: [{ id: 'g', name: 'Genie G1', dataType: 'confirmed', companyName: 'AgiBot' }] });
+    const b = row('AgiBot', 'AgiBot PowerFlow R86-3', { spec: { maxTorqueNm: 150 } });
+    const r = buildSpecRanges([a, b, ...many(2, (i) => 30 + i)], [], rules, req, NOW).response;
+    expect(JSON.stringify(r)).not.toMatch(/다르게 공개|값이 다른/);
   });
 });
 

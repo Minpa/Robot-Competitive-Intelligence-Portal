@@ -32,4 +32,8 @@ describe('spec range types contract', () => {
       expect(src, name).toMatch(new RegExp(`export (interface|type) ${name}\\b`));
     }
   });
+  it('evidence carries valueNote (string or null) for items whose merged records disagree', () => {
+    const src = fs.readFileSync(backendFile, 'utf-8');
+    expect(src).toMatch(/interface SpecRangeEvidence\b[\s\S]*?valueNote: string \| null;[\s\S]*?\n\}/);
+  });
 });

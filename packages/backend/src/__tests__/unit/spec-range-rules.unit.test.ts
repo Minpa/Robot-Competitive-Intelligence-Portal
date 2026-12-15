@@ -12,15 +12,23 @@ import { VIEW_CACHE_CONFIGS } from '../../services/view-cache.service.js';
 import { specRangeCacheKey } from '../../services/spec-range.store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const file = path.resolve(here, '../../db/seed-data/spec-range/spec-range-rules.v3.json');
+const file = path.resolve(here, '../../db/seed-data/spec-range/spec-range-rules.v4.json');
 const raw = () => JSON.parse(fs.readFileSync(file, 'utf-8'));
 
-describe('spec-range rules v3', () => {
+describe('spec-range rules v4', () => {
   it('loads and validates', () => {
     const r = loadSpecRangeRules();
-    expect(r.version).toBe('v3');
+    expect(r.version).toBe('v4');
     expect(r.version).toBe(SPEC_RANGE_RULES_VERSION);
     expect(validateSpecRangeRules(r)).toEqual([]);
+  });
+  it('method text states all three same-product criteria and the read-how text covers a median at the band edge', () => {
+    const t = loadSpecRangeRules().text;
+    expect(t.methodSource).toMatch(/이름 또는 모델 코드가 같으면/);
+    expect(t.methodSource).toMatch(/나머지 이름이 같고/);
+    expect(t.methodSource).toMatch(/한쪽만 로봇에 연결/);
+    expect(t.methodSource).toMatch(/표기가 달라도 같은 공급사/);
+    expect(t.readHow).toContain('세로선이 띠의 한쪽 끝에 가까우면 일부 제품이 범위를 넓힌 것입니다.');
   });
   it('torque classes are [0,20), [20,100), [100,500), [500,open)', () => {
     expect(loadSpecRangeRules().torqueClasses.map((c) => [c.min, c.max])).toEqual([[0, 20], [20, 100], [100, 500], [500, null]]);
@@ -61,8 +69,8 @@ describe('spec-range rules v3', () => {
     }
   });
   it('the cache key follows the schema and rules versions and is configured with a 10 minute TTL', () => {
-    expect(specRangeCacheKey()).toBe('spec-ranges:1:v3');
-    expect(Object.keys(VIEW_CACHE_CONFIGS).filter((k) => k.startsWith('spec-ranges:'))).toEqual(['spec-ranges:1:v3']);
+    expect(specRangeCacheKey()).toBe('spec-ranges:1:v4');
+    expect(Object.keys(VIEW_CACHE_CONFIGS).filter((k) => k.startsWith('spec-ranges:'))).toEqual(['spec-ranges:1:v4']);
     expect(VIEW_CACHE_CONFIGS[specRangeCacheKey()]).toEqual({ ttlMs: 600_000, staleBadge: true, fallbackType: 'cache' });
   });
 });
