@@ -28,7 +28,7 @@ export function ReportSection({ section, children }: { section: DemandSectionBas
       <SectionTitle id={section.id} info={section.info}>
         {section.title}
       </SectionTitle>
-      <p className="mt-1 max-w-[70ch] text-[13px] leading-[1.6] text-ink-600">{section.how}</p>
+      <p className="mt-1 text-[13px] leading-[1.6] text-ink-600">{section.how}</p>
       <div className="mt-3.5 min-w-0">{children}</div>
       {section.vendors && <VendorsLine vendors={section.vendors} />}
       {section.interpretation && <InterpretationBox interpretation={section.interpretation} />}

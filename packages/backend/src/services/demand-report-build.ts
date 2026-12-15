@@ -370,7 +370,13 @@ export function buildDemandReportParts(input: BuildReportInput): { report: Deman
     .filter((r) => r.direction.id === 'rising')
     .sort((a, b) => b.recent.count - b.previous.count - (a.recent.count - a.previous.count) || b.recent.count - a.recent.count || ffOrder(a.formFactor) - ffOrder(b.formFactor))[0];
   if (emphasized) emphasized.emphasis = true;
-  const namesOf = (dir: 'rising' | 'steady' | 'falling') => slopeRows.filter((r) => r.direction.id === dir).map((r) => r.label);
+  // 제목의 대표(맨 앞) — 늘어난 형태는 강조된 형태(증가 건수 최대), 줄어든 형태는 감소 건수 최대, 비슷한 형태는 최근 건수 최대. 나머지는 rows 순서(최근 건수 순)
+  const namesOf = (dir: 'rising' | 'steady' | 'falling') => {
+    const list = slopeRows.filter((r) => r.direction.id === dir);
+    if (dir === 'rising') list.sort((a, b) => Number(b.emphasis) - Number(a.emphasis));
+    if (dir === 'falling') list.sort((a, b) => b.previous.count - b.recent.count - (a.previous.count - a.recent.count) || b.recent.count - a.recent.count || ffOrder(a.formFactor) - ffOrder(b.formFactor));
+    return list.map((r) => r.label);
+  };
   const recentSection: DemandRecentSection = {
     id: 'demand-recent',
     navLabel: '최근 변화',

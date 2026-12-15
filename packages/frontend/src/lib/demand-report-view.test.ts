@@ -11,6 +11,7 @@ import {
   rangeBarAriaLabel,
   rangeBarLayout,
   slopeChartLayout,
+  estimateTextWidth,
   spreadLabels,
   splitSlopeName,
   type SlopeInputRow,
@@ -171,7 +172,7 @@ describe('every jump in the sample converts to its own list query', () => {
 describe('slopeChartLayout', () => {
   const IDS = ['biped_humanoid', 'wheeled_humanoid', 'mobile_manipulator', 'quadruped', 'cobot_arm', 'industrial_arm', 'amr'] as const;
   const mk = (vals: [number, number][], names?: string[]): SlopeInputRow[] =>
-    vals.map(([p, r], i) => ({ formFactor: IDS[i]!, label: names?.[i] ?? `형태${i}`, previous: p, recent: r, direction: r > p ? 'rising' : r < p ? 'falling' : 'steady', emphasis: false }));
+    vals.map(([p, r], i) => ({ formFactor: IDS[i]!, label: names?.[i] ?? `형태${i}`, previous: p, recent: r, direction: r > p ? 'rising' : r < p ? 'falling' : 'steady', emphasis: false, changeText: r > p ? '▲ +100%' : r < p ? '▼ −50%' : '비슷 0%' }));
   const gapsOk = (ys: number[], hs: number[], min: number, max: number) => {
     const order = ys.map((y, i) => i).sort((a, b) => ys[a]! - ys[b]!);
     for (let k = 1; k < order.length; k++) {
@@ -191,14 +192,14 @@ describe('slopeChartLayout', () => {
     close: [[10, 11], [10, 12], [11, 11], [12, 10], [11, 10], [10, 10], [12, 12]],
     one: [[3, 9]],
   };
-  for (const W of [280, 358, 640]) {
+  for (const W of [280, 358, 460, 520, 640, 880, 1200]) {
     for (const [name, vals] of Object.entries(cases)) {
       it(`${name} stays apart and inside the area at W=${W}`, () => {
         const L = slopeChartLayout(mk(vals), W, '26년 1~2분기', '26년 3~4분기');
-        expect(L.width).toBe(W);
-        expect(L.rightX).toBe(W - L.labelW - 8);
+        expect(L.width).toBe(Math.min(W, 880));
+        expect(L.rightX).toBe(L.width - L.labelW - 8);
         expect(L.rightX).toBeGreaterThan(L.leftX + 80);
-        expect(L.height).toBeGreaterThanOrEqual(220);
+        expect(L.height).toBeGreaterThanOrEqual(L.oneLine ? 260 : 220);
         gapsOk(L.rows.map((r) => r.yRecentLabel), L.rows.map((r) => r.blockH), L.plotTop, L.plotBottom);
         gapsOk(L.rows.map((r) => r.yPrevLabel), L.rows.map(() => L.leftBoxH), L.plotTop, L.plotBottom);
         for (const r of L.rows) {
@@ -218,9 +219,40 @@ describe('slopeChartLayout', () => {
     expect(L.rows[2]!.yPrevLabel).toBeLessThan(L.rows[0]!.yPrevLabel);
     expect(L.rows[0]!.yPrevLabel).toBeLessThan(L.rows[1]!.yPrevLabel);
   });
-  it('draws a connector only when the label moved more than 2px from its point', () => {
+  it('uses one line labels when the widest label fits and still leaves a long line, two line blocks otherwise', () => {
+    const names = ['이족 휴머노이드', '모바일 매니퓰레이터', '자율이동로봇'];
+    const wide = slopeChartLayout(mk([[8, 14], [10, 6], [0, 7]], names), 880, '26년 1~2분기', '26년 3~4분기');
+    expect(wide.oneLine).toBe(true);
+    expect(wide.width).toBe(880);
+    expect(wide.rightX - wide.leftX).toBeGreaterThanOrEqual(200);
+    expect(wide.labelW).toBeGreaterThanOrEqual(estimateTextWidth('모바일 매니퓰레이터 6건 ▼ −50%'));
+    for (const r of wide.rows) {
+      expect(r.nameLines).toHaveLength(1);
+      expect(r.blockH).toBe(20);
+    }
+    const phone = slopeChartLayout(mk([[8, 14], [10, 6], [0, 7]], names), 358, '26년 1~2분기', '26년 3~4분기');
+    expect(phone.oneLine).toBe(false);
+    expect(phone.rows[0]!.blockH).toBeGreaterThan(30);
+    // 한 줄 라벨이 들어갈 폭이 모자라면(긴 이름) 두 줄 블록으로 되돌아간다
+    expect(slopeChartLayout(mk([[8, 14]], ['아주 길고 긴 형태 이름 아주 길고 긴 형태 이름 아주 길고 긴 형태 이름']), 640, '26년 1~2분기', '26년 3~4분기').oneLine).toBe(false);
+    // 그림 폭 상한
+    expect(slopeChartLayout(mk([[1, 2]]), 1400, '26년 1~2분기', '26년 3~4분기').width).toBe(880);
+    expect(slopeChartLayout([], 880, '26년 1~2분기', '26년 3~4분기').oneLine).toBe(false);
+  });
+  it('draws a connector only when the label is more than 12px from its point', () => {
+    for (const W of [358, 880]) {
+      for (const vals of Object.values(cases)) {
+        const L = slopeChartLayout(mk(vals), W, '26년 1~2분기', '26년 3~4분기');
+        for (const r of L.rows) {
+          expect(r.recentConnector).toBe(Math.abs(r.yRecentLabel - r.yRecentPoint) > 12);
+          expect(r.prevConnector).toBe(Math.abs(r.yPrevLabel - r.yPrevPoint) > 12);
+        }
+      }
+    }
+  });
+  it('draws a connector only when the label moved from its point', () => {
     const L = slopeChartLayout(mk([[10, 10]]), 640, '26년 1~2분기', '26년 3~4분기');
-    expect(L.rows[0]!.recentConnector).toBe(Math.abs(L.rows[0]!.yRecentLabel - L.rows[0]!.yRecentPoint) > 2);
+    expect(L.rows[0]!.recentConnector).toBe(Math.abs(L.rows[0]!.yRecentLabel - L.rows[0]!.yRecentPoint) > 12);
     const same = slopeChartLayout(mk(cases.same!), 640, '26년 1~2분기', '26년 3~4분기');
     expect(same.rows.some((r) => r.recentConnector)).toBe(true);
   });

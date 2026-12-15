@@ -108,9 +108,9 @@ export function niceAxisTop(maxTotal: number): number {
   return Math.ceil(Math.max(0, maxTotal) / 4) * 4 || 4;
 }
 
-export function clampChartWidth(hostWidth: number): number {
-  if (!Number.isFinite(hostWidth) || hostWidth <= 0) return 640;
-  return Math.max(280, Math.min(640, Math.floor(hostWidth)));
+export function clampChartWidth(hostWidth: number, maxWidth = 640): number {
+  if (!Number.isFinite(hostWidth) || hostWidth <= 0) return Math.min(640, maxWidth);
+  return Math.max(280, Math.min(maxWidth, Math.floor(hostWidth)));
 }
 
 /** 분기별 누적 막대 좌표 — 시안과 같은 규칙(실증 아래·현장 사용 위, 2px 틈, 위쪽만 둥근 모서리, 진행 중 분기는 옅게) */
@@ -240,6 +240,14 @@ const SLOPE_LEFT_H = 18;
 const SLOPE_GAP = 2;
 const SLOPE_BOTTOM = 16;
 const SLOPE_MIN_H = 220;
+/** 슬로프 차트 그림 최대 폭 — 한 줄 라벨이 들어가도 선이 충분히 길고, 그보다 넓으면 눈이 오가기 멀다 */
+export const SLOPE_MAX_WIDTH = 880;
+/** 한 줄 라벨 모드의 최소 선 길이(왼쪽 점 ~ 오른쪽 점) */
+const SLOPE_MIN_RUN = 200;
+const SLOPE_ONE_LINE_H = 20;
+const SLOPE_ONE_LINE_MIN_H = 260;
+/** 라벨이 점에서 이만큼(px)을 넘게 떨어질 때만 연결선을 긋는다 */
+export const SLOPE_CONNECTOR_MIN = 12;
 
 export interface SlopeInputRow {
   formFactor: FormFactorId;
@@ -248,6 +256,8 @@ export interface SlopeInputRow {
   recent: number;
   direction: 'rising' | 'steady' | 'falling';
   emphasis: boolean;
+  /** 변화율 글자(▲ +75% 등) — 한 줄 라벨의 폭을 재는 데 쓴다 */
+  changeText: string;
 }
 
 export interface SlopeRowLayout {
@@ -272,6 +282,8 @@ export interface SlopeLayout {
   width: number;
   height: number;
   labelW: number;
+  /** true 면 오른쪽 라벨이 '이름 N건 ▲ +x%' 한 줄, false 면 이름 / 값 두 줄 블록 */
+  oneLine: boolean;
   leftX: number;
   rightX: number;
   top: number;
@@ -319,21 +331,41 @@ export function spreadLabels(ideal: readonly number[], heights: readonly number[
   return y;
 }
 
-/** 슬로프 차트 좌표 — DOM 측정 없이 폭과 값만으로 정한다 */
+/** 글자 폭 어림(13px 기준) — 한글·기호는 13.5px, 숫자·영문·부호는 7.5px, 공백은 4px */
+export function estimateTextWidth(text: string): number {
+  let w = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    w += ch === ' ' ? 4 : c >= 0x1100 ? 13.5 : 7.5;
+  }
+  return w;
+}
+
+/** 한 줄 라벨의 글자 — 이름, 최근 건수, 변화율 */
+export function slopeOneLineText(r: Pick<SlopeInputRow, 'label' | 'recent' | 'changeText'>): string {
+  return `${r.label} ${r.recent}건 ${r.changeText}`;
+}
+
+/**
+ * 슬로프 차트 좌표 — DOM 측정 없이 폭과 값만으로 정한다.
+ * 한 줄 라벨('이름 N건 ▲ +x%')의 폭(가장 긴 라벨 + 여유)을 구해 선이 SLOPE_MIN_RUN 이상 남으면 한 줄, 아니면 두 줄 블록.
+ */
 export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, previousLabel: string, recentLabel: string): SlopeLayout {
-  const W = clampChartWidth(width);
-  const labelW = W < 460 ? 132 : 190;
+  const W = clampChartWidth(width, SLOPE_MAX_WIDTH);
   const leftX = SLOPE_LEFT_X;
+  const oneLineW = Math.ceil(rows.reduce((m, r) => Math.max(m, estimateTextWidth(slopeOneLineText(r))), 0) * 1.06) + 8;
+  const oneLine = rows.length > 0 && W - oneLineW - 8 - leftX >= SLOPE_MIN_RUN;
+  const labelW = oneLine ? oneLineW : W < 460 ? 132 : 190;
   const rightX = W - labelW - 8;
   const maxChars = Math.floor((labelW - 8) / 13);
   const headerLeft = splitSlopeHeader(previousLabel);
   const headerRight = [...splitSlopeHeader(recentLabel), '진행 중'];
   const top = 8 + SLOPE_NAME_LINE * Math.max(headerLeft.length, headerRight.length);
-  const lines = rows.map((r) => splitSlopeName(r.label, maxChars));
-  const blockH = lines.map((l) => SLOPE_NAME_LINE * (l.length + 1) + 6);
+  const lines = rows.map((r) => (oneLine ? [r.label] : splitSlopeName(r.label, maxChars)));
+  const blockH = lines.map((l) => (oneLine ? SLOPE_ONE_LINE_H : SLOPE_NAME_LINE * (l.length + 1) + 6));
   const sum = blockH.reduce((a, b) => a + b, 0);
   const n = rows.length;
-  const height = Math.max(SLOPE_MIN_H, top + sum + SLOPE_GAP * n + 8 + SLOPE_BOTTOM);
+  const height = Math.max(oneLine ? SLOPE_ONE_LINE_MIN_H : SLOPE_MIN_H, top + sum + SLOPE_GAP * n + 8 + SLOPE_BOTTOM);
   const plotTop = top;
   const plotBottom = height - SLOPE_BOTTOM;
   const max = rows.reduce((m, r) => Math.max(m, r.previous, r.recent), 0);
@@ -362,6 +394,7 @@ export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, 
     width: W,
     height,
     labelW,
+    oneLine,
     leftX,
     rightX,
     top,
@@ -384,8 +417,8 @@ export function slopeChartLayout(rows: readonly SlopeInputRow[], width: number, 
         yPrevLabel: yPrevLabel[i]!,
         yRecentLabel: yRecentLabel[i]!,
         blockH: blockH[i]!,
-        prevConnector: Math.abs(yPrevLabel[i]! - yp) > 2,
-        recentConnector: Math.abs(yRecentLabel[i]! - yr) > 2,
+        prevConnector: Math.abs(yPrevLabel[i]! - yp) > SLOPE_CONNECTOR_MIN,
+        recentConnector: Math.abs(yRecentLabel[i]! - yr) > SLOPE_CONNECTOR_MIN,
       };
     }),
   };

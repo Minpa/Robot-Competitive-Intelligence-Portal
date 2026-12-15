@@ -146,6 +146,22 @@ describe('titles', () => {
     expect(t([], [], [], 2)).toBe('사례가 아직 적어 최근 변화를 판단하기 어렵습니다');
     expect(t([], [], [], 0)).toBe('앞 2분기와 최근 2분기에 확인된 사례가 없어 변화를 비교할 수 없습니다');
   });
+  it('names the emphasized form first, the largest drop for falling, the largest recent count for steady', () => {
+    // 늘어난 형태: 이족(앞 3 → 12, +9), 자율이동(앞 2 → 20, +18, 강조), 협동(앞 4 → 6, +2). rows 는 최근 건수 순이라 자율이동이 맨 앞이지만 이족이 그 다음이어야 한다
+    // 줄어든 형태: 사족(앞 10 → 6, -4), 모바일 매니퓰레이터(앞 20 → 8, -12)
+    const rows = [...rowsFor('biped_humanoid', 3, 12), ...rowsFor('amr', 2, 20), ...rowsFor('cobot_arm', 4, 6), ...rowsFor('quadruped', 10, 6), ...rowsFor('mobile_manipulator', 20, 8)];
+    const r = build(rows).sections.recent;
+    const emph = r.rows.find((x) => x.emphasis)!;
+    expect(emph.formFactor).toBe('amr');
+    expect(r.title.startsWith(`최근 2분기에 ${emph.label} 외 2개 형태 사례는 늘고`)).toBe(true);
+    expect(r.title).toContain('모바일 매니퓰레이터 외 1개 형태는 줄었습니다');
+    expect(r.rows[0]!.formFactor).toBe('amr');
+    expect(r.info).toContain('가장 많이 줄어든 형태');
+    // 비슷한 형태: 최근 건수가 가장 많은 형태가 대표
+    const steady = build([...rowsFor('cobot_arm', 10, 10), ...rowsFor('quadruped', 12, 12), ...rowsFor('amr', 2, 20)]).sections.recent;
+    expect(steady.title).toContain('사족 보행 로봇 외 1개 형태는 비슷합니다');
+    expect(recentTitle({ rising: ['가', '나'], steady: [], falling: ['다'], holdCount: 0 })).toBe('최근 2분기에 가 외 1개 형태 사례는 늘고 다는 줄었습니다');
+  });
   it('the report uses them (all hold, empty)', () => {
     expect(build(rowsFor('cobot_arm', 1, 2)).sections.recent.title).toBe('사례가 아직 적어 최근 변화를 판단하기 어렵습니다');
     const empty = build([]).sections.recent;

@@ -157,7 +157,7 @@ export const recentEmpty = (previousLabel: string, recentLabel: string): string 
 export function recentInfo(): string {
   const ratio = Math.round(DEMAND_RULES.directionChangeRatio * 100);
   const min = DEMAND_RULES.directionMinBase;
-  return `집계 기간 선택과 관계없이 달력 분기 4개를 비교합니다. 앞 2분기와 최근 2분기(이번 분기 포함)에서 도입 계획부터 중단·축소까지 모든 단계의 사례를 사례 날짜 기준으로 세며, 형태별 비교의 흐름과 같은 계산입니다. 최근이 앞보다 ${ratio}% 이상 많거나 적을 때만 늘었다, 줄었다고 표시하고, 두 구간의 합이 ${min}건에 못 미치면 판단을 보류합니다. 기타·미분류는 제외했습니다.`;
+  return `집계 기간 선택과 관계없이 달력 분기 4개를 비교합니다. 앞 2분기와 최근 2분기(이번 분기 포함)에서 도입 계획부터 중단·축소까지 모든 단계의 사례를 사례 날짜 기준으로 세며, 형태별 비교의 흐름과 같은 계산입니다. 최근이 앞보다 ${ratio}% 이상 많거나 적을 때만 늘었다, 줄었다고 표시하고, 두 구간의 합이 ${min}건에 못 미치면 판단을 보류합니다. 제목에는 늘어난 형태 중 가장 많이 늘어난 형태, 줄어든 형태 중 가장 많이 줄어든 형태, 비슷한 형태 중 최근 건수가 가장 많은 형태를 먼저 적습니다. 기타·미분류는 제외했습니다.`;
 }
 
 /** 'YYYY-Qn' 두 개 → '26년 1~2분기' | '25년 4분기~26년 1분기' */
@@ -191,7 +191,7 @@ export function slopeNoCaseText(labels: readonly string[]): string | null {
 }
 
 export interface RecentTitleInput {
-  /** 선을 그리는 형태의 이름. 각각 최근 건수 많은 순(정렬은 호출자) */
+  /** 선을 그리는 형태의 이름. 맨 앞이 제목의 대표(늘어난 형태는 증가 건수 최대, 줄어든 형태는 감소 건수 최대, 비슷한 형태는 최근 건수 최대). 정렬은 호출자 */
   rising: string[];
   steady: string[];
   falling: string[];

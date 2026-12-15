@@ -1,7 +1,7 @@
 'use client';
 
 import { REPORT_COLOR } from '@/lib/demand-view';
-import { slopeChartLayout, type SlopeInputRow } from '@/lib/demand-report-view';
+import { SLOPE_MAX_WIDTH, slopeChartLayout, type SlopeInputRow } from '@/lib/demand-report-view';
 import type { DemandRecentSection } from '@/types/demand-report';
 import { JumpButton } from './JumpButton';
 import { ReportSection } from './ReportSection';
@@ -21,7 +21,7 @@ export function slopeAriaLabel(section: DemandRecentSection): string {
  * 선은 무채색이며 가장 많이 늘어난 형태 하나만 강조색, 줄어든 형태는 점선이다. 같은 숫자를 표로도 볼 수 있다.
  */
 export function SlopeChartFigure({ section }: { section: DemandRecentSection }) {
-  const [hostRef, width] = useContainerWidth();
+  const [hostRef, width] = useContainerWidth(SLOPE_MAX_WIDTH);
   const inputs: SlopeInputRow[] = section.rows.map((r) => ({
     formFactor: r.formFactor,
     label: r.label,
@@ -29,6 +29,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
     recent: r.recent.count,
     direction: r.direction.id,
     emphasis: r.emphasis,
+    changeText: r.changeText,
   }));
   const L = slopeChartLayout(inputs, width, section.previousLabel, section.recentLabel);
   const hasRows = section.rows.length > 0;
@@ -40,7 +41,7 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
       <div ref={hostRef}>
         {hasRows && (
           <>
-            <div className="mb-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-ink-600">
+            <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[12.5px] text-ink-600" data-testid="demand-slope-legend">
               {section.rows.some((r) => r.emphasis) && (
                 <span className="inline-flex items-center gap-1.5">
                   <i aria-hidden className="inline-block h-[3px] w-4 rounded-[2px]" style={{ backgroundColor: REPORT_COLOR.field }} />
@@ -71,8 +72,8 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                 ))}
                 {drawOrder.map((r) => (
                   <g key={r.formFactor} data-testid="demand-slope-line" data-direction={r.direction} data-emphasis={r.emphasis ? 'true' : 'false'}>
-                    {r.prevConnector && <line className="stroke-ink-200" strokeWidth={1} x1={L.leftX - 3} x2={L.leftX - 7} y1={r.yPrevPoint} y2={r.yPrevLabel} />}
-                    {r.recentConnector && <line className="stroke-ink-200" strokeWidth={1} x1={L.rightX + 3} x2={L.rightX + 7} y1={r.yRecentPoint} y2={r.yRecentLabel} />}
+                    {r.prevConnector && <line className="stroke-ink-300" strokeWidth={1.5} x1={L.leftX - 3} x2={L.leftX - 7} y1={r.yPrevPoint} y2={r.yPrevLabel} />}
+                    {r.recentConnector && <line className="stroke-ink-300" strokeWidth={1.5} x1={L.rightX + 3} x2={L.rightX + 7} y1={r.yRecentPoint} y2={r.yRecentLabel} />}
                     <line
                       x1={L.leftX}
                       y1={r.yPrevPoint}
@@ -103,14 +104,23 @@ export function SlopeChartFigure({ section }: { section: DemandRecentSection }) 
                       className={`absolute text-[13px] leading-[16px] ${r.emphasis ? 'font-semibold' : 'text-ink-900'}`}
                       style={{ left: pct(L.rightX + 8, L.width), width: pct(L.labelW, L.width), top: pct(r.yRecentLabel - r.blockH / 2, L.height), color: r.emphasis ? REPORT_COLOR.field : undefined }}
                     >
-                      {r.nameLines.map((t, i) => (
-                        <div key={i} className="whitespace-nowrap">
-                          {t}
+                      {L.oneLine ? (
+                        <div className="whitespace-nowrap tabular-nums" data-testid="demand-slope-oneline">
+                          <span>{src.label}</span>{' '}
+                          <JumpButton jump={src.recent} className={r.emphasis ? 'font-bold' : 'font-bold text-ink-900'} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
                         </div>
-                      ))}
-                      <div className="whitespace-nowrap tabular-nums">
-                        <JumpButton jump={src.recent} className={r.emphasis ? 'font-bold' : 'font-bold text-ink-900'} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
-                      </div>
+                      ) : (
+                        <>
+                          {r.nameLines.map((t, i) => (
+                            <div key={i} className="whitespace-nowrap">
+                              {t}
+                            </div>
+                          ))}
+                          <div className="whitespace-nowrap tabular-nums">
+                            <JumpButton jump={src.recent} className={r.emphasis ? 'font-bold' : 'font-bold text-ink-900'} />건 <span data-testid="demand-slope-change">{src.changeText}</span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
